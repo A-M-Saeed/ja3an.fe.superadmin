@@ -4,7 +4,8 @@ import {
   MockArea,
   MockFlag,
   isForceStale,
-  mockGuard
+  mockGuard,
+  setMockAuthFailureHandler
 } from './mock-failure-guard'
 import { resetSuperAdminMockState } from './mock-store'
 
@@ -22,6 +23,7 @@ function outcome(area: MockArea): ApiError | null {
 
 describe('mockGuard', () => {
   beforeEach(() => resetSuperAdminMockState())
+  afterEach(() => setMockAuthFailureHandler(null))
 
   it('passes through when no flag is set', () => {
     for (const a of [
@@ -35,11 +37,32 @@ describe('mockGuard', () => {
     }
   })
 
-  it('unauthenticated throws a 401 empty body in every area', () => {
+  it('unauthenticated throws a 401 empty body in every area but auth', () => {
     set('unauthenticated')
-    for (const a of ['auth', 'dashboard', 'grants'] as const) {
+    for (const a of ['dashboard', 'planSummary', 'grants', 'edit'] as const) {
       expect(outcome(a)?.status).toBe(401)
     }
+  })
+
+  it('the auth area ignores unauthenticated and forbidden', () => {
+    set('unauthenticated')
+    set('forbidden')
+    expect(outcome('auth')).toBeNull()
+  })
+
+  it('calls the auth failure handler before throwing, outside auth only', () => {
+    const handler = jest.fn()
+    setMockAuthFailureHandler(handler)
+    set('unauthenticated')
+    outcome('auth')
+    expect(handler).not.toHaveBeenCalled()
+    outcome('grants')
+    expect(handler).toHaveBeenCalledWith('unauthenticated')
+    localStorage.removeItem('sa.mock.unauthenticated')
+    set('forbidden')
+    outcome('dashboard')
+    expect(handler).toHaveBeenLastCalledWith('forbidden')
+    expect(handler).toHaveBeenCalledTimes(2)
   })
 
   it('forbidden throws the 403 permission-denial body', () => {
@@ -100,6 +123,6 @@ describe('mockGuard', () => {
   it('resetSuperAdminMockState clears the flags', () => {
     set('unauthenticated')
     resetSuperAdminMockState()
-    expect(outcome('auth')).toBeNull()
+    expect(outcome('grants')).toBeNull()
   })
 })

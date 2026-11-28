@@ -1,9 +1,26 @@
 /** Replaces `mock-registry.ts` in the dev and production builds: no mock code. */
+import type { Injector } from '@angular/core'
+import type { AuthApi } from '../auth/auth-api.types'
+import type { NotificationsApi } from '../notifications/notifications-api.types'
 
 export async function installMockDevTools(): Promise<void> {
   // intentionally empty
 }
 
 export async function loadMockAdminSwitch(): Promise<unknown | null> {
+  return null
+}
+
+export async function loadMockAuthApi(
+  injector: Injector
+): Promise<AuthApi | null> {
+  void injector
+  return null
+}
+
+export async function loadMockNotificationsApi(
+  injector: Injector
+): Promise<NotificationsApi | null> {
+  void injector
   return null
 }

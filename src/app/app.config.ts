@@ -1,5 +1,7 @@
 import {
   ApplicationConfig,
+  EnvironmentProviders,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection
 } from '@angular/core'
@@ -12,16 +14,39 @@ import {
 } from '@angular/router'
 import { MessageService } from 'primeng/api'
 import { providePrimeNG } from 'primeng/config'
+import { environment } from '@environment/environment'
+import { provideAuth } from '@core/auth/provide-auth'
+import { authInterceptor } from '@core/http/interceptors/auth.interceptor'
+import { errorInterceptor } from '@core/http/interceptors/error.interceptor'
+import { loadingInterceptor } from '@core/http/interceptors/loading.interceptor'
+import { retryInterceptor } from '@core/http/interceptors/retry.interceptor'
+import { successInterceptor } from '@core/http/interceptors/success.interceptor'
+import { installMockDevTools } from '@core/mocks/mock-registry'
 import { Ja3anPreset } from '@core/theme/ja3an-preset'
+import { provideAppLocale } from '@core/transloco/provide-app-locale'
 import { provideTranslocoConfig } from '@core/transloco/transloco.provider'
 import { routes } from './app.routes'
+
+/** Order matters: loading, error, retry, auth, success (research R3). */
+export const httpInterceptors = [
+  loadingInterceptor,
+  errorInterceptor,
+  retryInterceptor,
+  authInterceptor,
+  successInterceptor
+]
+
+/** The mock dev tools exist only when the environment turns mocks on. */
+const mockProviders: EnvironmentProviders[] = environment.useMocks
+  ? [provideAppInitializer(() => installMockDevTools())]
+  : []
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
-    provideHttpClient(withInterceptors([])),
+    provideHttpClient(withInterceptors(httpInterceptors)),
     provideAnimationsAsync(),
     providePrimeNG({
       // Light only for now; no OS-driven dark mode.
@@ -31,6 +56,9 @@ export const appConfig: ApplicationConfig = {
       translation: { dateFormat: 'dd/mm/yy' }
     }),
     provideTranslocoConfig(),
+    provideAppLocale(),
+    provideAuth(),
+    ...mockProviders,
     MessageService
   ]
 }

@@ -50,6 +50,35 @@
       "dec": "December"
     }
   },
+  "AUTH": {
+    "title": "Sign in to the super admin portal",
+    "username": "Username",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "staffOnly": "This portal is for platform staff only.",
+    "sessionExpired": "Session expired",
+    "sessionExpiredMessage": "Your session has ended. Sign in again to continue.",
+    "sessionExpiredAction": "Sign in again",
+    "captchaFailed": "The security check could not load. Check your connection and reload the page.",
+    "networkError": "Cannot reach the server. Check your connection and try again.",
+    "unknownError": "Something went wrong. Please try again.",
+    "loginFailed": "The username or password is not correct.",
+    "accountDisabled": "This account is disabled.",
+    "emailNotVerified": "The email address of this account is not verified.",
+    "userNotActive": "This account is not active.",
+    "dashboardNotAllowed": "This account cannot use this dashboard.",
+    "mock": {
+      "systemOwner": "Sign in as SystemOwner (mock)",
+      "customer": "Sign in as customer (mock)",
+      "restaurantOwner": "Sign in as restaurant owner (mock)"
+    }
+  },
+  "SHELL": {
+    "nav": {
+      "revenue": "Revenue"
+    }
+  },
   "ERRORS": {
     "Network": "Cannot reach the server. Check your connection and try again.",
     "Unknown": "Something went wrong. Please try again.",
@@ -151,6 +180,13 @@
     "latitude": "The latitude must be between -90 and 90.",
     "longitude": "The longitude must be between -180 and 180.",
     "deliveryServiceAmount": "The delivery fee must be 0 or more, and above 0 when the fee is on.",
-    "maximumDeliveryDistance": "The maximum delivery distance must be greater than 0."
+    "maximumDeliveryDistance": "The maximum delivery distance must be greater than 0.",
+    "Auth": {
+      "LoginFailed": "The username or password is not correct.",
+      "AccountDisabled": "This account is disabled.",
+      "EmailNotVerified": "The email address of this account is not verified.",
+      "UserNotActive": "This account is not active.",
+      "DashboardNotAllowed": "This account cannot use this dashboard."
+    }
   }
 }

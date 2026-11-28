@@ -7,6 +7,7 @@ import {
 } from '@angular/core'
 import { TranslocoService, provideTransloco } from '@jsverse/transloco'
 import { firstValueFrom } from 'rxjs'
+import { LanguageService } from './language.service'
 import { TranslocoHttpLoader } from './transloco-http-loader'
 
 export const provideTranslocoConfig = (): (
@@ -22,10 +23,11 @@ export const provideTranslocoConfig = (): (
     },
     loader: TranslocoHttpLoader
   }),
-  // Load the default language before the app starts, so content never flashes empty.
+  // Load the remembered language (Arabic on a first visit) before the app starts, so
+  // content never flashes empty and a stored English choice is not overridden.
   provideAppInitializer(() => {
     const transloco = inject(TranslocoService)
-    const lang = transloco.getDefaultLang()
+    const lang = inject(LanguageService).lang()
     transloco.setActiveLang(lang)
     return firstValueFrom(transloco.load(lang))
   })

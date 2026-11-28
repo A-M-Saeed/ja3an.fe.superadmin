@@ -43,15 +43,41 @@ const AREA_FLAG: Partial<Record<MockArea, MockFlag>> = {
   edit: 'editFail'
 }
 
+export type MockAuthFailure = 'unauthenticated' | 'forbidden'
+
+let authFailureHandler: ((failure: MockAuthFailure) => void) | null = null
+
+/**
+ * Mock-only bridge. Mocks bypass `HttpClient`, so the error interceptor never
+ * sees a mock 401 or 403. The mock dev tools register a handler here that ends
+ * the session the way the interceptor would. Pass `null` to unregister.
+ */
+export function setMockAuthFailureHandler(
+  handler: ((failure: MockAuthFailure) => void) | null
+): void {
+  authFailureHandler = handler
+}
+
 /**
  * Records `call` in the request log, then throws the shape of the first
  * active flag that applies to `area`. `unauthenticated` and `forbidden` apply
- * to every area. Nothing is thrown when no flag applies.
+ * to every area except `auth` (mock sign-in, refresh and sign-out must keep
+ * working so the user can sign back in). Before throwing either one the
+ * registered auth failure handler runs. Nothing is thrown when no flag
+ * applies.
  */
 export function mockGuard(area: MockArea, call: string): void {
   recordMockCall(call)
-  if (isMockFlagOn('unauthenticated')) throw unauthenticated()
-  if (isMockFlagOn('forbidden')) throw forbidden()
+  if (area !== 'auth') {
+    if (isMockFlagOn('unauthenticated')) {
+      authFailureHandler?.('unauthenticated')
+      throw unauthenticated()
+    }
+    if (isMockFlagOn('forbidden')) {
+      authFailureHandler?.('forbidden')
+      throw forbidden()
+    }
+  }
   const own = AREA_FLAG[area]
   if (own && isMockFlagOn(own)) {
     // A dashboard failure may also appear as a lost connection.
