@@ -1,0 +1,72 @@
+<ng-container *transloco="let t">
+  @if (isMobile() && mobileOpen()) {
+    <div class="sa-backdrop" (click)="close()" aria-hidden="true"></div>
+  }
+  <aside
+    class="sa-sidebar"
+    id="sa-sidebar"
+    [class.is-collapsed]="iconsOnly()"
+    [class.is-open]="mobileOpen()"
+    [attr.role]="isOverlay() ? 'dialog' : null"
+    [attr.aria-modal]="isOverlay() ? 'true' : null"
+    [attr.aria-label]="isOverlay() ? t('COMMON.appName') : null">
+    <div class="sa-sidebar__brand">
+      <img
+        class="sa-sidebar__logo"
+        src="assets/icons/landing/logo-sm.svg"
+        alt=""
+        width="36"
+        height="36" />
+      <span class="sa-sidebar__name">{{ t('COMMON.appName') }}</span>
+      @if (isMobile()) {
+        <button
+          type="button"
+          #closeButton
+          class="sa-icon-btn sa-sidebar__close"
+          [attr.aria-label]="t('SHELL.closeMenu')"
+          (click)="close()">
+          <i class="pi pi-times" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+
+    <nav class="sa-sidebar__nav" [attr.aria-label]="t('SHELL.mainNav')">
+      <ul class="sa-nav">
+        @for (item of items; track item.route) {
+          <li>
+            <a
+              class="sa-nav__link"
+              [routerLink]="item.route"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+              [pTooltip]="t(item.labelKey)"
+              [tooltipDisabled]="!iconsOnly()"
+              [tooltipPosition]="tooltipPosition()"
+              (click)="close()">
+              <i [class]="item.icon" aria-hidden="true"></i>
+              <span class="sa-nav__label">{{ t(item.labelKey) }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    @if (!isMobile()) {
+      <button
+        type="button"
+        class="sa-sidebar__collapse"
+        [attr.aria-label]="
+          collapsed() ? t('SHELL.expand') : t('SHELL.collapse')
+        "
+        [attr.aria-expanded]="!collapsed()"
+        aria-controls="sa-sidebar"
+        [pTooltip]="collapsed() ? t('SHELL.expand') : ''"
+        [tooltipDisabled]="!collapsed()"
+        [tooltipPosition]="tooltipPosition()"
+        (click)="toggleCollapsed()">
+        <i [class]="collapseIcon()" aria-hidden="true"></i>
+        <span class="sa-nav__label">{{ t('SHELL.collapse') }}</span>
+      </button>
+    }
+  </aside>
+</ng-container>

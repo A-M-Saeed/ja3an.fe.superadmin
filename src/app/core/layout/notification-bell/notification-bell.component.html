@@ -1,0 +1,106 @@
+<ng-container *transloco="let t">
+  <p-overlaybadge
+    [value]="store.badge()"
+    [badgeDisabled]="!store.badge()"
+    [style]="badgeStyle"
+    severity="danger">
+    <button
+      type="button"
+      class="sa-icon-btn"
+      [attr.aria-label]="
+        store.badge()
+          ? t('NOTIFICATIONS.title') +
+            ', ' +
+            t('NOTIFICATIONS.unreadCount', { count: store.badge() })
+          : t('NOTIFICATIONS.title')
+      "
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="isOpen()"
+      (click)="toggle($event)">
+      <i class="pi pi-bell" aria-hidden="true"></i>
+    </button>
+  </p-overlaybadge>
+
+  <p-popover
+    #popover
+    appendTo="body"
+    styleClass="sa-bell-panel"
+    (onShow)="onShow()"
+    (onHide)="onHide()">
+    <section class="sa-bell" [attr.aria-label]="t('NOTIFICATIONS.title')">
+      <header class="sa-bell__head">
+        <h2 class="sa-bell__title">{{ t('NOTIFICATIONS.title') }}</h2>
+        <button
+          type="button"
+          class="sa-bell__link"
+          [disabled]="store.unreadCount() === 0"
+          (click)="markAllRead()">
+          {{ t('NOTIFICATIONS.markAllRead') }}
+        </button>
+      </header>
+
+      @if (store.latestState() === 'error') {
+        <div class="sa-bell__state" role="alert">
+          <p>{{ t('NOTIFICATIONS.loadFailed') }}</p>
+          <p-button
+            [label]="t('COMMON.retry')"
+            icon="pi pi-refresh"
+            size="small"
+            severity="secondary"
+            (onClick)="retry()" />
+        </div>
+      } @else if (showLoading()) {
+        <div class="sa-bell__state" role="status">
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+          <p>{{ t('COMMON.loading') }}</p>
+        </div>
+      } @else if (rows().length === 0) {
+        <div class="sa-bell__state">
+          <i class="pi pi-bell-slash" aria-hidden="true"></i>
+          <p>{{ t('NOTIFICATIONS.empty') }}</p>
+        </div>
+      } @else {
+        <ul class="sa-bell__list">
+          @for (n of rows(); track n.id) {
+            <li class="sa-bell__item" [class.is-unread]="!n.isRead">
+              <button type="button" class="sa-bell__row" (click)="open(n)">
+                <span class="sa-bell__icon" [style.--n-color]="colorOf(n)">
+                  <i [class]="iconOf(n)" aria-hidden="true"></i>
+                </span>
+                <span class="sa-bell__text">
+                  <span class="sa-bell__item-title">
+                    @if (!n.isRead) {
+                      <span class="sa-visually-hidden">
+                        {{ t('NOTIFICATIONS.unread') }}:
+                      </span>
+                    }
+                    {{ n.title }}
+                  </span>
+                  <span class="sa-bell__body">{{ n.body }}</span>
+                  <span class="sa-bell__time">
+                    @if (isJustNow(n)) {
+                      {{ t('NOTIFICATIONS.justNow') }}
+                    } @else {
+                      <bdi dir="ltr">{{
+                        n.createdAt | appDate: { time: true }
+                      }}</bdi>
+                    }
+                  </span>
+                </span>
+              </button>
+              @if (!n.isRead) {
+                <button
+                  type="button"
+                  class="sa-icon-btn sa-bell__mark"
+                  [attr.aria-label]="t('NOTIFICATIONS.markRead')"
+                  (click)="markRead(n)">
+                  <i class="pi pi-check" aria-hidden="true"></i>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </p-popover>
+</ng-container>

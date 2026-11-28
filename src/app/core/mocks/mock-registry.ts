@@ -1,6 +1,7 @@
 import { Injector, inject } from '@angular/core'
 import type { AuthApi } from '../auth/auth-api.types'
 import type { NotificationsApi } from '../notifications/notifications-api.types'
+import type { NotificationsRealtime } from '../notifications/notifications-realtime'
 
 /**
  * The only door to the mock dev tools and the mock auth service. Production
@@ -19,8 +20,9 @@ export async function installMockDevTools(): Promise<void> {
 
 /** Resolves the mock admin switch component class, or `null` when absent. */
 export async function loadMockAdminSwitch(): Promise<unknown | null> {
-  // Stub until FE-T305 adds core/mocks/dev/mock-admin-switch/.
-  return null
+  const { MockAdminSwitchComponent } =
+    await import('./dev/mock-admin-switch/mock-admin-switch.component')
+  return MockAdminSwitchComponent
 }
 
 /** Resolves the mock auth service, or `null` when mocks are not built in. */
@@ -38,4 +40,13 @@ export async function loadMockNotificationsApi(
   const { NotificationsMockService } =
     await import('../notifications/mock/notifications-mock.service')
   return injector.get(NotificationsMockService)
+}
+
+/** Resolves the mock realtime source, or `null` when mocks are not built in. */
+export async function loadMockNotificationsRealtime(
+  injector: Injector
+): Promise<NotificationsRealtime | null> {
+  const { NotificationsMockRealtime } =
+    await import('../notifications/mock/notifications-mock-realtime')
+  return injector.get(NotificationsMockRealtime)
 }

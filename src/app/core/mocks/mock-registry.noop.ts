@@ -2,6 +2,7 @@
 import type { Injector } from '@angular/core'
 import type { AuthApi } from '../auth/auth-api.types'
 import type { NotificationsApi } from '../notifications/notifications-api.types'
+import type { NotificationsRealtime } from '../notifications/notifications-realtime'
 
 export async function installMockDevTools(): Promise<void> {
   // intentionally empty
@@ -21,6 +22,13 @@ export async function loadMockAuthApi(
 export async function loadMockNotificationsApi(
   injector: Injector
 ): Promise<NotificationsApi | null> {
+  void injector
+  return null
+}
+
+export async function loadMockNotificationsRealtime(
+  injector: Injector
+): Promise<NotificationsRealtime | null> {
   void injector
   return null
 }

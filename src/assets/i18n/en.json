@@ -48,7 +48,9 @@
       "oct": "October",
       "nov": "November",
       "dec": "December"
-    }
+    },
+    "notFoundText": "The page you are looking for does not exist or was moved.",
+    "backToHome": "Go to Revenue"
   },
   "AUTH": {
     "title": "Sign in to the super admin portal",
@@ -71,13 +73,43 @@
     "mock": {
       "systemOwner": "Sign in as SystemOwner (mock)",
       "customer": "Sign in as customer (mock)",
-      "restaurantOwner": "Sign in as restaurant owner (mock)"
+      "restaurantOwner": "Sign in as restaurant owner (mock)",
+      "switchLabel": "Signed in as (mock)",
+      "simulateTakeover": "Simulate takeover by another admin",
+      "simulateTakeoverHint": "Start a support request first. The takeover applies to the request you are handling."
     }
   },
   "SHELL": {
     "nav": {
-      "revenue": "Revenue"
-    }
+      "revenue": "Revenue",
+      "restaurantsSales": "Restaurants sales",
+      "users": "Users",
+      "restaurants": "Restaurants",
+      "supportRequests": "Support requests"
+    },
+    "mainNav": "Main navigation",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "language": "Language",
+    "profile": "Profile menu",
+    "logout": "Log out",
+    "skipToContent": "Skip to content"
+  },
+  "NOTIFICATIONS": {
+    "title": "Notifications",
+    "empty": "You have no notifications.",
+    "loadFailed": "Notifications could not be loaded.",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "unread": "Unread",
+    "unreadCount": "{{count}} unread",
+    "justNow": "Just now"
+  },
+  "TOAST": {
+    "markReadFailed": "The notification could not be marked as read.",
+    "genericError": "Something went wrong. Please try again."
   },
   "ERRORS": {
     "Network": "Cannot reach the server. Check your connection and try again.",

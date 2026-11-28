@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 import { Router } from '@angular/router'
-import { firstValueFrom, of, throwError } from 'rxjs'
+import { Observable, firstValueFrom, of, throwError } from 'rxjs'
 import { ApiError } from '../http/api-error'
 import { AUTH_API } from './auth-api'
 import type { AuthApi, LoginRequest, LoginValue } from './auth-api.types'
@@ -53,7 +53,9 @@ describe('AuthService', () => {
     api = {
       login: jest.fn(),
       refreshToken: jest.fn(),
-      revokeToken: jest.fn(() => of(undefined))
+      revokeToken: jest.fn<Observable<void>, [string]>(() =>
+        of(undefined as void)
+      )
     }
   })
 

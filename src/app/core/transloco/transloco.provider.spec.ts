@@ -17,7 +17,9 @@ describe('provideTranslocoConfig app initializer', () => {
       ]
     })
     const init = TestBed.inject(ApplicationInitStatus)
-    init.runInitializers()
+    ;(
+      init as ApplicationInitStatus & { runInitializers(): void }
+    ).runInitializers()
     await init.donePromise
     return TestBed.inject(TranslocoService)
   }

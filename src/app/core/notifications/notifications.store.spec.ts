@@ -53,7 +53,9 @@ describe('NotificationsStore', () => {
       getMy: jest.fn(),
       getMyLatest: jest.fn(() => of([item('1'), item('2')])),
       getMyUnreadCount: jest.fn(() => of(2)),
-      markAsRead: jest.fn(() => of(undefined)),
+      markAsRead: jest.fn<Observable<void>, [string]>(() =>
+        of(undefined as void)
+      ),
       markAllAsRead: jest.fn(() => of({ updated: 2 }))
     }
   })
