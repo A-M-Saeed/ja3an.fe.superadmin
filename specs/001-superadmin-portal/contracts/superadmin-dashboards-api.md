@@ -6,7 +6,7 @@
 
 Covers user stories P2 (platform revenue), P3 (restaurants sales), P4 (users) and P5 (restaurants directory, read-only). The support-request / edit-grant endpoints are in [superadmin-grants-api.md](superadmin-grants-api.md).
 
-All 13 endpoints below (12 reads plus the read-only `RestaurantsSales` POST; `Restaurants/Search` was removed and `SuperAdmin/Lookups` added) are **new** on `origin/main` (only `SuperAdmin/GetAllRestaurants` exists today and is not used). Anything marked "backend work implied" has no counterpart in the backend yet. The full list is at the end of this file.
+All 13 endpoints below (12 reads plus the read-only `RestaurantsSales` POST; `Restaurants/Search` was removed and `SuperAdmin/Lookups` added) are **new** on `origin/main` (only `SuperAdmin/GetAllRestaurants` exists today and is not used). Anything marked "backend work implied" has no counterpart in the backend yet. The full list is in the [Endpoints](#endpoints) table below.
 
 ## Conventions
 
@@ -27,6 +27,8 @@ All 13 endpoints below (12 reads plus the read-only `RestaurantsSales` POST; `Re
   ```
 
   On success `error` is an empty object (`{}`, never `null`), `validationErrors` is `[]` and `value` holds the payload documented as "200 response" below (examples show the content of `value`). On failure `value` is `null` and `isFailure` is `true`. Field errors use the property name as `code`. `error.message` is a fallback only (an i18n key or localised text); the browser maps `ERRORS.<code>` i18n keys first.
+
+  **Field error codes** (the property name used as `validationErrors[].code`; the backend must confirm the exact strings): `from`, `to`, `currency`, `restaurantIds`, `branchIds`, `userType`, `roles`, `plan`, `signedUpFrom`, `signedUpTo`, `q`, `pageNumber`, `pageSize`, `isBlocked`, `restaurantId`. The browser maps each to an `ERRORS.<code>` or field message and falls back to `error.message`.
 
 - **Status behaviour**. The existing API is not consistent (see `backend-verification.md`, check 12). The new super-admin controller therefore maps its own error codes explicitly, and the mocks reproduce exactly this table:
 
@@ -77,6 +79,8 @@ The mock services (`environment.useMocks`) must reproduce this contract exactly,
 - Offset-bearing instants (mix `+00:00` and `+02:00`), Cairo `yyyy-MM-dd` dates, string enums, nullable fields (`signUpDate`, names, `closingCash`) really `null` in some rows.
 - A slow `Users/PlanSummary` and slow plan-filtered `Users/Search` (simulate a multi-second delay and a failure case; the portal uses a long timeout for both) so the independent-loading UI is exercised.
 - `Restaurants/Options` returns **all** restaurants including at least one inactive and at least one non-EGP restaurant, and supports `If-None-Match` with a 304. `SuperAdmin/Lookups` returns the real seed values from [data-model.md, Lookups (seed values)](../data-model.md#lookups-seed-values) with the same ETag/304 behaviour.
+- Revenue is computed **per payment** (`subtotal = Round(amount / 1.14)`, `tax_amount = amount - subtotal`) and summed, never as a rounding of the total; the seed includes payments whose per-payment rounding differs from rounding their sum (three payments of 10.00 incl.: 8.77 each, sum 26.31, VAT 3.69; `Round(30 / 1.14)` would be 26.32).
+- The sales seed includes cancelled and test orders (excluded from sales) and several restaurants in the default currency plus at least one other; `RestaurantsSales.totals` and `restaurantCount` follow the rules of endpoint 9. `SuperAdmin/Lookups` returns `cuisines` sorted by `nameEn` ascending (the mock sorts).
 - The 5-minute subscription cache behaviour is not mocked beyond the `asOf` field.
 
 ## Permission
@@ -107,7 +111,7 @@ The mock services (`environment.useMocks`) must reproduce this contract exactly,
 
 ### 1. GET `SuperAdmin/Revenue/Summary` (R)
 
-Ja3an's own income for a period. Source: `subscription_payments`. Only payments with status Paid (2) count, by `paid_at` converted to the Cairo date. Failed attempts appear only in `failedPaymentAttempts`. Refunds and net income are **not** part of this release (see "Deferred").
+Ja3an's own income for a period. Source: `subscription_payments`. Only payments with status Paid (2) count, by `paid_at` converted to the Cairo date. Failed attempts appear only in `failedPaymentAttempts`. All money figures are sums of **stored per-payment values** (below). Refunds and net income are **not** part of this release (see "Deferred").
 
 | Part         | Type         | Rule                                                          |
 | ------------ | ------------ | ------------------------------------------------------------- |
@@ -130,8 +134,9 @@ Ja3an's own income for a period. Source: `subscription_payments`. Only payments 
 ```
 
 - `totalInclVat`: `SUM(amount)` (gross, 14% VAT included).
-- `totalExclVat`: `SUM(subtotal)`; each row stores `subtotal = Round(amount / 1.14)`, so it equals the sum of the series points exactly.
-- `vatAmount`: `SUM(tax_amount)` (`amount - subtotal` per row). Informational (VAT is not Ja3an's money). `totalInclVat = totalExclVat + vatAmount`.
+- `totalExclVat`: `SUM(subtotal)` over the same rows; each row stores `subtotal = Round(amount / 1.14)` (per-payment rounding), so it equals the sum of the series points exactly and is **not** `Round(totalInclVat / 1.14)`.
+- `vatAmount`: `SUM(tax_amount)` over the same rows (`tax_amount = amount - subtotal` per row). Informational (VAT is not Ja3an's money). `totalInclVat = totalExclVat + vatAmount` always.
+- Example (three Paid payments of 10.00 incl.): each row `subtotal` 8.77, `tax_amount` 1.23, so `totalInclVat` 30.00, `totalExclVat` 26.31, `vatAmount` 3.69 (a rounding of the total, `Round(30 / 1.14)`, would give 26.32 and is wrong).
 - `payingRestaurants`: `COUNT(DISTINCT restaurant_id)` over Paid rows with `amount > 0` (zero-amount "free start" rows are also Paid in the ledger and must not count as paying).
 - `failedPaymentAttempts`: count of rows in `subscription_payment_sessions` with status Failed (4) in the period. The ledger has one row per invoice, so attempts are not in `subscription_payments`. The session date column used for the period is chosen by the backend and documented in the implementation (open question).
 - `currency`: `EGP` (subscription payments default to it; a multi-currency ledger is not verified).
@@ -179,7 +184,7 @@ Time series for the revenue-over-time chart (two lines) and the revenue-by-payme
 
 - `granularity` (enum `day` | `week` | `month`) is chosen by the server from the inclusive day count: `<= 31` days `"day"`, `<= 120` days `"week"`, otherwise `"month"`. The client never sends it. (This chart never returns hourly buckets.)
 - `points[].date`: Cairo bucket start (`yyyy-MM-dd`) of `paid_at`. `day`: the day. `week`: the Saturday starting the Cairo week (first bucket clamped to `from`). `month`: the first of the month (first bucket clamped to `from`). Last bucket clamped to `to`. Points are **zero-filled**, ascending.
-- `inclVat` / `exclVat`: as Summary (`SUM(amount)` / `SUM(subtotal)`); the sum of all `exclVat` equals `Summary.totalExclVat`.
+- `inclVat` / `exclVat`: as Summary, per bucket (`SUM(amount)` / `SUM(subtotal)` of the stored per-payment values, never a rounding of the bucket total); the sum of all `exclVat` equals `Summary.totalExclVat` and the sum of all `inclVat` equals `Summary.totalInclVat`.
 - `byPaymentType` splits the bucket's `exclVat` by `payment_type`: `newSubscription` (NewSubscription=1), `renewal` (Renewal=2), `planChange` (PlanChange=3, upgrades), `addOn` (Addon=4, which includes Connect branch add-ons). The four values sum to `exclVat` for every point.
 - `paymentTypeTotals`: sum of `byPaymentType` over the range (VAT-exclusive basis); each value equals the sum of that key over the points.
 - The split is by **payment type**, not by product: the product (Ja3an vs Ja3an Connect) is not stored per payment.
@@ -254,7 +259,7 @@ The lists the Basics edit form and the details view need to label and offer code
 ```
 
 - Every item is `{ code, nameAr, nameEn }` (all non-null strings). `code` is the stable key sent and received everywhere (`basics.cuisine`, `basics.priceRange`, `basics.businessType`); the names are display labels only. `nameEn` is `name`, `nameAr` is `name_ar` of the lookup row.
-- Order: `priceRanges` from cheapest to most expensive (`$` .. `$$$$`); `businessTypes` in seed order; `cuisines` by `nameEn` ascending. Only active lookup rows are returned.
+- Order: `priceRanges` from cheapest to most expensive (`$` .. `$$$$`); `businessTypes` in seed order; `cuisines` **sorted by `nameEn` ascending** (the seed table in the data model is in seed order; the endpoint and the mock sort). Only active lookup rows are returned.
 - **Permission**: `PlatformAdministration` (flag R), the same as every endpoint here.
 - **Status behaviour**: 200, 304 (matching `If-None-Match`, "use the cached copy", not an error), 401 (empty body), 403 (permission-denial body). No 400/404/409 exist for this endpoint. A 500 is ProblemDetails as elsewhere.
 - **Caching**: strong `ETag`, revalidated with `If-None-Match`; no `no-store` (it is reference data). The browser loads it once per session, keeps it in memory and **falls back to the raw code** as the label when a code is not in the response (for example a legacy code on an old restaurant).
@@ -601,7 +606,7 @@ Request example:
     }
   ],
   "averageOf": 17,
-  "totals": { "sales": 15600.0, "netSales": 12480.0 }
+  "totals": { "sales": 15600.0, "netSales": 12480.0, "restaurantCount": 23 }
 }
 ```
 
@@ -615,7 +620,8 @@ Field rules:
 - `salesPoints` / `netSalesPoints` are scoped to `branchIds` when one restaurant + branches are given. Amounts are in `currency` (no conversion).
 - `totalSales` / `totalNetSales` (per series) = sum of that series' points. For the average line it is the average per restaurant over the period (`sum of averaged restaurants' totals / averageOf`).
 - `averageOf`: number of restaurants averaged in the `average` line (the "others" group with `totalSales > 0`; zero-sales restaurants are excluded). `0` and **no `average` series** when there are none. The average line point = `sum over averaged restaurants of that bucket's value / averageOf` (constant divisor).
-- `totals`: the sum over the **whole current selection** (not only the drawn lines): no selection = all restaurants of `currency`; 1 selected = that restaurant (scoped to `branchIds`); 2+ = all selected. So `totals.sales >= sum of the drawn lines' totalSales`.
+- `totals`: the sum over the **whole current selection** (not only the drawn lines): no selection = all restaurants of `currency`; 1 selected = that restaurant (scoped to `branchIds`); 2+ = all selected (so with more than 4 selected it includes the restaurants folded into the average line). So `totals.sales >= sum of the drawn lines' totalSales` (equal only when every restaurant of the selection has its own line). The UI shows it labelled "total of N restaurants" and never sums the drawn lines itself.
+  - `totals.restaurantCount` (int, `>= 0`) = **N**, the number of restaurants in that selection, **including restaurants with zero sales** (no selection: every restaurant of `currency`; 1 selected: 1, whatever branches are picked; 2+: the number selected). It is independent of `averageOf`, which excludes zero-sales restaurants. Additive field (clients that ignore it keep working).
 - A `currency` with no restaurants: `series: []`, `averageOf: 0`, totals 0 (200).
 
 Line selection rules (exact; spec User Story 3 / FR-029). "Top 4" is ranked by `totalNetSales` over the period, descending; **ties are broken by name** (normalised `nameEn`, fallback `nameAr`, ascending) **then by id** ascending.
@@ -824,7 +830,7 @@ The browser maps `ERRORS.<code>` i18n keys and falls back to `error.message`. No
 ## Versioning
 
 - This is **Draft v2**. Additive changes (new response fields, new enum values documented as extensible) are non-breaking: clients ignore unknown fields. Removing/renaming a field, changing a type or an error code, or tightening a rule is breaking and requires `v2` (new controller names or an `api-version` segment agreed with the backend) and an update of this contract and of the mock services in the same change.
-- Enums documented as closed (`userType`, `granularity`, `kind`, `status`, `appType`, `deviceType`, `paymentTiming`, day codes) are closed for this version; `priceRange` and `businessType` are closed to the codes listed.
+- Enums documented as closed (`userType`, `granularity`, `kind`, `status`, `appType`, `deviceType`, `paymentTiming`, day codes) are closed for this version; `priceRange` and `businessType` are closed to the codes listed. `totals.restaurantCount` is an additive field of Draft v2.
 
 ## Changes from the first draft after backend verification
 
@@ -856,8 +862,8 @@ Renamed:
 New endpoints and functions:
 
 1. A new `SuperAdmin` controller family with the 13 endpoints above, authorised by `PlatformAdministration`; paging with the notifications shape (not `PagedResultResponce`); explicit string enum converters; the status mapping (400/403/404, no 409/413/415/422 here) and the new `SuperAdmin.*` / `Restaurant.NotFound` codes; ETag/304 for `Options` and `Lookups`; `Cache-Control: no-store`; suppress exception `detail` in 500s of this controller.
-2. Revenue queries over `subscription_payments` (Summary, Series with Cairo bucketing and week/month clamping) and a count over `subscription_payment_sessions` (status Failed) with a documented date column.
-3. A new platform-wide Postgres function for `RestaurantsSales` (grouped by restaurant and Cairo day/hour, currency filter, orders with the correct non-cancelled rule, refunds by `processed_date`/`created_date`, expenses by `created_date`, top-4 + average with deterministic tie-break), with the `.vN` revision plus migration (`FunctionRevisionTests`) and a supporting index or daily rollup.
+2. Revenue queries over `subscription_payments` (Summary, Series with Cairo bucketing and week/month clamping; `totalExclVat = SUM(subtotal)`, `vatAmount = SUM(tax_amount)`, `totalInclVat = SUM(amount)` using the stored per-payment values, never a rounding of the total) and a count over `subscription_payment_sessions` (status Failed) with a documented date column.
+3. A new platform-wide Postgres function for `RestaurantsSales` (grouped by restaurant and Cairo day/hour, currency filter, orders with the correct non-cancelled rule, refunds by `processed_date`/`created_date`, expenses by `created_date`, top-4 + average with deterministic tie-break), with the `.vN` revision plus migration (`FunctionRevisionTests`) and a supporting index or daily rollup. `totals {sales, netSales, restaurantCount}` are computed over the **whole selection** (all restaurants of the currency when none is selected), with `restaurantCount` counting zero-sales restaurants. **Contract risk (FR-029)**: the line-selection rule (top 4 by net sales, tie-break by name then id, average over non-zero restaurants with a constant divisor) lives **only on the server**; the page renders `series` as received and has no cross-check, so the function needs its own tests with the cases of the table above (0, 1, 2 to 4, 5+ selected; zero-sales restaurants; ties).
 4. Arabic normalisation helper (tashkeel, tatweel, alef, ya, ta marbuta) applied to stored names and queries of `Restaurants/List` and `Users/Search`. The browser's client helper for the Options search implements the same algorithm; the two must agree (shared test vectors).
    4a. **`Restaurants/Options` semantics**: return **all** restaurants (active and inactive) with `isActive`, `currency` and `branchCount`, ordered as documented, with a strong ETag and 304 on a matching `If-None-Match`; the 200-row ceiling is unverified.
    4b. **`SuperAdmin/Lookups`** (new endpoint, #4): cuisines from the `cuisines` table, price ranges and business types from `lookup_details` (lists `PriceRange`, `BusinessType`), items `{code, nameAr, nameEn}`, active rows only, ETag/304.
