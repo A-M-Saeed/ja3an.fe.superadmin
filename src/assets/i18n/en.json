@@ -7,6 +7,150 @@
     "confirm": "Confirm",
     "save": "Save",
     "close": "Close",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "empty": "Nothing to show",
+    "notAvailable": "Not available",
+    "notApplicable": "Not applicable",
+    "yes": "Yes",
+    "no": "No",
+    "back": "Back",
+    "search": "Search",
+    "clearAll": "Clear all",
+    "all": "All",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "inactive": "Inactive",
+    "currency": {
+      "EGP": "EGP",
+      "USD": "USD",
+      "SAR": "SAR"
+    },
+    "days": {
+      "SAT": "Saturday",
+      "SUN": "Sunday",
+      "MON": "Monday",
+      "TUE": "Tuesday",
+      "WED": "Wednesday",
+      "THU": "Thursday",
+      "FRI": "Friday"
+    },
+    "months": {
+      "jan": "January",
+      "feb": "February",
+      "mar": "March",
+      "apr": "April",
+      "may": "May",
+      "jun": "June",
+      "jul": "July",
+      "aug": "August",
+      "sep": "September",
+      "oct": "October",
+      "nov": "November",
+      "dec": "December"
+    }
+  },
+  "ERRORS": {
+    "Network": "Cannot reach the server. Check your connection and try again.",
+    "Unknown": "Something went wrong. Please try again.",
+    "Server": "The server hit a problem. Please try again.",
+    "Forbidden": "This portal is for platform staff only.",
+    "Unauthenticated": "Your session has expired. Sign in again.",
+    "Validation": "Some values are not valid. Check the fields and try again.",
+    "NotFound": "Not found.",
+    "SuperAdmin": {
+      "Validation": {
+        "Failed": "The request is not valid."
+      },
+      "Paging": {
+        "Invalid": "The page request is not valid."
+      },
+      "Range": {
+        "Invalid": "The date range is not valid.",
+        "TooLong": "The date range cannot exceed 366 days.",
+        "FutureDate": "The end date cannot be in the future."
+      },
+      "Dashboard": {
+        "BranchesRequireSingleRestaurant": "Branches can be selected only for a single restaurant.",
+        "BranchNotInRestaurant": "A selected branch does not belong to this restaurant.",
+        "TooManyIds": "Too many items are selected.",
+        "CurrencyMismatch": "A selected restaurant uses a different currency."
+      },
+      "Users": {
+        "InvalidUserType": "The user type is not valid."
+      }
+    },
+    "Restaurant": {
+      "NotFound": "Restaurant not found."
+    },
+    "Grant": {
+      "AlreadyStarted": "This request is already being handled by {{name}}.",
+      "AlreadyDone": "This request is already completed.",
+      "Expired": "This request has expired.",
+      "HolderChanged": "The request is now handled by {{name}}.",
+      "AlreadyHolder": "You already handle this request.",
+      "NotInProgress": "This request is not in progress.",
+      "StaleVersion": "This request changed in the meantime. It was refreshed.",
+      "NotHolder": "This request is now handled by {{name}}.",
+      "NotFound": "Request not found.",
+      "TargetNotFound": "This item no longer exists.",
+      "ReadOnlyField": "This field cannot be changed."
+    },
+    "Error": {
+      "Restaurant": {
+        "Logo": {
+          "Type": "The logo must be a JPG or PNG image.",
+          "Size": "The logo must be 2 MB or smaller."
+        }
+      }
+    },
+    "OutsideEgypt": "The location must be inside Egypt.",
+    "Device": {
+      "NotFound": "Device not found."
+    },
+    "nameAr": "The Arabic name must be 2 to 100 characters.",
+    "nameEn": "The English name must be 2 to 100 characters.",
+    "descriptionAr": "The Arabic description is too long (max 1000 characters).",
+    "descriptionEn": "The English description is too long (max 1000 characters).",
+    "callCenterNumber": "The call center number must start with + followed by 7 to 16 digits.",
+    "facebook": "The Facebook link must be an https link (max 300 characters).",
+    "instagram": "The Instagram link must be an https link (max 300 characters).",
+    "x": "The X link must be an https link (max 300 characters).",
+    "youtube": "The YouTube link must be an https link (max 300 characters).",
+    "snapchat": "The Snapchat link must be an https link (max 300 characters).",
+    "tiktok": "The TikTok link must be an https link (max 300 characters).",
+    "cuisine": "Choose a cuisine from the list.",
+    "priceRange": "Choose a price range from the list.",
+    "paymentTiming": "The payment timing is not valid.",
+    "confirmMenuOnly": "Confirm that the restaurant shows its menu only.",
+    "payFirstHoldMinutes": "Hold minutes must be between 5 and 240.",
+    "enableOnlinePayment": "Online payment cannot be turned off while payment timing is pay first.",
+    "enableCashOnDelivery": "The cash on delivery setting is not valid.",
+    "currency": "The currency is not valid.",
+    "tab": "The tab is not valid.",
+    "pageSize": "The page size is not valid.",
+    "pageNumber": "The page number is not valid.",
+    "q": "The search text is not valid (max 100 characters).",
+    "restaurantId": "The restaurant is not valid.",
+    "restaurantIds": "The selected restaurants are not valid.",
+    "branchIds": "The selected branches are not valid.",
+    "userType": "The user type is not valid.",
+    "roles": "The selected roles are not valid.",
+    "isBlocked": "The blocked filter is not valid.",
+    "plan": "The plan is not valid.",
+    "signedUpFrom": "The sign-up start date is not valid.",
+    "signedUpTo": "The sign-up end date is not valid.",
+    "from": "The start value is not valid.",
+    "to": "The end value is not valid.",
+    "name": "The name is not valid (device name 1 to 60 characters, branch name 2 to 100).",
+    "address": "The address is too long (max 300 characters).",
+    "addressAr": "The Arabic address is too long (max 300 characters).",
+    "phoneNumber": "The phone number must start with + followed by 7 to 16 digits.",
+    "alternativePhoneNumber": "The alternative phone number must start with + followed by 7 to 16 digits.",
+    "days": "The working hours must list each of the 7 days once.",
+    "latitude": "The latitude must be between -90 and 90.",
+    "longitude": "The longitude must be between -180 and 180.",
+    "deliveryServiceAmount": "The delivery fee must be 0 or more, and above 0 when the fee is on.",
+    "maximumDeliveryDistance": "The maximum delivery distance must be greater than 0."
   }
 }
