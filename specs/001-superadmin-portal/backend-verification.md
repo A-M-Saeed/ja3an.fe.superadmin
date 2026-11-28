@@ -1,5 +1,7 @@
 # Field-by-field check of the two super-admin contracts against `origin/main` (read-only)
 
+> Note: this file records the earlier draft contracts (12 dashboard + 21 grant endpoints). The current contracts have 13 dashboard + 17 grant = 30 endpoints.
+
 `origin/main` is `f1f39c7b` after `git fetch`. Nothing was modified. I didn't read the two contract files myself; three agents did. I re-checked one of their key findings (the cancelled-order GUID) and it holds.
 
 **Bottom line**

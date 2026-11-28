@@ -20,7 +20,7 @@ A web portal for Ja3an platform staff (roles: SystemOwner, SystemAdmin, SystemSu
 
 ### Shared Period Filter
 
-Used on pages 1, 2, 3 and on the shifts section of a restaurant's details (page 4). It offers preset buttons **Today**, **Last 7 days**, **Last 30 days**, **This month**, and **Custom**. Custom opens a calendar to pick a start date and an end date. The maximum custom range is 366 days; the end date cannot be before the start date. The default preset is Last 30 days (see Assumptions).
+Used on pages 1, 2, 3 and on the shifts section of a restaurant's details (page 4). It offers preset buttons **Today**, **Last 7 days**, **Last 30 days**, **This month**, and **Custom**. Custom opens a calendar to pick a start date and an end date. The maximum custom range is 366 days; the end date cannot be before the start date. The default preset is Last 30 days (see Assumptions). Preset definitions, all in Africa/Cairo and inclusive of today: **Today** = today only; **Last 7 days** = from today minus 6 days to today (7 calendar days); **Last 30 days** = from today minus 29 days to today (30 calendar days); **This month** = from the 1st of the current month to today.
 
 ## Clarifications
 
@@ -28,6 +28,15 @@ Used on pages 1, 2, 3 and on the shifts section of a restaurant's details (page 
 
 - Decision (from the product owner): a Yellow (in-progress) support request can be taken over by any other platform user through a "Take over" action. A confirmation dialog names the current holder ("This request is being handled by X. Take it over?"). On confirm, the request is reassigned to the new user, only the new holder can continue editing, and the takeover (from whom, to whom, when) is recorded in the audit log under the request number. This replaces the earlier assumption that a stuck request ends only by Done or expiry.
 - Q: When a request is taken over, should the previous holder be told right away? → A: Yes. Only the previous holder gets a "request taken over" bell notification (not all platform users); clicking it opens the request on page 5.
+
+### Session 2026-11-28 - Analysis remediation decisions
+
+- Restaurant search and the restaurant filter on pages 2 and 3 work on one list of all restaurants (active and inactive) that the portal loads once; matching happens in the browser, so no separate search request exists. Inactive restaurants are labelled "inactive".
+- Support-request tables are server-authoritative: membership, order and tab counts come from the server; the portal asks for a fresh copy when a request crosses a time boundary, when a notification arrives, when the browser tab becomes visible again, when the live connection reconnects, and after the user's own actions.
+- Cuisine, price range and business type options come from a lookup list provided by the platform, in Arabic and English; Basics editing uses it.
+- Online payment, cash on delivery and "under construction" are shown and edited in the Settings section; Basics holds only the basics and the ordering settings.
+- Basics validation applies only to fields the user changed, so a restaurant with older values (short hotline, non-https link, short name) can be saved without touching them.
+- No end-to-end browser test suite is part of this release; evidence per story comes from manual browser checks.
 
 ### Session 2026-11-28 - Backend verification decisions
 
@@ -55,14 +64,14 @@ A platform staff member signs in with username and password (protected by reCAPT
 
 1. **Given** a user holding a platform role, **When** they submit valid credentials and pass reCAPTCHA, **Then** they are signed in and land on page 1.
 2. **Given** a user with valid credentials but no platform role (restaurant user or customer), **When** they sign in, **Then** the sign-in is cancelled immediately (the credentials the backend issued are revoked), no session is kept, no page is reachable, and they see a clear message "this portal is for platform staff only".
-3. **Given** invalid credentials or a failed reCAPTCHA, **When** they submit, **Then** a clear error is shown and no session is created.
+3. **Given** the sign-in form, **When** the reCAPTCHA challenge has not been completed, **Then** the submit button is disabled; **When** the challenge script cannot load, **Then** a clear captcha-failed message is shown; **Given** invalid credentials or a failed reCAPTCHA, **When** they submit, **Then** a clear error is shown and no session is created.
 4. **Given** a signed-in user whose session is about to expire, **When** the session can be renewed, **Then** it renews silently without interrupting what they are doing.
-5. **Given** a session that cannot be renewed, **When** the user next acts, **Then** they see a session-expired message and are returned to the sign-in page.
-6. **Given** a signed-in user, **When** they choose Logout in the profile menu, **Then** the session ends and they return to sign-in; protected pages are no longer reachable.
+5. **Given** a session that cannot be renewed, **When** the user next acts, **Then** they see a session-expired message and are returned to the sign-in page; if they have unsaved work in edit mode, they are warned about it (with a way to copy their typed text) before being sent to sign-in.
+6. **Given** a signed-in user, **When** they choose Logout in the profile menu, **Then** the session ends immediately (no confirmation question) and they return to sign-in; protected pages are no longer reachable.
 7. **Given** an unauthenticated visitor, **When** they open any page address directly, **Then** they are sent to sign-in and, after a successful sign-in, to the page they asked for.
 8. **Given** the sidebar on desktop, **When** the user collapses it, **Then** it shows icons only; **When** on a mobile-width screen, **Then** it appears as an overlay that opens from the header and closes after choosing a page.
 9. **Given** any page, **Then** the sidebar highlights the current page.
-10. **Given** the language toggle, **When** switched, **Then** all text, the layout direction (RTL/LTR), and date wording (month and day names) change at once while digits stay Latin, and the choice is remembered on the next visit. First-time visitors see Arabic.
+10. **Given** the language toggle, **When** switched, **Then** all text, the layout direction (RTL/LTR), and date wording (month and day names, including those in the calendar pickers, whose first day of the week is Saturday in Arabic) change at once while digits stay Latin, and the choice is remembered on the next visit. First-time visitors see Arabic.
 11. **Given** unread notifications, **Then** the bell shows an unread badge with the exact count up to 99 and "99+" above that; the badge is hidden at zero.
 12. **Given** the bell is opened, **Then** a dropdown lists the latest notifications (newest first) with type, text, and time; the user can mark one as read, or mark all as read, and the badge updates immediately.
 13. **Given** the portal is open, **When** a new notification is created elsewhere, **Then** it appears in the bell without a page refresh.
@@ -91,7 +100,7 @@ A super admin opens page 1 to see Ja3an's own income for a chosen period: how mu
 8. **Given** any text on the page, **Then** the word "profit" (and its Arabic equivalent) does not appear.
 9. **Given** the custom period, **When** the user picks an end before the start, or a range over 366 days, **Then** the selection is rejected with a clear message and the previous valid period stays applied.
 10. **Given** a period with no payments, **Then** figures show zero and charts show an empty state message (not a broken chart).
-11. **Given** data is loading or fails to load, **Then** figures and each chart show their own loading placeholder or a clear error with a Retry action, independent of the others.
+11. **Given** data is loading or fails to load, **Then** the figures and the charts show their own loading placeholder or a clear error with a Retry action, independent of each other. The two charts are fed by one request, so they load, fail and retry together; the figures are a separate request and never depend on them.
 
 ---
 
@@ -105,9 +114,9 @@ A super admin opens page 2 to compare sales and net sales across restaurants for
 
 **Acceptance Scenarios**:
 
-0. **Given** page 2, **Then** a currency filter is shown (default EGP, listing the currencies in use by restaurants); only restaurants whose currency equals the selected one appear in search, filter, charts and totals; no conversion between currencies is ever done; all amounts show the selected currency.
-1. **Given** the search box, **When** the user types, **Then** suggestions appear and refine with each letter typed (Arabic and English names both match); **When** they pick one, **Then** that restaurant becomes selected.
-2. **Given** the filter button, **When** opened, **Then** it lists all restaurant names with multi-select checkboxes.
+0. **Given** page 2, **Then** a currency filter is shown (default EGP, listing the currencies in use by restaurants, taken from the restaurant list itself); only restaurants whose currency equals the selected one appear in search, filter, charts and totals; no conversion between currencies is ever done; all amounts show the selected currency (a currency shown as the raw code when it has no known label).
+1. **Given** the search box, **When** the user types, **Then** suggestions appear and refine with each letter typed (Arabic and English names both match, ignoring Arabic diacritics and letter variants); the matching is done in the browser over the already loaded restaurant list, with no request per keystroke; a whitespace-only query applies no filter; **When** they pick one, **Then** that restaurant becomes selected.
+2. **Given** the filter button, **When** opened, **Then** it lists all restaurant names, active and inactive, with multi-select checkboxes; an inactive restaurant is labelled "inactive" in both the search suggestions and this list.
 3. **Given** a restaurant picked in search, **Then** it is checked in the filter; **Given** a restaurant checked in the filter, **Then** it is shown in the search box.
 4. **Given** exactly one restaurant selected that has branches, **Then** a branch filter appears allowing multiple branches to be selected; branch selections never appear in the search box.
 5. **Given** zero, two or more restaurants selected, or one restaurant without branches, **Then** no branch filter is shown, and any earlier branch selection is cleared.
@@ -118,7 +127,7 @@ A super admin opens page 2 to compare sales and net sales across restaurants for
 10. **Given** two charts, **Then** one shows Sales and one shows Net sales (= sales − refunds − recorded restaurant expenses). "Sales" counts every non-cancelled order (the same definition as the restaurant's own dashboard) and excludes test orders. Refunds here are the restaurant's own refunds to its customers. The word "profit" never appears.
 11. **Given** the current selection and period, **Then** total sales and total net sales figures are shown and match the charts' data.
 12. **Given** a search with no match, **Then** a "no results" suggestion state is shown; **Given** a period with no sales, **Then** an empty state is shown in the charts and totals show zero.
-13. **Given** loading or failure, **Then** each chart and the totals show independent loading and error-with-Retry states.
+13. **Given** loading or failure, **Then** the restaurant list (search and filter) has its own loading and error-with-Retry state, and the charts and totals, which are fed by one request, load, fail and retry together; a failure in one of these two groups never blanks the other.
 
 ---
 
@@ -136,7 +145,7 @@ A super admin opens page 3 to see how many users the platform has, how fast it i
 2. **Given** a restaurant whose subscription is paid, **Then** all its users count as "paid"; paid/free comes from the restaurant's current subscription, never from the user. The paid-vs-free figures are in their own card and load independently: a slow lookup shows only that card's loading state and never delays or blocks the other figures, the chart or the table; a failure shows an error with Retry in that card only.
 3. **Given** the sign-ups chart, **Then** it shows new sign-ups over the selected period.
 4. **Given** the users table, **Then** it lists restaurant owners, restaurant staff and platform users with: name, email, roles, restaurant, sign-up date, active/blocked status. A user can have several roles and all of them are shown. Active/blocked comes from the account's blocked flag (not blocked = active). A missing name, email or sign-up date is shown as "not available".
-5. **Given** the table, **Then** the user can search (name/email), page through results, and filter by user type, role (matches users holding that role among others), restaurant, paid/free, sign-up date range, and active/blocked; filters combine, and a clear-all action resets them.
+5. **Given** the table, **Then** the user can search (name/email, up to 100 characters, leading and trailing spaces ignored), page through results (20 per page by default, with 10, 20 or 50 available), and filter by user type, role (matches users holding that role among others), restaurant, paid/free, sign-up date range, and active/blocked; filters combine, and a clear-all action resets them. The restaurant filter lists all restaurants, active and inactive (inactive labelled "inactive"); the sign-up date range cannot end after today; a user with no sign-up date never matches a date filter; the table has no sort control in this release (fixed default order).
 6. **Given** any part of the page, **Then** customer accounts are never listed individually and only appear as aggregate numbers.
 7. **Given** any part of the page, **Then** no usage time or last-login information is shown.
 8. **Given** filters returning nothing, **Then** a "no matching users" empty state is shown; given loading or failure, each section (figures, chart, table) shows independent loading and error-with-Retry states.
@@ -156,23 +165,24 @@ A super admin opens page 4 to browse and search all restaurants, and opens one t
 
 1. **Given** page 4, **Then** restaurants appear as cards or as full-width rows, with a toggle between the two; the choice is remembered across visits (default: cards).
 2. **Given** each card/row, **Then** it shows logo (with a placeholder if missing), name (in the current language), current plan (the product name, Ja3an or Ja3an Connect, plus paid or free), active status, and number of branches.
-3. **Given** the search box, **When** the user types, **Then** the list filters by restaurant name (Arabic or English); the list is paged and the page count/total is shown.
+3. **Given** the search box, **When** the user types, **Then** the list filters by restaurant name (Arabic or English; up to 100 characters, leading and trailing spaces ignored, whitespace-only means no filter); the list is paged (20 per page by default, with 10, 20 or 50 available) and the page count/total is shown.
 4. **Given** a restaurant is opened, **Then** its details are shown read-only in sections:
-   - **Basics**: Arabic/English name, descriptions, logo (a single logo, no image gallery), call-center number, the six social links (Facebook, Instagram, X, YouTube, Snapchat, TikTok), domain/subdomain, cuisine/price range/business type, and ordering settings: offers delivery, offers pickup, payment timing (pay later or pay first) with the pay-first hold time in minutes, online payment on/off, cash on delivery on/off, and "restaurant under construction".
+   - **Basics**: Arabic/English name, descriptions, logo (a single logo, no image gallery), call-center number, the six social links (Facebook, Instagram, X, YouTube, Snapchat, TikTok), domain/subdomain, cuisine/price range/business type (shown by their Arabic or English names from the platform lookup list; a code without a known name is shown as the raw code), and ordering settings: offers delivery, offers pickup, payment timing (pay later or pay first) with the pay-first hold time in minutes.
    - **Branches**: name, address, phone, branch flags (online ordering disabled, pickup disabled, delivery disabled, busy), working hours per day, delivery zones on a map, delivery fee and maximum delivery distance (shown in km).
-   - **Settings**: currency; tax (the fixed 14% rate shown read-only, and whether tax is turned on).
+   - **Settings**: currency; tax (the fixed 14% rate shown read-only, and whether tax is turned on); online payment on/off; cash on delivery on/off; and "restaurant under construction".
    - **Current plan**: product name (Ja3an or Ja3an Connect) and paid or free.
    - **Menu counts**: number of items and categories.
    - **Devices**: name, app type (POS or KDS), device type (Mobile or PC), model, operating system, app version, last seen, active state, activated at and deactivated at.
-   - **Shifts and expenses**: shifts with status (Open, Closed, Pending approval), opened by, opened at, closed at, opening cash, closing cash, expected cash, difference and its note, cash sales, non-cash sales, and reviewer; expenses with date, category, amount and notes. A shift does not show who closed it.
+   - **Shifts and expenses**: shifts with status (Open, Closed, Pending approval), branch, opened by, opened at, closed at, opening cash, closing cash, expected cash, difference and its note, cash sales, non-cash sales, and reviewer; an open shift has no closing time, closing cash, expected cash or difference (shown as not available); expenses with date, category, amount and notes. A shift does not show who closed it.
 5. **Given** the Shifts and expenses section, **Then** it has its own period filter (the shared one) and changing it affects only that section.
 6. **Given** any screen in the portal, **Then** the following are never shown: payment provider credentials, KYC data, device tokens, IP/MAC addresses, custom script content, raw payment provider payloads, PIN codes, customers' personal data.
-7. **Given** a restaurant with no branches/devices/shifts, **Then** each such section shows an empty state; given section data failing to load, **Then** only that section shows an error with Retry.
+7. **Given** a restaurant with no branches/devices/shifts, **Then** each such section shows an empty state; given the restaurant details failing to load, **Then** the six detail sections (Basics, Branches, Settings, Current plan, Menu counts, Devices), which come from one request, fail together with one error and one Retry, while the Shifts and expenses section loads, fails and retries independently; given a restaurant that no longer exists, **Then** a "restaurant not found" state is shown.
 8. **Given** no search results, **Then** an empty state is shown; given list loading or failure, a loading placeholder or error-with-Retry is shown.
 9. **Given** the details page in read-only mode, **Then** no editing control is available.
 10. **Given** a branch's working hours, **Then** each day (Saturday to Friday) shows from/to times, "24 hours" when the 24-hours flag is on, or "Closed" when the day has no hours; a closing time earlier than the opening time is shown as an overnight shift.
 11. **Given** a branch's delivery zones, **Then** they are drawn on a map (view only); a branch without zones shows an empty state.
 12. **Given** a branch's delivery fee is off, **Then** the fee shows as 0.
+13. **Given** a branch with no latitude or longitude, **Then** its map shows an empty state with no marker.
 
 ---
 
@@ -200,7 +210,7 @@ _Tables_
 
 8. **Given** page 5, **Then** Table 1 "New requests" lists requests created less than 3 days ago that are Gray or Yellow.
 9. **Given** a request that turns Green, **Then** it leaves Table 1 and appears in Table 2 immediately; **Given** a request older than 3 days, **Then** it is in Table 2 regardless of status.
-10. **Given** Table 2 "All requests", **Then** ordering is: red (about to expire), then expired, then gray, then yellow, then green.
+10. **Given** Table 2 "All requests", **Then** ordering is: red (under 1 day left), then expired, then gray, then yellow, then green; the list is paged (20 per page by default, with 10, 20 or 50 available).
 11. **Given** tabs at the top of Table 2 — All, Red, Expired, Gray, Yellow, Green — **Then** each shows its count and filters the table when chosen.
 12. **Given** either table, **Then** its columns are: restaurant, message, sent at, time remaining, status (shown by colour and also by a text label so colour is not the only cue).
 13. **Given** the 3-day table rule and the 7-day grant validity, **Then** they operate independently (e.g., a 4-day-old Gray request is in Table 2 yet can still be started; a 2-day-old request is in Table 1 and still has 5 days of validity).
@@ -216,7 +226,7 @@ _Start / continue_
     18b. **Given** the user confirms the takeover, **Then** the request is reassigned to them, they become the only user who can continue editing, the request stays Yellow, and that restaurant's page 4 details open in edit mode for them.
     18c. **Given** a takeover, **Then** the platform audit log records it under the request number with: from whom, to whom, and when; it also appears in the request's changes list.
     18h. **Given** a takeover is confirmed, **Then** the previous holder (only) receives a "request taken over" notification naming the new holder; clicking it opens the request on page 5; no other user is notified.
-    18d. **Given** X is in edit mode when another user takes the request over, **Then** X's next change attempt is rejected with a clear message saying the request is now handled by the new holder, X's edit mode ends, and the already-saved changes remain; X is warned of unsaved changes as in scenario 25.
+    18d. **Given** X is in edit mode when another user takes the request over, **Then** X's next change attempt is rejected with a clear message saying the request is now handled by the new holder, X's edit mode ends, and the already-saved changes remain; X is warned of unsaved changes as in scenario 25 (and the leave-page warning does not fire a second time after the forced end).
     18e. **Given** two users confirm a takeover of the same request at nearly the same time, **Then** exactly one succeeds and the other is told who now holds it; a takeover confirmed against a stale holder name (the holder changed after the dialog opened) is refused and the dialog is refreshed with the current holder.
     18f. **Given** a request that is Gray, Green or Expired, **Then** "Take over" is not offered; **Given** a Yellow request whose grant has expired between opening and confirming, **Then** the takeover is rejected with a clear message.
     18g. **Given** the current holder views their own Yellow request, **Then** "Take over" is not shown to them.
@@ -224,7 +234,7 @@ _Start / continue_
 _Edit mode_
 
 19. **Given** edit mode, **Then** a banner shows: request number, restaurant, the owner's message, and time remaining (continuously updated).
-20. **Given** edit mode, **Then** these are editable: basics (names, descriptions, logo, call-center number, the six social links, cuisine, price range, ordering settings, online payment, cash on delivery, under construction; not the domain or business type); existing branches' names, addresses, phones and branch flags; working hours (per-day from/to and 24-hours flag; a closed day has no hours); location; delivery settings (fee on/off, fee, maximum distance); settings (currency, tax on/off); devices (rename, deactivate).
+20. **Given** edit mode, **Then** these are editable: basics (names, descriptions, logo, call-center number, the six social links, cuisine and price range chosen from the platform lookup lists, ordering settings; not the domain or business type); existing branches' names, addresses, phones and branch flags; working hours (per-day from/to and 24-hours flag; a closed day has no hours); location; delivery settings (fee on/off, fee, maximum distance); settings (currency, tax on/off, online payment, cash on delivery, under construction); devices (rename, deactivate). Only the fields the user actually changed are validated, so a restaurant with older values (a short call-center number, a non-https link, a short name) can be saved without touching them.
     20a. **Given** a branch location change, **Then** the chosen point must be inside Egypt, otherwise it is rejected with a clear message and nothing is saved; the branch's addresses are kept unchanged by a location change.
     20a1. **Given** edit mode on a branch's location, **When** the user clicks on the map, **Then** the marker moves to that point and the latitude and longitude fields are filled with it; typing a valid latitude or longitude moves the marker too (either input updates the other).
     20a2. **Given** edit mode on a branch's location, **When** the user clicks the map outside Egypt (or types a point outside Egypt), **Then** the point is rejected in the browser with a clear message, the marker and fields keep the last valid point, and no request is sent; the server rule `OutsideEgypt` remains authoritative and its rejection is shown inline too.
@@ -234,23 +244,25 @@ _Edit mode_
 23. **Given** a change made in edit mode, **Then** it is saved immediately and recorded in the platform audit log with the request number and the acting super admin.
 24. **Given** a restaurant whose own subscription has lapsed, **Then** a super admin working under a valid grant can still edit everything that is editable; the lapsed subscription never blocks a change.
 25. **Given** unsaved or in-flight changes, **When** the user tries to leave the page, **Then** a leave-page warning is shown.
+    25a. **Given** a save is still in progress, **When** the user presses Done, **Then** Done is blocked until the save finishes.
 26. **Given** the Done button, **When** pressed, **Then** the question "Did you finish all the changes requested in the message?" is asked; **Yes** turns the request Green, closes the grant and ends edit mode; **No** returns to editing.
 27. **Given** the grant expires while editing (or a change is attempted after expiry), **Then** the change is rejected with a clear message, edit mode ends, and the request shows Expired.
 28. **Given** a request that is not started by the current user, **When** they open its restaurant, **Then** the details are read-only.
 
 _History and notifications_
 
-29. **Given** a Green or Expired request, **Then** opening it shows the list of changes made under that request (what was changed, by whom, when; no before/after values).
+29. **Given** a Green or Expired request, **Then** opening it shows the list of changes made under that request (what was changed, by whom, when; no before/after values), paged, newest first.
 30. **Given** a new request is created, **Then** all platform users get a "new support request" notification; **Given** a grant reaches 1 day left, **Then** all platform users get a "support grant expires in 1 day" notification (once).
 31. **Given** no requests, loading, or failure, **Then** each table shows an empty, loading, or error-with-Retry state independently.
 
 ### Edge Cases
 
 - The user's time zone differs from Africa/Cairo: all periods, "today", and time-remaining are still computed in Cairo time.
-- A request crosses the 1-day-left boundary while page 5 is open: its colour and table position update without a refresh, and the notification arrives once.
-- A request crosses the 3-day boundary while page 5 is open: it moves to Table 2 without a refresh.
+- A request crosses the 1-day-left boundary while page 5 is open: the portal asks the server once for a fresh copy of the tables and counts, so its colour and table position update without the user reloading the page, and the notification arrives once.
+- A request crosses the 3-day boundary while page 5 is open: the same single refresh moves it to Table 2 without the user reloading the page.
+- Several requests cross a boundary at the same moment, or a notification arrives, the tab becomes visible again, the live connection reconnects, or the user starts, takes over or completes a request: the tables and counts are refreshed once (coalesced), never once per row.
 - The super admin holding a request signs out or becomes unavailable: the request stays Yellow and attributed to them until another platform user takes it over, or it is done or expires.
-- Language is switched mid-flow (including during edit mode): unsaved typed text is preserved.
+- Language is switched mid-flow (including during edit mode): unsaved typed text is preserved, and only labels, messages and calendar wording change.
 - A restaurant has Arabic text but no English name (or vice versa): the available value is shown rather than a blank.
 - A user with several roles, or a user whose sign-up date, name or email is missing: all roles are shown and missing values show "not available".
 - A restaurant has a currency other than the one selected on page 2: it is simply left out; no conversion is attempted.
@@ -259,7 +271,11 @@ _History and notifications_
 - A non-platform account signs in: it never reaches any page and no session is kept.
 - Notification references a request that no longer exists or is inaccessible: a clear "request not found" state is shown.
 - Network loss during an edit: the change is not shown as saved; an error with Retry is shown; the leave-page warning applies.
-- Silent session renewal fails during edit mode: no change is lost silently; the user is told and returned to sign-in after unsaved work is surfaced.
+- Silent session renewal fails during edit mode: no change is lost silently; the user is warned about unsaved work (with a way to copy the typed text) before being returned to sign-in.
+- A restaurant is inactive: it still appears in search and filters on pages 2 and 3 labelled "inactive".
+- A restaurant has older stored values (a short call-center number, a non-https social link, a short name): they can be saved untouched; only fields the user changed are validated.
+- A selected restaurant is deleted or a branch no longer belongs to the selected restaurant while a page is open: the missing restaurant is dropped from the selection (or the branch pick is cleared) and the page reloads; a removed restaurant opened directly shows a "restaurant not found" state.
+- A restaurant's cuisine, price range or business type code has no entry in the lookup list: the raw code is shown.
 - Large lists (many restaurants, users, requests): paging keeps screens responsive; no screen requires loading everything at once.
 - Custom date range exactly 366 days is accepted; 367 is rejected; a single-day range (start = end) is accepted.
 - Mobile width: tables become scrollable or stacked without hiding status or time remaining.
@@ -270,23 +286,23 @@ _History and notifications_
 
 **Access & shell (P1)**
 
-- **FR-001**: Users MUST sign in with username and password protected by reCAPTCHA, using the platform's existing login; reCAPTCHA is handled exactly like the restaurant admin app (ja3an.fe.admin).
+- **FR-001**: Users MUST sign in with username and password protected by reCAPTCHA, using the platform's existing login; reCAPTCHA is handled exactly like the restaurant admin app (ja3an.fe.admin), and in addition the submit action MUST stay disabled until a challenge result exists, with a clear captcha-failed message if the challenge cannot load.
 - **FR-002**: The system MUST admit only users holding a platform role (SystemOwner, SystemAdmin, SystemSupport); all three get identical full access to all pages.
 - **FR-003**: Any account may sign in through the shared login, so after a successful sign-in the portal MUST check the account's roles; for a user without a platform role it MUST cancel the sign-in (revoke the issued credentials), keep no session, and show the "this portal is for platform staff only" message.
 - **FR-004**: Every page except sign-in MUST be inaccessible to unauthenticated visitors.
 - **FR-005**: Sessions MUST renew silently while possible; when renewal is impossible the user MUST see a session-expired message and be returned to sign-in.
-- **FR-006**: Users MUST be able to log out from the profile menu, ending the session.
+- **FR-006**: Users MUST be able to log out from the profile menu, ending the session at once (no confirmation question).
 - **FR-007**: The portal's stored session and preferences MUST be isolated from the restaurant admin app (ja3an.fe.admin) on the same machine.
 - **FR-008**: The sidebar MUST list the 5 pages, highlight the current one, collapse to icons on desktop, and act as an overlay on mobile.
 - **FR-009**: The header MUST provide a language toggle, notification bell, and profile menu with logout.
 - **FR-010**: The language toggle MUST switch language and layout direction together, persist across visits, and default to Arabic.
-- **FR-011**: All text, labels, messages, and date wording (month and day names) MUST be fully available in both Arabic and English; digits MUST be Latin (0-9) in both languages, exactly like ja3an.fe.admin.
+- **FR-011**: All text, labels, messages, and date wording (month and day names, including in every calendar picker, with Saturday as the first day of the week in Arabic) MUST be fully available in both Arabic and English and MUST follow the language switch at once; digits MUST be Latin (0-9) in both languages, exactly like ja3an.fe.admin.
 - **FR-012**: The notification bell MUST show an unread badge (exact up to 99, "99+" above, hidden at zero), a dropdown of the latest notifications, mark-as-read and mark-all-as-read, and MUST update in real time without page refresh.
 - **FR-013**: Clicking a support-related notification (new request, 1 day left, request taken over) MUST mark it read and open the related request on page 5.
 
 **Cross-cutting**
 
-- **FR-014**: The shared period filter MUST offer Today, Last 7 days, Last 30 days, This month, and Custom (calendar start/end, max 366 days, end not before start), computed in Africa/Cairo time.
+- **FR-014**: The shared period filter MUST offer Today, Last 7 days (today minus 6 days to today), Last 30 days (today minus 29 days to today), This month (the 1st of the month to today), and Custom (calendar start/end, max 366 days, end not before start), computed in Africa/Cairo time.
 - **FR-015**: Every page, section and chart MUST define a loading state, an empty state, and an error state with a Retry action; one section failing MUST NOT blank the whole page.
 - **FR-016**: Pages 1–5 MUST work end to end on realistic sample data, and the switch from sample data to real data MUST NOT require any visible UI change.
 - **FR-017**: The word "profit" (and its Arabic equivalent) MUST NOT appear anywhere in the portal.
@@ -303,24 +319,24 @@ _History and notifications_
 
 **Restaurants sales dashboard (P3)**
 
-- **FR-025**: Page 2 MUST offer search-as-you-type with suggestions refreshing on each keystroke; picking a suggestion selects that restaurant.
-- **FR-026**: Page 2 MUST offer a filter listing all restaurant names with multi-select, kept two-way synchronized with the search selection.
+- **FR-025**: Page 2 MUST offer search-as-you-type with suggestions refreshing on each keystroke, matched in the browser over the loaded list of all restaurants (active and inactive; inactive ones labelled "inactive") using Arabic-normalised matching; the currency list comes from the same restaurant list; picking a suggestion selects that restaurant.
+- **FR-026**: Page 2 MUST offer a filter listing all restaurant names (active and inactive, inactive labelled) with multi-select, kept two-way synchronized with the search selection.
 - **FR-027**: A multi-select branch filter MUST appear only when exactly one restaurant is selected and it has branches; branch selections MUST NOT appear in the search box.
 - **FR-028**: Page 2 MUST show a Sales chart and a Net sales chart (net sales = sales − refunds − recorded restaurant expenses). Sales MUST count every non-cancelled order and exclude test orders.
-- **FR-029**: Line selection MUST follow these rules: none selected → top 4 restaurants by net sales plus one average line for all others (zero-sales restaurants excluded from the average); one selected → that restaurant only (scoped to selected branches); 2–4 selected → one line each, no average; more than 4 selected → top 4 of the selection plus the average of the remaining selected.
+- **FR-029**: Line selection MUST follow these rules: none selected → top 4 restaurants by net sales among restaurants with sales plus one average line for all others with sales (zero-sales restaurants are never in the top 4 and are excluded from the average); one selected → that restaurant only (scoped to selected branches); 2–4 selected → one line each, no average; more than 4 selected → top 4 of the selection plus the average of the remaining selected.
 - **FR-030**: Page 2 MUST show total sales and total net sales for the current selection, period and currency.
 
 **Users dashboard (P4)**
 
 - **FR-031**: Page 3 MUST show counts of customer accounts (labelled per restaurant), restaurant owners, restaurant staff, and platform users; new sign-ups in the period; and users of paid vs free restaurants (derived from the restaurant's current subscription).
 - **FR-032**: Page 3 MUST show a chart of new sign-ups over the period.
-- **FR-033**: Page 3 MUST include a paged table of restaurant owners, restaurant staff and platform users (name, email, roles, restaurant, sign-up date, active/blocked) with search and filters by user type, role, restaurant, paid/free, sign-up date range, and active/blocked.
+- **FR-033**: Page 3 MUST include a paged table (20 per page by default, with 10, 20 or 50 available) of restaurant owners, restaurant staff and platform users (name, email, roles, restaurant, sign-up date, active/blocked) with search and filters by user type, role, restaurant (all restaurants, active and inactive), paid/free, sign-up date range (not after today), and active/blocked; there is no sort control in this release.
 - **FR-034**: Customer accounts MUST NEVER be listed individually; they appear only as aggregate numbers.
 - **FR-035**: The portal MUST NOT show usage time or last-login information.
 
 **Restaurants directory (P5)**
 
-- **FR-036**: Page 4 MUST list restaurants as cards or full-width rows with a toggle (choice remembered), search, and paging; each shows logo, name, current plan (product name plus paid/free), active status, and number of branches.
+- **FR-036**: Page 4 MUST list restaurants as cards or full-width rows with a toggle (choice remembered), search, and paging (20 per page by default, with 10, 20 or 50 available); each shows logo, name, current plan (product name plus paid/free), active status, and number of branches.
 - **FR-037**: Opening a restaurant MUST show read-only sections: Basics, Branches, Settings, Current plan, Menu counts, Devices, Shifts and expenses (with its own period filter), with the fields listed in User Story 5 (view-only delivery-zones map, per-day working hours, ordering settings, branch flags, call-center number, six social links, devices, shifts and expenses fields).
 - **FR-038**: The portal MUST NEVER show payment provider credentials, KYC data, device tokens, IP/MAC addresses, custom script content, raw payment provider payloads, PIN codes, or customers' personal data, anywhere.
 
@@ -329,33 +345,34 @@ _History and notifications_
 - **FR-039**: Each support request MUST act as an edit grant valid for 7 days from creation; a restaurant MUST have at most one open grant at a time.
 - **FR-040**: Request statuses MUST be Gray (new), Yellow (in progress), Green (done), Expired (7 days passed, not done; red with "Expired" label); a Gray/Yellow request with under 1 day remaining MUST be highlighted red until it becomes Green or Expired; Green MUST never turn red.
 - **FR-041**: A "support grant expires in 1 day" notification MUST be sent exactly once per request, and a "new support request" notification MUST be sent on creation, both to all platform users.
-- **FR-042**: Page 5 MUST show Table 1 "New requests" (created < 3 days ago, Gray or Yellow) and Table 2 "All requests" (turned Green, or older than 3 days regardless of status), ordered red, expired, gray, yellow, green, with tabs and counts for All, Red, Expired, Gray, Yellow, Green.
+- **FR-042**: Page 5 MUST show Table 1 "New requests" (created < 3 days ago, Gray or Yellow) and Table 2 "All requests" (turned Green, or older than 3 days regardless of status), ordered red, expired, gray, yellow, green, with tabs and counts for All, Red, Expired, Gray, Yellow, Green. Membership, order and tab counts come from the server and are never recomputed by the browser alone.
 - **FR-043**: Both tables MUST show restaurant, message, sent at, time remaining, and status colour; table placement (3-day rule) and grant validity (7-day rule) MUST be independent.
-- **FR-044**: Table placement, colours and time remaining MUST update without a page refresh as time passes or state changes.
+- **FR-044**: Table placement, colours, tab counts and time remaining MUST update without the user reloading the page as time passes or state changes. The tables and counts are server-authoritative: when a row on screen crosses a boundary (1 day, 3 days or 7 days, by server time), the portal MUST trigger one coalesced refetch of the affected tables and counts; Table 1 and Table 2 MUST also be refetched (coalesced) when a notification ping arrives, when the browser tab becomes visible again, when the live connection reconnects, and after the user's own Start, Take over or Done. Time remaining itself ticks locally between refetches.
 - **FR-045**: Start MUST be allowed only when the grant exists, is not expired, and is not done; it MUST turn the request Yellow, record the starting super admin, and open the restaurant in edit mode; concurrent starts MUST resolve to exactly one winner.
 - **FR-046**: A Yellow request MUST offer "Continue editing" only to its current holder (the starter or the latest taker-over); others MUST see who holds it, have no edit access, and be offered "Take over".
 - **FR-046a**: Any platform user other than the current holder MUST be able to take over a Yellow, non-expired request after confirming the dialog "This request is being handled by X. Take it over?" (X = current holder). On confirm the request MUST be reassigned to the new user, remain Yellow, and only the new holder MUST be able to edit.
 - **FR-046b**: Every takeover MUST be recorded in the platform audit log under the request number with from whom, to whom, and when, and MUST be shown in the request's changes list.
-- **FR-046d**: On takeover the system MUST send a "request taken over" notification to the previous holder only, naming the new holder and linking to the request.
 - **FR-046c**: Concurrent takeovers, or a takeover based on an outdated holder, MUST resolve to exactly one holder; the losing user MUST be told who holds the request. A previous holder's later change attempts MUST be rejected with a clear message and their edit mode MUST end.
+- **FR-046d**: On takeover the system MUST send a "request taken over" notification to the previous holder only, naming the new holder and linking to the request.
 - **FR-047**: Edit mode MUST show a banner with request number, restaurant, the owner's message, and live time remaining.
-- **FR-048**: Edit mode MUST allow editing: basics except domain and business type; existing branches' names, addresses, phones and branch flags; working hours; location (inside Egypt only, addresses kept); delivery settings; settings (currency, tax on/off); devices (rename, deactivate). It MUST keep read-only: current plan, menu counts, shifts and expenses, domain, business type, tax rate, branch city/governorate/country, main-branch and disabled state, and delivery zones. Branches MUST NOT be added or deleted.
+- **FR-048**: Edit mode MUST allow editing: basics except domain and business type (cuisine and price range chosen from the platform lookup lists); existing branches' names, addresses, phones and branch flags; working hours; location (inside Egypt only, addresses kept); delivery settings; settings (currency, tax on/off, online payment, cash on delivery, under construction); devices (rename, deactivate). It MUST keep read-only: current plan, menu counts, shifts and expenses, domain, business type, tax rate, branch city/governorate/country, main-branch and disabled state, and delivery zones. Branches MUST NOT be added or deleted.
 - **FR-049**: Every change MUST be saved immediately and recorded in the platform audit log with the request number and acting super admin (no before/after values).
+- **FR-050** _(removed: the number is kept unused so FR numbers stay stable)_.
 - **FR-051**: Unsaved or in-flight changes MUST trigger a leave-page warning.
 - **FR-052**: Pressing Done MUST ask "Did you finish all the changes requested in the message?"; Yes MUST turn the request Green and close the grant.
 - **FR-053**: When a grant expires, any further change MUST be rejected with a clear message and edit mode MUST end.
-- **FR-054**: Green and Expired requests MUST show the list of changes made under them (what, who, when; no before/after values).
+- **FR-054**: Green and Expired requests MUST show the list of changes made under them (what, who, when; no before/after values), paged, newest first.
 - **FR-055**: Page 2 MUST offer a currency filter (default EGP) and MUST include only restaurants whose currency equals the selected one, with no currency conversion.
 - **FR-056**: The paid-vs-free users figures on page 3 MUST be in their own card that loads (and fails, and retries) independently of the other figures, the chart and the table.
 - **FR-057**: The users table MUST show every role a user holds, and active/blocked MUST come from the account's blocked flag; a missing name, email or sign-up date MUST show as "not available".
 - **FR-058**: Customers MUST be counted and labelled as customer accounts (per restaurant), not as distinct people.
-- **FR-059**: The restaurant's Devices section MUST show app type (POS/KDS), device type (Mobile/PC), model, operating system, app version, last seen, active state, activated at and deactivated at; the Shifts section MUST show status (Open/Closed/Pending approval), opened by, opened at, closed at, opening/closing/expected cash, difference and its note, cash and non-cash sales, and reviewer (never a "closed by"); expenses MUST show date, category, amount and notes.
-- **FR-060**: Basics MUST show and (in edit mode) allow editing of: call-center number; ordering settings (offers delivery, offers pickup, payment timing pay-later/pay-first, pay-first hold minutes); online payment on/off; cash on delivery on/off; restaurant under construction; and the six social links (Facebook, Instagram, X, YouTube, Snapchat, TikTok). The logo MUST be a single image (JPG or PNG, max 2 MB); there is no image gallery.
+- **FR-059**: The restaurant's Devices section MUST show name, app type (POS/KDS), device type (Mobile/PC), model, operating system and its version, app version, last seen, active state, activated at and deactivated at; the Shifts section MUST show a branch column, status (Open/Closed/Pending approval), opened by, opened at, closed at, opening/closing/expected cash, difference and its note, cash and non-cash sales, and reviewer (never a "closed by"), where an open shift has no closing time, closing cash, expected cash or difference; expenses MUST show date, category, amount and notes. When the shifts or expenses list is cut at its cap, the totals still cover the whole selected period and a "showing the newest" hint is shown.
+- **FR-060**: Basics MUST show and (in edit mode) allow editing of: call-center number; cuisine and price range (options and Arabic/English labels from the platform lookup lists, raw code when a label is unknown); ordering settings (offers delivery, offers pickup, payment timing pay-later/pay-first, pay-first hold minutes); and the six social links (Facebook, Instagram, X, YouTube, Snapchat, TikTok). Online payment on/off, cash on delivery on/off and restaurant under construction are shown and edited in the Settings section, not in Basics. In edit mode only fields the user changed are validated, so older stored values can be saved untouched. The logo MUST be a single image (JPG or PNG, max 2 MB) and its address is never altered by the portal; there is no image gallery.
 - **FR-061**: Working hours MUST be shown and edited per day (Saturday to Friday) with from/to and a 24-hours flag; a closed day has no hours; saving MUST send all seven days.
 - **FR-062**: Each branch's delivery zones MUST be shown on a map, view-only; the portal MUST NOT offer adding, editing or deleting zones in this release. In edit mode the same map lets the user set the branch location by clicking it (the marker moves and latitude/longitude fill in), and the latitude/longitude fields stay editable, each updating the other; a clicked or typed point outside Egypt MUST be rejected in the browser with a clear message (bounding-box courtesy check; the server's `OutsideEgypt` is authoritative) and nothing saved. The location save re-sends the branch's current address and addressAr.
 - **FR-063**: A super admin working under a valid grant MUST be able to edit even when the restaurant's subscription has lapsed.
-- **FR-064**: Dates, times and numbers MUST use Latin digits in both languages, exactly like ja3an.fe.admin, with month names and day names in the current language.
-- **FR-065**: Settings MUST show the fixed 14% tax rate read-only and allow editing only the tax on/off toggle; there is no "tax included" option. Branch flags (online ordering disabled, pickup disabled, delivery disabled, busy) MUST be shown and, in edit mode, editable; delivery distance MUST be shown in km.
+- **FR-064**: Dates, times and numbers MUST use Latin digits in both languages, exactly like ja3an.fe.admin, with month names and day names in the current language, including in the calendar pickers (Arabic month and day names, Saturday first, Latin digits), re-applied whenever the language changes.
+- **FR-065**: Settings MUST show the fixed 14% tax rate read-only and allow editing only the tax on/off toggle (plus currency, online payment, cash on delivery and under construction); there is no "tax included" option. Branch flags (online ordering disabled, pickup disabled, delivery disabled, busy) MUST be shown and, in edit mode, editable; delivery distance MUST be shown in km.
 
 ### Key Entities
 
@@ -388,8 +405,8 @@ _History and notifications_
 - **SC-009**: A super admin can locate a specific restaurant and open its full details in under 30 seconds.
 - **SC-010**: A super admin can complete a full request cycle (open request, Start, make a change, Done) in under 3 minutes for a single small change.
 - **SC-011**: 100% of changes made in edit mode produce a change-list entry carrying the request number and acting super admin; 100% of changes attempted after expiry (or a location outside Egypt) are rejected with a clear message and nothing saved.
-- **SC-012**: Request colours, table placement, tab counts and time remaining are correct in 100% of tested age/status combinations, and update without refresh when a boundary (1 day, 3 days, 7 days) is crossed.
-- **SC-013**: Every page and chart displays a defined loading, empty, and error state in 100% of tested failure cases, and a failure in one section never blanks other sections.
+- **SC-012**: Request colours, table placement, tab counts and time remaining are correct in 100% of tested age/status combinations (server-authoritative), and after a boundary (1 day, 3 days, 7 days) is crossed the tables and counts are refreshed once (coalesced) so they are correct without the user reloading the page.
+- **SC-013**: Every page and chart displays a defined loading, empty, and error state in 100% of tested failure cases, and a failure in one section never blanks other sections; charts fed by one request fail and retry together, and each such group is independent of the rest of its page.
 - **SC-014**: Each of the 6 user stories can be demonstrated on its own, using sample data only, without any of the later stories being present.
 - **SC-015**: Switching from sample data to real data requires zero visible UI changes.
 - **SC-016**: On page 2, 100% of tested currency selections show only restaurants of that currency, with no converted amounts.
@@ -400,9 +417,11 @@ _History and notifications_
 
 - **Platform-wide permission**: all three platform roles get identical access; there is no per-page or per-role restriction within the portal.
 - **Existing capabilities**: sign-in, session renewal, and the notifications inbox/real-time channel already exist and can be reused; notification types for this portal are added to that existing channel. The shared sign-in accepts any account and does not enforce reCAPTCHA, so the portal does the platform-role check itself (see Clarifications). Pages 1–5 and the support-request lifecycle have no server support yet and are served from sample data until they do.
-- **Sample data realism**: sample data includes restaurants with and without branches, free and paid plans, zero-sales restaurants, failed payment attempts, payments of every payment type, restaurants in different currencies, users with several roles, blocked users, and support requests in every status and age band, in both Arabic and English.
+- **Sample data realism**: sample data includes restaurants with and without branches, free and paid plans, zero-sales restaurants, failed payment attempts, payments of every payment type, restaurants in different currencies, inactive restaurants, a restaurant with older stored values (short call-center number, non-https link, short name), users with several roles, blocked users, and support requests in every status and age band, in both Arabic and English.
 - **Sample-data notifications**: until server support exists, sample support-request notifications can be generated locally so P1 and P6 notification behaviour is demonstrable.
 - **Default period**: Last 30 days is preselected on pages 1–3 and on the shifts section; this is not specified in the request and is a reasonable default.
+- **Page size**: tables and card lists show 20 items per page by default, with 10, 20 and 50 available.
+- **One open grant**: sample data holds at most one open request per restaurant, and the demonstration timer creates its request for a restaurant that has none.
 - **Default restaurant view**: cards are the default view on page 4 on first visit.
 - **Currency**: platform revenue on page 1 is in EGP (the currency of subscription payments); page 2 amounts are in the selected restaurant currency (default EGP) with no conversion; a restaurant's own currency is shown wherever its data is displayed.
 - **Request numbering**: each support request has a human-readable sequential number shown in tables, the edit banner and the audit log.
@@ -424,4 +443,4 @@ _History and notifications_
 - **Delivery distance unit**: the backend does not document the unit of the maximum delivery distance; metres are assumed and the portal shows kilometres. To be confirmed by the team.
 - **Audit without before/after values**: a product decision, but it deviates from constitution section 8; the team lead decides whether to accept it or require before/after values.
 - **reCAPTCHA is not enforced by the backend**: sign-in accepts requests without a valid reCAPTCHA result; this is a security risk for the team lead (the portal behaves exactly like ja3an.fe.admin).
-- **Number of restaurants (at most 200)**: the assumption that the restaurant list is small enough to load for search and filters is still unverified by the backend.
+- **Number of restaurants (at most 200)**: the assumption that the whole restaurant list (active and inactive) is small enough to load once for search, filters and the currency list is still unverified by the backend.

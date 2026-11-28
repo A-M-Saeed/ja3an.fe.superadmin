@@ -1,12 +1,12 @@
 # API Contract: Super Admin Dashboards (Revenue, Restaurants, Sales, Users)
 
-**Status**: Draft v2 (reconciled with `backend-verification.md`; to be implemented by `ja3an.be.system`; consumed by `ja3an.fe.superadmin` HTTP services and mirrored by its mock services)
+**Status**: Draft v2, revised after the analysis remediation (reconciled with `backend-verification.md`; to be implemented by `ja3an.be.system`; consumed by `ja3an.fe.superadmin` HTTP services and mirrored by its mock services)
 
 **Feature**: [spec.md](../spec.md) | **Data model**: [data-model.md](../data-model.md) | **Backend reality**: [backend-verification.md](../backend-verification.md)
 
 Covers user stories P2 (platform revenue), P3 (restaurants sales), P4 (users) and P5 (restaurants directory, read-only). The support-request / edit-grant endpoints are in [superadmin-grants-api.md](superadmin-grants-api.md).
 
-All 13 endpoints below are **new** on `origin/main` (only `SuperAdmin/GetAllRestaurants` exists today and is not used). Anything marked "backend work implied" has no counterpart in the backend yet. The full list is at the end of this file.
+All 13 endpoints below (12 reads plus the read-only `RestaurantsSales` POST; `Restaurants/Search` was removed and `SuperAdmin/Lookups` added) are **new** on `origin/main` (only `SuperAdmin/GetAllRestaurants` exists today and is not used). Anything marked "backend work implied" has no counterpart in the backend yet. The full list is at the end of this file.
 
 ## Conventions
 
@@ -33,12 +33,12 @@ All 13 endpoints below are **new** on `origin/main` (only `SuperAdmin/GetAllRest
   | Status | Body                                                                                                   | When                                                                                                                              |
   | ------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
   | 200    | `Result<T>`                                                                                            | Success (an empty result is 200, never 404)                                                                                       |
-  | 304    | empty                                                                                                  | `Restaurants/Options` with a matching `If-None-Match`                                                                             |
+  | 304    | empty                                                                                                  | `Restaurants/Options` or `SuperAdmin/Lookups` with a matching `If-None-Match`. **Not an error**: the browser uses its cached copy |
   | 400    | `Result` (`error.code`, plus `validationErrors` for field errors)                                      | Every validation failure and every code not mapped below. File errors would also be 400 (none here).                              |
   | 401    | **empty body**                                                                                         | No token, invalid or expired token. (A 401 on login carries a Result body, but login is not in this file.)                        |
   | 403    | `{ "error": "Forbidden", "permission": "...", "message": "...", "timestamp": "..." }` (NOT a `Result`) | Token without `PlatformAdministration`                                                                                            |
   | 404    | `Result`                                                                                               | Restaurant not found                                                                                                              |
-  | 409    | not used in this file                                                                                  | Reserved for the grants contract (ProblemDetails there)                                                                           |
+  | 409    | not used in this file                                                                                  | Reserved for the grants contract, where 409 is a **Result body** with the code in `error.code` (not ProblemDetails)               |
   | 500    | ProblemDetails                                                                                         | Unexpected failure. `detail` carries the exception message and must not be shown to users; the browser relies on the status only. |
 
   There is **no 413, 415 or 422** anywhere in this API. The mapping of the codes below to 400/403/404 is **backend work implied** (new `SuperAdmin` base controller or extension of `HandleFailure`).
@@ -55,13 +55,15 @@ All 13 endpoints below are **new** on `origin/main` (only `SuperAdmin/GetAllRest
 
   Period rules: `from` and `to` are both inclusive; `from <= to`; range at most **366 days** (single day accepted, 367 rejected); `to <= today(Cairo)`. The server converts to instants at the boundary (`from` 00:00:00 Cairo, `to` 23:59:59.999 Cairo, DST-aware). "Today" is always the Cairo date. Violations: 400 `SuperAdmin.Range.Invalid` (`from > to` or malformed date), 400 `SuperAdmin.Range.TooLong` (> 366 days), 400 `SuperAdmin.Range.FutureDate` (`to` after today in Cairo).
 
-- **Paging** (one shape for every paged endpoint: `Restaurants/List`, `Users/Search`): the **notifications shape** `{ "items": [], "pageNumber": 1, "pageSize": 10, "totalCount": 0 }`. The backend **must use this shape for the new controller and must not use `PagedResultResponce`** (`{currentPage, totalPages, ...}`). `pageNumber >= 1` (default 1, else 400 `SuperAdmin.Paging.Invalid`); `pageSize` default 10; the shared `PagingRequest` silently clamps to 100, and the portal only sends 10, 20 or 50, which fit. Order is deterministic: the stated sort, then `id` ascending. A page beyond the last returns `items: []` with the real `totalCount`.
+- **Paging** (one shape for every paged endpoint: `Restaurants/List`, `Users/Search`): the **notifications shape** `{ "items": [], "pageNumber": 1, "pageSize": 10, "totalCount": 0 }`. The backend **must use this shape for the new controller and must not use `PagedResultResponce`** (`{currentPage, totalPages, ...}`). `pageNumber >= 1` (default 1, else 400 `SuperAdmin.Paging.Invalid`); the server's `pageSize` default is 10; the shared `PagingRequest` silently clamps to 100. The portal **always sends `pageSize` explicitly**, only 10, 20 or 50 (default **20** for the restaurant cards, the restaurant rows and the users table), which fit. Order is deterministic: the stated sort, then `id` ascending. A page beyond the last returns `items: []` with the real `totalCount`.
 - **Localisation**: restaurant and branch names are returned as both `nameAr` and `nameEn`; the client picks by current language and falls back to the other when one is empty or `null`. Both are nullable in the database (`name_ar`, `name`), so the client also tolerates both being empty (shows a short id).
 - **Money**: decimal with 2 places, JSON number. Platform revenue is in the platform currency (`currency`, `EGP`; subscription payments default to EGP). Restaurant amounts are in the restaurant's own currency (`settings.currency`, the `Currency` setting, a free string with default `EGP`). There is **no exchange-rate source**, so nothing is ever converted (see endpoint 9).
 - **Restaurant identity**: the restaurant is never taken from the token. Every read names its restaurant in the route/body (the caller is platform staff, not a tenant).
 - **Never returned anywhere** (blacklist, whole contract): payment provider credentials, KYC data, device tokens and token hashes, IP / MAC addresses, `networkInfo`, custom script content, raw payment provider payloads, PIN codes (`pin_code`), phone / mobile / `national_id` of users, customers' personal data. The restaurant `Details` DTO is a **whitelist**: only the fields documented below are serialised. Customers appear only as aggregate counts.
 - **Wording**: no field, label or code uses the word "profit". The net amount is called `netSales`.
-- **Caching**: responses carry `Cache-Control: no-store` except `Restaurants/Options` (ETag). Both ETag/304 and `no-store` are backend work implied.
+- **Caching**: responses carry `Cache-Control: no-store` except `Restaurants/Options` and `SuperAdmin/Lookups` (strong ETag, revalidated with `If-None-Match`; a 304 means "use the cached copy", never an error). Both ETag/304 and `no-store` are backend work implied.
+- **Opaque URLs**: every `logoUrl` is an opaque string. The browser never parses, appends to, strips or rewrites it (a presigned URL carries a signature, so any change breaks it). After a logo change it uses the new URL from the edit response or refetches the section.
+- **Text matching (`q`)** for `Restaurants/List` and `Users/Search` (server side): **contains**, case-insensitive, after trimming (max 100 chars; whitespace-only = no filter). Arabic normalisation is applied to the stored names and to `q`: remove tashkeel and tatweel, fold alef variants (`أ إ آ` to `ا`), `ى` to `ي`, `ة` to `ه`, collapse whitespace; Latin: invariant lower-case. The portal's search over `Restaurants/Options` (the page 2 search box and the restaurant filters) runs **in the browser** with a client helper that implements the **same algorithm**, so both sides agree.
 - **`X-Skip-Success-Message`**: a client hint header to suppress the success toast; the server ignores it.
 - **No `Idempotency-Key`** anywhere in this contract (all endpoints are reads).
 
@@ -73,7 +75,8 @@ The mock services (`environment.useMocks`) must reproduce this contract exactly,
 - The status table above: 401 with an empty body, 403 with the `{error, permission, message, timestamp}` body (not a `Result`), 404 and 400 with a `Result`, 304 with an empty body for `Options`, 500 as ProblemDetails. No 413/415/422/409 from this file.
 - The paging shape `{items, pageNumber, pageSize, totalCount}`.
 - Offset-bearing instants (mix `+00:00` and `+02:00`), Cairo `yyyy-MM-dd` dates, string enums, nullable fields (`signUpDate`, names, `closingCash`) really `null` in some rows.
-- A slow `Users/PlanSummary` and slow plan-filtered `Users/Search` (simulate a multi-second delay and a failure case) so the independent-loading UI is exercised.
+- A slow `Users/PlanSummary` and slow plan-filtered `Users/Search` (simulate a multi-second delay and a failure case; the portal uses a long timeout for both) so the independent-loading UI is exercised.
+- `Restaurants/Options` returns **all** restaurants including at least one inactive and at least one non-EGP restaurant, and supports `If-None-Match` with a 304. `SuperAdmin/Lookups` returns the real seed values from [data-model.md, Lookups (seed values)](../data-model.md#lookups-seed-values) with the same ETag/304 behaviour.
 - The 5-minute subscription cache behaviour is not mocked beyond the `asOf` field.
 
 ## Permission
@@ -84,21 +87,21 @@ The mock services (`environment.useMocks`) must reproduce this contract exactly,
 
 ## Endpoints
 
-| #   | Method and path                              | Flags | Purpose                                             |
-| --- | -------------------------------------------- | ----- | --------------------------------------------------- |
-| 1   | GET `SuperAdmin/Revenue/Summary`             | R     | Platform revenue figures for a period               |
-| 2   | GET `SuperAdmin/Revenue/Series`              | R     | Revenue over time and by payment type               |
-| 3   | GET `SuperAdmin/Restaurants/Search`          | R     | Search-as-you-type restaurant suggestions           |
-| 4   | GET `SuperAdmin/Restaurants/Options`         | R     | All active restaurants for the multi-select filter  |
-| 5   | GET `SuperAdmin/Restaurants/List`            | R     | Paged restaurants directory (cards / rows)          |
-| 6   | GET `SuperAdmin/Restaurants/{id}/Branches`   | R     | Branches of one restaurant (branch filter)          |
-| 7   | GET `SuperAdmin/Restaurants/{id}/Details`    | R     | Read-only restaurant details (whitelist DTO)        |
-| 8   | GET `SuperAdmin/Restaurants/{id}/Financials` | R     | Shifts and expenses of one restaurant for a period  |
-| 9   | POST `SuperAdmin/Dashboard/RestaurantsSales` | R     | Sales and net sales chart data across restaurants   |
-| 10  | GET `SuperAdmin/Users/Summary`               | R     | User counts and sign-up figures                     |
-| 11  | GET `SuperAdmin/Users/PlanSummary`           | R     | Paid / free restaurant users (Kill Bill, slow path) |
-| 12  | GET `SuperAdmin/Users/SignUps`               | R     | New sign-ups over time                              |
-| 13  | GET `SuperAdmin/Users/Search`                | R     | Paged users table (never customers)                 |
+| #   | Method and path                              | Flags | Purpose                                                                  |
+| --- | -------------------------------------------- | ----- | ------------------------------------------------------------------------ |
+| 1   | GET `SuperAdmin/Revenue/Summary`             | R     | Platform revenue figures for a period                                    |
+| 2   | GET `SuperAdmin/Revenue/Series`              | R     | Revenue over time and by payment type                                    |
+| 3   | GET `SuperAdmin/Restaurants/Options`         | R     | All restaurants (active and inactive) for client-side search and filters |
+| 4   | GET `SuperAdmin/Lookups`                     | R     | Cuisine, price-range and business-type lists                             |
+| 5   | GET `SuperAdmin/Restaurants/List`            | R     | Paged restaurants directory (cards / rows)                               |
+| 6   | GET `SuperAdmin/Restaurants/{id}/Branches`   | R     | Branches of one restaurant (branch filter)                               |
+| 7   | GET `SuperAdmin/Restaurants/{id}/Details`    | R     | Read-only restaurant details (whitelist DTO)                             |
+| 8   | GET `SuperAdmin/Restaurants/{id}/Financials` | R     | Shifts and expenses of one restaurant for a period                       |
+| 9   | POST `SuperAdmin/Dashboard/RestaurantsSales` | R     | Sales and net sales chart data across restaurants                        |
+| 10  | GET `SuperAdmin/Users/Summary`               | R     | User counts and sign-up figures                                          |
+| 11  | GET `SuperAdmin/Users/PlanSummary`           | R     | Paid / free restaurant users (Kill Bill, slow path)                      |
+| 12  | GET `SuperAdmin/Users/SignUps`               | R     | New sign-ups over time                                                   |
+| 13  | GET `SuperAdmin/Users/Search`                | R     | Paged users table (never customers)                                      |
 
 ---
 
@@ -191,40 +194,9 @@ Both are out of this release and pending a team decision, because the backend ca
 
 ---
 
-### 3. GET `SuperAdmin/Restaurants/Search` (R)
+### 3. GET `SuperAdmin/Restaurants/Options` (R)
 
-Suggestions for the search-as-you-type box of page 2. Returns suggestions only (no paging, no plan, no counts).
-
-| Part          | Type   | Rule                                                                                              |
-| ------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| query `q`     | string | Required, 1..100 chars after trim. Blank is 400 `SuperAdmin.Validation.Failed` (field error `q`). |
-| query `limit` | int    | Optional, 1..20, default 10.                                                                      |
-
-**200 response** (`RestaurantOption`, without `branchCount`):
-
-```json
-[
-  {
-    "id": "7d1c2f0e-3a5b-4c8e-9a41-0b2f6e8d9c11",
-    "nameAr": "مطعم الشام",
-    "nameEn": "Al Sham Restaurant",
-    "currency": "EGP"
-  }
-]
-```
-
-- `nameAr` = `name_ar`, `nameEn` = `name` (both nullable). `currency` = the restaurant's `Currency` setting (default `EGP`).
-- Matching is **contains**, case-insensitive, against both names.
-- **Arabic normalisation is backend work implied** (no shared helper exists): remove tashkeel and tatweel, fold alef variants (`أ إ آ` to `ا`), `ى` to `ي`, `ة` to `ه`, collapse whitespace; the same normalisation is applied to stored names and to `q`. Latin: invariant lower-case.
-- Order: names that **start with** the normalised `q` first, then the rest, each by normalised name ascending, then `id`.
-- Active and inactive restaurants are both searchable. No match is `[]` (200).
-- Errors: 400 `SuperAdmin.Validation.Failed`; 401; 403.
-
----
-
-### 4. GET `SuperAdmin/Restaurants/Options` (R)
-
-All **active** restaurants for the filter list of page 2 and the restaurant filter of the users table. No paging.
+**Every restaurant, active and inactive**, for the client-side search box of page 2 and the restaurant filters (page 3 users table, page 2 selection). No paging. This replaces the removed `Restaurants/Search` endpoint: the browser searches this list locally (same Arabic normalisation as the server, see Conventions, "Text matching"), so there is no per-keystroke request. Inactive restaurants appear in both the search and the filters and are labelled "inactive" by the UI.
 
 | Part                   | Type   | Rule                                   |
 | ---------------------- | ------ | -------------------------------------- |
@@ -238,17 +210,57 @@ All **active** restaurants for the filter list of page 2 and the restaurant filt
     "id": "7d1c2f0e-3a5b-4c8e-9a41-0b2f6e8d9c11",
     "nameAr": "مطعم الشام",
     "nameEn": "Al Sham Restaurant",
+    "isActive": true,
     "currency": "EGP",
     "branchCount": 3
   }
 ]
 ```
 
-- Returns **every active restaurant** (`restaurants.is_active`) with no cap in code. The assumption that this is at most 200 rows is **unverified**; if the platform grows beyond that, the contract needs paging.
+- Returns **every restaurant** (`restaurants.is_active` true or false) with no cap in code. The assumption that this is at most 200 rows is **unverified**; if the platform grows beyond that, the contract needs paging.
+- `isActive`: `restaurants.is_active` (non-null bool).
 - Order: normalised `nameEn` (falling back to `nameAr`) ascending, then `id`.
 - `branchCount`: count of `restaurants_branches` (`>= 0`); the client shows the branch filter only when exactly one restaurant is selected and its `branchCount > 0`.
-- `currency` lets page 2 offer only restaurants matching the selected currency.
-- Strong `ETag`; a matching `If-None-Match` returns **304** with an empty body. Backend work implied.
+- `currency`: the restaurant's `Currency` setting, a free string (default `EGP`). The client normalises it to upper case and accepts it only if it matches `^[A-Z]{3}$`; anything else is shown as the raw code and never offered as a selectable currency group beyond its raw label. Page 2 offers only restaurants matching the selected currency.
+- **Caching / 304**: strong `ETag`; a matching `If-None-Match` returns **304** with an empty body. The browser treats 304 as **"use the cached list"** (it keeps the last 200 body and its ETag for the session); it is not an error and shows no message. A 304 for a client that holds no cached copy cannot happen (it sends no `If-None-Match` then). Backend work implied.
+- Errors: 401; 403.
+
+---
+
+### 4. GET `SuperAdmin/Lookups` (R)
+
+The lists the Basics edit form and the details view need to label and offer codes: cuisines, price ranges and business types. **Read-only reference data**, loaded once per session. The real seed values are in [data-model.md, Lookups (seed values)](../data-model.md#lookups-seed-values) (21 cuisines, 4 price ranges, 4 business types); the mocks use exactly those.
+
+| Part                   | Type   | Rule                                   |
+| ---------------------- | ------ | -------------------------------------- |
+| header `If-None-Match` | string | Optional. ETag of a previous response. |
+
+**200 response**:
+
+```json
+{
+  "cuisines": [
+    { "code": "EGYPTIAN", "nameAr": "مصري", "nameEn": "Egyptian" },
+    { "code": "LEBANESE", "nameAr": "لبناني", "nameEn": "Lebanese" }
+  ],
+  "priceRanges": [
+    { "code": "$", "nameAr": "رخيص", "nameEn": "Cheap" },
+    { "code": "$$", "nameAr": "متوسط", "nameEn": "Moderate" }
+  ],
+  "businessTypes": [
+    { "code": "Restaurant", "nameAr": "مطعم", "nameEn": "Restaurant" }
+  ]
+}
+```
+
+- Every item is `{ code, nameAr, nameEn }` (all non-null strings). `code` is the stable key sent and received everywhere (`basics.cuisine`, `basics.priceRange`, `basics.businessType`); the names are display labels only. `nameEn` is `name`, `nameAr` is `name_ar` of the lookup row.
+- Order: `priceRanges` from cheapest to most expensive (`$` .. `$$$$`); `businessTypes` in seed order; `cuisines` by `nameEn` ascending. Only active lookup rows are returned.
+- **Permission**: `PlatformAdministration` (flag R), the same as every endpoint here.
+- **Status behaviour**: 200, 304 (matching `If-None-Match`, "use the cached copy", not an error), 401 (empty body), 403 (permission-denial body). No 400/404/409 exist for this endpoint. A 500 is ProblemDetails as elsewhere.
+- **Caching**: strong `ETag`, revalidated with `If-None-Match`; no `no-store` (it is reference data). The browser loads it once per session, keeps it in memory and **falls back to the raw code** as the label when a code is not in the response (for example a legacy code on an old restaurant).
+- The browser builds a code-to-label map from this response (current language first, other language as fallback) and uses the same lists for the Basics dropdowns (`cuisine`, `priceRange`); `businessType` is shown read-only. A request is valid only when the codes it sends come from this response (grants contract, endpoint 8).
+- **Backend work implied**: the endpoint itself (new), reading the `cuisines` table and the `PriceRange` / `BusinessType` lookup lists (`lookup_details`), with an ETag over the combined content.
+- Errors: 401; 403.
 
 ---
 
@@ -256,11 +268,11 @@ All **active** restaurants for the filter list of page 2 and the restaurant filt
 
 Paged directory for page 4 (card and row views share this data).
 
-| Part               | Type   | Rule                                                                                   |
-| ------------------ | ------ | -------------------------------------------------------------------------------------- |
-| query `q`          | string | Optional, max 100 chars. Same matching/normalisation as endpoint 3. Blank = no filter. |
-| query `pageNumber` | int    | Optional, default 1.                                                                   |
-| query `pageSize`   | int    | Optional, default 10 (portal sends 10, 20 or 50).                                      |
+| Part               | Type   | Rule                                                                                                  |
+| ------------------ | ------ | ----------------------------------------------------------------------------------------------------- |
+| query `q`          | string | Optional, trimmed, max 100 chars. Text matching in Conventions. Blank or whitespace-only = no filter. |
+| query `pageNumber` | int    | Optional, default 1.                                                                                  |
+| query `pageSize`   | int    | Optional, default 10 (portal sends 10, 20 or 50).                                                     |
 
 **200 response**:
 
@@ -287,7 +299,7 @@ Paged directory for page 4 (card and row views share this data).
 
 - Order: normalised `nameEn` (fallback `nameAr`) ascending, then `id`. `totalCount` is the count after `q`.
 - **Plan**: the plan is not in the database; `planNameAr/En` are the **product** names read from Kill Bill via the existing subscription lookup and its 5-minute cache: `Ja3an` / `جعان` or `Ja3an Connect` / `جعان كونكت`. `isPaid` is the paid/free state from the same lookup. A restaurant without a subscription: both names `null`, `isPaid` false. Only the restaurants on the requested page are looked up (at most one page of lookups per call).
-- **`logoUrl`**: absolute URL or `null` (client shows a placeholder). The backend returns the **permanent public redirect** `{PaymentSettings:ApiBaseUrl}/api/public/restaurants/{id}/logo` (anonymous, never expires). If the backend instead returns the **presigned** MinIO URL (valid 1 hour), the client treats it as expiring: it reloads the list (or re-requests the item) when an image fails to load and on the next page load, and never stores the URL beyond the session. After a logo change the client appends `?v=<timestamp>` to bypass browser caching.
+- **`logoUrl`**: absolute URL or `null` (client shows a placeholder). The backend returns the **permanent public redirect** `{PaymentSettings:ApiBaseUrl}/api/public/restaurants/{id}/logo` (anonymous, never expires). If the backend instead returns the **presigned** MinIO URL (valid 1 hour), the client treats it as expiring: it reloads the list (or re-requests the item) when an image fails to load and on the next page load, and never stores the URL beyond the session. The URL is **opaque and never modified** (no appended query, see Conventions); after a logo change the client uses the new URL from the edit response or refetches.
 - `isActive`: `restaurants.is_active`.
 - Errors: 400 `SuperAdmin.Paging.Invalid`, `SuperAdmin.Validation.Failed`; 401; 403.
 
@@ -338,7 +350,7 @@ Whole read-only detail page of one restaurant. The same section shapes are retur
     "descriptionAr": "مأكولات شامية أصيلة",
     "descriptionEn": "Authentic Levantine food",
     "logoUrl": "https://api.ja3an.com/api/public/restaurants/7d1c2f0e-3a5b-4c8e-9a41-0b2f6e8d9c11/logo",
-    "callCenterNumber": "19999",
+    "callCenterNumber": "+20237000000",
     "domain": "alsham.com",
     "subdomain": "alsham",
     "cuisine": "LEBANESE",
@@ -445,10 +457,10 @@ Field rules:
 
 - **basics**
   - `nameAr` / `nameEn` (`name_ar` / `name`) and `descriptionAr` / `descriptionEn` (`description_ar` / `description`) are nullable. No length rule is enforced by the backend today (limits are edit-contract concerns).
-  - `logoUrl`: nullable absolute URL, same rules as endpoint 5. There is **no image gallery**.
-  - `callCenterNumber`: nullable string (`call_center_number`).
+  - `logoUrl`: nullable absolute URL, same rules as endpoint 5 (opaque, never modified). There is **no image gallery**.
+  - `callCenterNumber`: nullable string (`call_center_number`). The stored value may be **legacy** (for example a short hotline such as `19999`, which does not satisfy the edit rule `+` and 7..16 digits). The read returns it as stored; the edit contract only validates values the user changed (grants contract, endpoint 8).
   - `domain` (`full_domain`), `subdomain` (`sub_domain`): nullable, **read-only for the portal always**.
-  - `cuisine`: nullable code from `cuisines.code` (e.g. `EGYPTIAN`, `LEBANESE`; 21 seeded). `businessType`: nullable lookup code, one of `Restaurant`, `CloudKitchen`, `Individual`, `Cafe`; **read-only** (no update endpoint exists in the backend). `priceRange`: nullable code, one of `$`, `$$`, `$$$`, `$$$$` (Cheap, Moderate, Expensive, Luxury); there is no integer 1..4.
+  - `cuisine`: nullable code from `cuisines.code` (e.g. `EGYPTIAN`, `LEBANESE`; 21 seeded). `businessType`: nullable lookup code, one of `Restaurant`, `CloudKitchen`, `Individual`, `Cafe`; **read-only** (no update endpoint exists in the backend). `priceRange`: nullable code, one of `$`, `$$`, `$$$`, `$$$$` (Cheap, Moderate, Expensive, Luxury); there is no integer 1..4. The labels and the full lists come from `SuperAdmin/Lookups` (endpoint 4; seed values in data-model.md); a code missing from it is shown raw.
   - Social links: six named nullable string fields `facebook`, `instagram`, `x` (backend column `twitter`), `youtube`, `snapchat`, `tiktok`. No WhatsApp, no Website. The backend does not validate URLs.
   - `orderingSettings`: `offersDelivery`, `offersPickup` (bool), `paymentTiming` (enum `PayLater` | `PayFirst`; `PayLater` sends orders to the kitchen before payment, `PayFirst` holds them until paid), `payFirstHoldMinutes` (int, 5..240, default 30). There is no dine-in, accepting-orders, scheduled-orders or preparation-time field.
 - **settings** (from `user_settings`): `currency` (free string, default `EGP`), `enableTax` (bool), `taxRatePercent` (always `14`, **read-only**: forced on every write; tax is always inside the price, there is no "tax included" field), `enableOnlinePayment` (`EnableOnlinePayment`), `enableCashOnDelivery` (`EnableCahsOnDelivery`, misspelled in the backend key only), `restaurantUnderConstruction` (stops web orders). A missing key reads as the backend default.
@@ -520,14 +532,14 @@ Read-only shifts and recorded expenses of one restaurant for a period (the "Shif
 ```
 
 - Money is in the **restaurant currency** (`currency` = the restaurant's `Currency` setting).
-- A shift belongs to the period when the Cairo date of `openedAt` (`open_datetime`) is in `[from, to]`. An expense when its `date` is in the range.
+- A shift belongs to the period when **the Cairo date of `openedAt`** (`open_datetime`) is in `[from, to]` (a shift opened on `to` and closed after midnight is in; one opened before `from` and closed inside the range is out). An expense belongs when its `date` is in the range.
 - `status`: enum `Open` | `Closed` | `PendingApproval` (backend `Open=1, Close=2, PendingApproval=3`; the wire value for 2 is `Closed`).
 - `branchId` and branch names are nullable only defensively (`branch_id` is non-null in the database). `openedByName`: `user.full_name` of `shifts.user_id` (the opener). **There is no `closedBy`** (the backend has no closer column). `reviewedByName` / `reviewedAt`: from `reviewed_by_user_id` / `reviewed_at`, `null` when not reviewed. No user ids, phone or email, no PIN, no device identifiers. The review note is not exposed.
-- `closedAt`, `closingCash`, `expectedCash`, `difference`: `null` while the shift is Open (`expected_cash` is frozen at close). `difference` is the **stored** value = counted - expected (negative = shortage); expected = opening + cash sales + cash in - cash out - expenses - cash refunds. The portal shows it as stored and never recomputes. `differenceNote`: nullable.
+- **Open shift**: `closedAt`, `closingCash`, `expectedCash`, `difference` are `null` while the shift is `Open` (`expected_cash` is frozen at close); `differenceNote` and the review fields are `null` too. The browser shows a dash for each null and never computes a value for them. `difference` is the **stored** value = counted - expected (negative = shortage); expected = opening + cash sales + cash in - cash out - expenses - cash refunds. The portal shows it as stored and never recomputes. `differenceNote`: nullable.
 - `cashSales` / `nonCashSales` are **not stored**; they are derived by the backend with `ShiftCashService` (the same computation the shift close uses). For an open shift they are the values so far. Backend work implied: an endpoint-level batch use of that service.
 - `expenses[]`: `date` is the Cairo `yyyy-MM-dd` of `created_date` (there is no date column); `categoryName` is `expenses_category.name` (nullable FK, no code; Arabic name not exposed here); `notes` nullable. Receipt image is not exposed.
 - `totals.expensesTotal` = sum of `expenses[].amount`; `totals.totalSales` = sum over shifts of `cashSales + nonCashSales`; `totals.shiftCount` = number of shifts in range.
-- Order: shifts by `openedAt` descending then `id`; expenses by `date` descending then `id`. At most 1000 shifts and 1000 expenses are returned; when more exist the newest are returned and `isTruncated` is `true` (totals still cover everything in the range). Backend work implied: the cap and the truncation flag.
+- Order: shifts by `openedAt` descending then `id`; expenses by `date` descending then `id`. At most 1000 shifts and 1000 expenses are returned; when more exist the newest are returned and `isTruncated` is `true`. **`totals` always cover the whole range, not just the returned rows**, so when `isTruncated` is true the totals can exceed the sum of the listed rows (the UI says so). Backend work implied: the cap and the truncation flag.
 - Empty sections are `[]` with zero totals (200).
 - Errors: 404 `Restaurant.NotFound`; 400 `SuperAdmin.Range.*`; 401; 403.
 
@@ -707,20 +719,20 @@ New sign-ups over time for the chart of page 3.
 
 Paged, filterable users table. Lists restaurant owners, restaurant staff and platform users. **Never customers**.
 
-| Part                 | Type         | Rule                                                                                                                                                                                                  |
-| -------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| query `q`            | string       | Optional, max 100. Contains-match on `full_name` or `email`, case-insensitive, Arabic-normalised as in endpoint 3.                                                                                    |
-| query `userType`     | enum         | Optional: `RestaurantOwner`, `RestaurantStaff`, `PlatformUser`. Any other value, including `Customer`, is 400 `SuperAdmin.Users.InvalidUserType`. Omitted = all three.                                |
-| query `roles`        | string[]     | Optional, repeated (`roles=RestaurantManager&roles=RestaurantHR`). Role codes (`roles.name`). A user matches when they hold **any** of them. An unknown code matches nobody.                          |
-| query `restaurantId` | GUID         | Optional. Restaurant users of that restaurant (implies not platform users). Unknown id is 404 `Restaurant.NotFound`.                                                                                  |
-| query `plan`         | enum         | Optional: `paid` or `free`, by the user's restaurant's subscription (Kill Bill). Platform users are excluded when present. Other value 400 `SuperAdmin.Validation.Failed`. **Slow path** (see below). |
-| query `signedUpFrom` | `yyyy-MM-dd` | Optional Cairo date, inclusive.                                                                                                                                                                       |
-| query `signedUpTo`   | `yyyy-MM-dd` | Optional Cairo date, inclusive. `from <= to`, `to <= today(Cairo)`; **no 366-day cap**. Users with a null `created_date` never match a date filter.                                                   |
-| query `isBlocked`    | bool         | Optional. `true` = blocked users, `false` = not blocked (`is_blocked` is nullable; `null` counts as not blocked).                                                                                     |
-| query `pageNumber`   | int          | Optional, default 1.                                                                                                                                                                                  |
-| query `pageSize`     | int          | Optional, default 10 (portal sends 10, 20 or 50).                                                                                                                                                     |
-| query `sortBy`       | enum         | Optional: `name` or `signUpDate`, default `signUpDate`.                                                                                                                                               |
-| query `sortDir`      | enum         | Optional: `asc` or `desc`, default `desc`.                                                                                                                                                            |
+| Part                 | Type         | Rule                                                                                                                                                                                                                                                                 |
+| -------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| query `q`            | string       | Optional, max 100. Trimmed; contains-match on `full_name` or `email`, case-insensitive, Arabic-normalised (Conventions, Text matching). Whitespace-only = no filter.                                                                                                 |
+| query `userType`     | enum         | Optional: `RestaurantOwner`, `RestaurantStaff`, `PlatformUser`. Any other value, including `Customer`, is 400 `SuperAdmin.Users.InvalidUserType`. Omitted = all three.                                                                                               |
+| query `roles`        | string[]     | Optional, repeated (`roles=RestaurantManager&roles=RestaurantHR`). Role codes (`roles.name`). A user matches when they hold **any** of them. An unknown code matches nobody.                                                                                         |
+| query `restaurantId` | GUID         | Optional. Restaurant users of that restaurant (implies not platform users). Unknown id is 404 `Restaurant.NotFound`.                                                                                                                                                 |
+| query `plan`         | enum         | Optional: `paid` or `free`, by the user's restaurant's subscription (Kill Bill). Platform users are excluded when present. Other value 400 `SuperAdmin.Validation.Failed`. **Slow path** (see below): the portal uses a **long timeout** whenever `plan` is present. |
+| query `signedUpFrom` | `yyyy-MM-dd` | Optional Cairo date, inclusive.                                                                                                                                                                                                                                      |
+| query `signedUpTo`   | `yyyy-MM-dd` | Optional Cairo date, inclusive. `from <= to`, `to <= today(Cairo)`; **no 366-day cap**. Users with a null `created_date` never match a date filter.                                                                                                                  |
+| query `isBlocked`    | bool         | Optional. `true` = blocked users, `false` = not blocked (`is_blocked` is nullable; `null` counts as not blocked).                                                                                                                                                    |
+| query `pageNumber`   | int          | Optional, default 1.                                                                                                                                                                                                                                                 |
+| query `pageSize`     | int          | Optional, default 10 (portal sends 10, 20 or 50).                                                                                                                                                                                                                    |
+| query `sortBy`       | enum         | Optional: `name` or `signUpDate`, default `signUpDate`. **The portal has no sort control in v1 and sends neither `sortBy` nor `sortDir`** (the default order applies); they exist for the API only.                                                                  |
+| query `sortDir`      | enum         | Optional: `asc` or `desc`, default `desc`.                                                                                                                                                                                                                           |
 
 All filters combine with AND.
 
@@ -762,7 +774,7 @@ All filters combine with AND.
 - `restaurantId` and `restaurantNameAr/En` come from `user.restaurant_id` or the assignment; `null` for platform users (client shows "not applicable").
 - `signUpDate`: nullable instant (`created_date`). `isBlocked`: non-null bool (`is_blocked == true`); the UI shows Active / Blocked from it.
 - Sort: by the chosen field/direction (`name` = normalised name), nulls last, then `id` ascending.
-- **Plan filter slow path**: the backend resolves the paid (or free) restaurant set from Kill Bill through the existing subscription lookup and 5-minute cache, then filters. The first call over all restaurants may be slow; the response must still be correct. The client shows the table loading state and allows cancelling by changing the filter. Local mirror = proposed later optimisation (see endpoint 11).
+- **Plan filter slow path**: the backend resolves the paid (or free) restaurant set from Kill Bill through the existing subscription lookup and 5-minute cache, then filters. The first call over all restaurants may be slow; the response must still be correct. The client uses a **long timeout** for any call with `plan`, does not retry it automatically, shows the table loading state and allows cancelling by changing the filter. Local mirror = proposed later optimisation (see endpoint 11).
 - **Never returned**: phone, mobile, `national_id`, `pin_code`, addresses, last login, usage time, IP, any customer, any credential.
 - `totalCount`: after all filters.
 - Errors: 400 `SuperAdmin.Users.InvalidUserType`, `SuperAdmin.Paging.Invalid`, `SuperAdmin.Range.Invalid`, `SuperAdmin.Range.FutureDate`, `SuperAdmin.Validation.Failed`; 404 `Restaurant.NotFound`; 401; 403.
@@ -788,7 +800,7 @@ Codes follow the backend naming style (`Area.Reason`, PascalCase, dotted); all `
 | 400  | Result                                    | `SuperAdmin.Dashboard.CurrencyMismatch`                | A selected restaurant's currency differs from the request `currency`                                      | Drops that restaurant from the selection and reloads                                    |
 | 400  | Result                                    | `SuperAdmin.Users.InvalidUserType`                     | `userType` not one of the three allowed (a customer type is always rejected)                              | Generic error; filter reset                                                             |
 | 404  | Result                                    | `Restaurant.NotFound`                                  | Restaurant id (route, `restaurantIds`, `restaurantId` filter) does not exist                              | Shows "restaurant not found" empty state; for a selection, drops the id and reloads     |
-| 304  | empty                                     | (none)                                                 | `Restaurants/Options` with matching `If-None-Match`                                                       | Uses the cached list                                                                    |
+| 304  | empty                                     | (none)                                                 | `Restaurants/Options` or `SuperAdmin/Lookups` with matching `If-None-Match`                               | Uses the cached copy (not an error, no message)                                         |
 | 500  | ProblemDetails                            | (none; do not read `detail`)                           | Unexpected failure, Kill Bill unreachable                                                                 | The section/card shows its own error with a Retry action; other sections stay intact    |
 
 The browser maps `ERRORS.<code>` i18n keys and falls back to `error.message`. No 409, 413, 415 or 422 is produced by this file.
@@ -801,12 +813,12 @@ The browser maps `ERRORS.<code>` i18n keys and falls back to `error.message`. No
 | 2   | VAT is a flat 14%, excl-VAT is `Round(gross/1.14)` per payment    | **Confirmed** (`amount`, `subtotal`, `tax_amount`, `tax_rate` stored per row)                                                                | None                                                                 |
 | 3   | Restaurants share one currency                                    | **Wrong**: per-restaurant `Currency`, no FX                                                                                                  | Currency filter on endpoint 9, `currency` on options                 |
 | 4   | Orders have cancelled/test flags; refunds and expenses have dates | **Confirmed** with corrections: correct cancelled GUID `...00000000001f`; expense date = `created_date`; no per-day refund/expense query yet | New platform-wide function                                           |
-| 5   | At most 200 restaurants                                           | **Unverified**                                                                                                                               | `Options` and `restaurantIds` cap may need paging                    |
+| 5   | At most 200 restaurants                                           | **Unverified** (`Options` now returns active and inactive restaurants, so the count is the total ever created)                               | `Options` and `restaurantIds` cap may need paging                    |
 | 6   | Role codes are a fixed list                                       | **Confirmed**, multi-valued, `RestaurantManager` not `Manager`                                                                               | `roles[]` filter                                                     |
 | 7   | `created_date` and `is_blocked` exist for all users               | **Partly wrong**: both nullable                                                                                                              | `signUpDate` nullable, `isBlocked` derived                           |
 | 8   | Day ids 0 = Sunday                                                | **Wrong**: GUIDs, SAT..FRI                                                                                                                   | API exposes `SAT..FRI` codes                                         |
 | 9   | Zones are polygons; fee and distance on the branch                | **Confirmed** with corrections (one main zone per branch; fields non-nullable; distance unit unclear)                                        | Open question: metres assumed                                        |
-| 10  | Logo URLs are public CDN URLs                                     | **Wrong**: presigned 1-hour or API redirect                                                                                                  | `logoUrl` rules                                                      |
+| 10  | Logo URLs are public CDN URLs                                     | **Wrong**: presigned 1-hour or API redirect                                                                                                  | `logoUrl` is opaque and never modified                               |
 | 11  | Paid/free and plan names are stored                               | **Wrong**: Kill Bill only                                                                                                                    | `Users/PlanSummary`, slow-path filter                                |
 
 ## Versioning
@@ -818,6 +830,7 @@ The browser maps `ERRORS.<code>` i18n keys and falls back to `error.message`. No
 
 Removed:
 
+- **Endpoint** `GET SuperAdmin/Restaurants/Search` (search-as-you-type): the browser searches `Restaurants/Options` locally, so there is no per-keystroke request. Endpoint count stays 13 (Search removed, Lookups added; Options is now #3 and Lookups #4, #5..#13 keep their numbers).
 - **Fields**: `refunds`, `netIncome` (Summary); `byProduct`, `productTotals` (Series); `images[]`, `socialLinks[]`, `dineInEnabled`, `isAcceptingOrders`, `allowScheduledOrders`, `preparationTimeMinutes`, `taxIncluded`, `currentPlan.id`, `currentPlan.limits.*` (incl. `maxImages`, `maxDeliveryZonesPerBranch`), `activeGrantId`, `workingHours[{from,to,days}]`, device `type`; `closedByName`, `cashDifference` (own formula), `totalSales` per shift, `closedAt`-based `category` code; `status` filter of Users/Search; `role` (single); `counts.customers` and `paidRestaurantUsers/freeRestaurantUsers` from Summary.
 - **Concepts**: `AccessSuperAdminPortal`; `Idempotency-Key`, flag I and `Idempotency.*`; `ResponseModel<T>`; `Auth.NotPlatformUser`, `Auth.Unauthenticated`, `Auth.Forbidden`, `Server.Error` codes (replaced by real status behaviour); 413/415/422; `Validation.InvalidPaging` page-size range; 366-day cap and platform-currency conversion in endpoint 9; the "completed orders" sales definition.
 
@@ -825,7 +838,8 @@ Added:
 
 - Endpoint 11 `GET Users/PlanSummary`.
 - `Revenue/Summary`: `failedPaymentAttempts`. `Revenue/Series`: `byPaymentType`, `paymentTypeTotals`.
-- `RestaurantOption.currency`; `Options` returns all active restaurants. `Restaurants/List`: `isPaid`, plan = product name.
+- `RestaurantOption.currency`. `Restaurants/List`: `isPaid`, plan = product name.
+- **Remediation round**: `GET SuperAdmin/Lookups` (cuisines, price ranges, business types, ETag); `Restaurants/Options` now returns **all** restaurants (active and inactive) with `isActive`; `logoUrl` is declared opaque; Open-shift, truncation and period rules of Financials spelled out; long timeout for the plan-filtered `Users/Search`; the Details example `callCenterNumber` now satisfies the edit rule (legacy values are noted); Arabic text matching moved to Conventions and mirrored by a client helper.
 - `RestaurantsSales` request `currency` (default EGP), response `granularity` (`day`/`hour`; single day returns 24 hourly points labelled `HH:mm`), code `CurrencyMismatch`.
 - `Details`: `callCenterNumber`, `orderingSettings {offersDelivery, offersPickup, paymentTiming, payFirstHoldMinutes}`, `settings {currency, enableTax, taxRatePercent (14, read-only), enableOnlinePayment, enableCashOnDelivery, restaurantUnderConstruction}`, six named social fields, codes for cuisine / businessType / priceRange (`$`..`$$$$`), branch flags (`isOnlineOrderingDisabled`, `isPickupDisabled`, `isDeliveryDisabled`, `isBusy`), flat `latitude`/`longitude`, 7-row `workSchedule`, non-nullable delivery fields (metres), `currentPlan {productNameAr/En, isPaid}`, device fields (`appType`, `deviceType`, `model`, `os`, `osVersion`, `appVersion`, `activatedAt`, `deactivatedAt`, derived `isActive`).
 - `Financials`: `status`, `expectedCash`, `difference`, `differenceNote`, `reviewedByName`, `reviewedAt`; expenses `categoryName`, `notes`.
@@ -841,10 +855,13 @@ Renamed:
 
 New endpoints and functions:
 
-1. A new `SuperAdmin` controller family with the 13 endpoints above, authorised by `PlatformAdministration`; paging with the notifications shape (not `PagedResultResponce`); explicit string enum converters; the status mapping (400/403/404, no 409/413/415/422 here) and the new `SuperAdmin.*` / `Restaurant.NotFound` codes; ETag/304 for `Options`; `Cache-Control: no-store`; suppress exception `detail` in 500s of this controller.
+1. A new `SuperAdmin` controller family with the 13 endpoints above, authorised by `PlatformAdministration`; paging with the notifications shape (not `PagedResultResponce`); explicit string enum converters; the status mapping (400/403/404, no 409/413/415/422 here) and the new `SuperAdmin.*` / `Restaurant.NotFound` codes; ETag/304 for `Options` and `Lookups`; `Cache-Control: no-store`; suppress exception `detail` in 500s of this controller.
 2. Revenue queries over `subscription_payments` (Summary, Series with Cairo bucketing and week/month clamping) and a count over `subscription_payment_sessions` (status Failed) with a documented date column.
 3. A new platform-wide Postgres function for `RestaurantsSales` (grouped by restaurant and Cairo day/hour, currency filter, orders with the correct non-cancelled rule, refunds by `processed_date`/`created_date`, expenses by `created_date`, top-4 + average with deterministic tie-break), with the `.vN` revision plus migration (`FunctionRevisionTests`) and a supporting index or daily rollup.
-4. Arabic normalisation helper (tashkeel, tatweel, alef, ya, ta marbuta) applied to stored names and queries.
+4. Arabic normalisation helper (tashkeel, tatweel, alef, ya, ta marbuta) applied to stored names and queries of `Restaurants/List` and `Users/Search`. The browser's client helper for the Options search implements the same algorithm; the two must agree (shared test vectors).
+   4a. **`Restaurants/Options` semantics**: return **all** restaurants (active and inactive) with `isActive`, `currency` and `branchCount`, ordered as documented, with a strong ETag and 304 on a matching `If-None-Match`; the 200-row ceiling is unverified.
+   4b. **`SuperAdmin/Lookups`** (new endpoint, #4): cuisines from the `cuisines` table, price ranges and business types from `lookup_details` (lists `PriceRange`, `BusinessType`), items `{code, nameAr, nameEn}`, active rows only, ETag/304.
+   4c. **Changed-fields-only validation** for the Basics edit (the new length / format validators apply only to fields whose value differs from the stored one, so legacy values stay savable): specified in the grants contract, endpoint 8, and listed in its Backend work.
 5. Restaurant details read (whitelist DTO) joining ordering settings, `user_settings`, branches, work schedule (GUID day mapping to `SAT..FRI`, 7 rows), delivery fields, zones (view-only), devices (derived `isActive`, never MAC/IP/networkInfo/token hash), menu counts, social links, cuisine / business type / price range codes; confirm whether a zone `name` exists.
 6. Financials read: shifts with `ShiftCashService` for cash / non-cash sales, expenses with `created_date` in Cairo, caps and `isTruncated`.
 7. Users: Summary counts, SignUps, Search with `roles[]`, `isBlocked`, nullable fields, never exposing phone / mobile / `national_id` / `pin_code`.
