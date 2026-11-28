@@ -31,6 +31,6 @@
 
 ## Notes
 
-- Defaults chosen instead of clarification markers (documented under Assumptions): default period Last 30 days, default view cards, request numbering, stuck requests not reassignable, Done is final.
+- Defaults chosen instead of clarification markers (documented under Assumptions): default period Last 30 days, default view cards, request numbering, stuck requests can be taken over by another platform user (Take over action), Done is final.
 - "Sample data switchable to real data" is a stated product requirement, not an implementation detail.
 - Ready for `/speckit-clarify` or `/speckit-plan`.
