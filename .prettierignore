@@ -1,0 +1,16 @@
+# build output and caches
+/dist
+/.angular
+/coverage
+/out-tsc
+/node_modules
+
+# lockfile
+package-lock.json
+
+# Spec Kit and Claude tooling (generated, local only)
+/.specify
+/.claude
+
+# runtime-injected, intentionally empty
+src/assets/k8s.env.js

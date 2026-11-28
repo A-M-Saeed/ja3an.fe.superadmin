@@ -1,0 +1,12 @@
+{
+  "COMMON": {
+    "appName": "Ja3an Super Admin",
+    "loading": "Loading...",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "close": "Close",
+    "notFound": "Page not found"
+  }
+}

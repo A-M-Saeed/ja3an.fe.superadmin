@@ -1,0 +1,102 @@
+@use 'tokens' as t;
+
+// Light theme. A dark theme later overrides these under [data-theme='dark'].
+:root {
+  --font: #{t.$font};
+
+  --fs-h1: #{t.$fs-h1};
+  --fs-h2: #{t.$fs-h2};
+  --fs-h3: #{t.$fs-h3};
+  --fs-h4: #{t.$fs-h4};
+  --fs-h5: #{t.$fs-h5};
+  --fs-h6: #{t.$fs-h6};
+  --fs-lg: #{t.$fs-lg};
+  --fs-base: #{t.$fs-base};
+  --fs-sm: #{t.$fs-sm};
+  --fs-xs: #{t.$fs-xs};
+  --fw-light: #{t.$fw-light};
+  --fw-regular: #{t.$fw-regular};
+  --fw-medium: #{t.$fw-medium};
+  --fw-semibold: #{t.$fw-semibold};
+  --fw-bold: #{t.$fw-bold};
+
+  --radius-sm: #{t.$radius-sm};
+  --radius-md: #{t.$radius-md};
+  --radius-lg: #{t.$radius-lg};
+
+  --primary: #{t.$primary};
+  --primary-hover: #{t.$primary-hover};
+  --primary-active: #{t.$primary-active};
+  --accent: #{t.$accent};
+  --accent-hover: #{t.$accent-hover};
+  --on-primary: #{t.$on-primary};
+  --secondary: #{t.$secondary};
+  --secondary-soft: #{t.$secondary-soft};
+
+  --danger: #{t.$danger};
+  --danger-strong: #{t.$danger-strong};
+  --success: #{t.$success};
+  --success-strong: #{t.$success-strong};
+  --warning: #{t.$warning};
+  --info: #{t.$info};
+
+  --white: #{t.$white};
+  --gray-50: #{t.$gray-50};
+  --gray-100: #{t.$gray-100};
+  --gray-200: #{t.$gray-200};
+  --gray-300: #{t.$gray-300};
+  --gray-400: #{t.$gray-400};
+  --gray-500: #{t.$gray-500};
+  --gray-600: #{t.$gray-600};
+  --gray-700: #{t.$gray-700};
+  --gray-800: #{t.$gray-800};
+  --gray-900: #{t.$gray-900};
+  --gray-950: #{t.$gray-950};
+
+  --page-bg: #{t.$page-bg};
+  --surface: #{t.$surface};
+  --surface-subtle: #{t.$surface-subtle};
+  --surface-header: #{t.$surface-header};
+  --surface-hover: #{t.$surface-hover};
+  --input-bg: #{t.$input-bg};
+  --text: #{t.$text};
+  --text-muted: #{t.$text-muted};
+  --text-header: #{t.$text-header};
+  --text-label: #{t.$text-label};
+  --line: #{t.$line};
+  --line-soft: #{t.$line-soft};
+  --border-input: #{t.$border-input};
+  --chip-bg: #{t.$chip-bg};
+
+  --status-success: #{t.$status-success};
+  --status-danger: #{t.$status-danger};
+  --status-warning: #{t.$status-warning};
+  --status-neutral: #{t.$status-neutral};
+  --status-info: #{t.$status-info};
+  --notice-bg: #{t.$notice-bg};
+  --notice-border: #{t.$notice-border};
+  --notice-text: #{t.$notice-text};
+  --error-text: #{t.$error-text};
+
+  --focus-ring: #{t.$focus-ring};
+
+  --sidebar-bg: #{t.$sidebar-bg};
+  --sidebar-text: #{t.$sidebar-text};
+  --sidebar-text-muted: #{t.$sidebar-text-muted};
+  --sidebar-text-strong: #{t.$white};
+  --sidebar-hover: #{t.$sidebar-hover};
+  --sidebar-divider: rgba(255, 255, 255, 0.07);
+  --sidebar-active-bg: #{t.$white};
+  --sidebar-active-text: var(--primary);
+  --sidebar-accent: var(--accent);
+
+  --chart-1: #{t.$chart-1};
+  --chart-2: #{t.$chart-2};
+  --chart-3: #{t.$chart-3};
+  --chart-4: #{t.$chart-4};
+  --chart-5: #{t.$chart-5};
+  --chart-6: #{t.$chart-6};
+  --chart-7: #{t.$chart-7};
+  --chart-other: #{t.$chart-other};
+  --viz-skeleton: #{t.$gray-200};
+}

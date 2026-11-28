@@ -1,0 +1,28 @@
+// Colours, radii and focus rings live in the Aura preset
+// (src/app/core/theme/ja3an-preset.ts). Only what tokens cannot express goes here.
+
+// Toast severity accent on the inline-end edge (flips automatically in RTL).
+.p-toast .p-toast-message {
+  border-inline-end: 4px solid transparent;
+}
+
+.p-toast .p-toast-message-success {
+  border-inline-end-color: #22a35a;
+}
+
+.p-toast .p-toast-message-error {
+  border-inline-end-color: var(--danger);
+}
+
+.p-toast .p-toast-message-warn {
+  border-inline-end-color: #f39c12;
+}
+
+.p-toast .p-toast-message-info {
+  border-inline-end-color: var(--info);
+}
+
+// Keep overlays inside the viewport.
+.p-overlay {
+  max-inline-size: calc(100vw - 2rem);
+}
