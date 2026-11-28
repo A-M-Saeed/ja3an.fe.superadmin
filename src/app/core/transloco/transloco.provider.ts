@@ -5,7 +5,7 @@ import {
   isDevMode,
   provideAppInitializer
 } from '@angular/core'
-import { TranslocoService, provideTransloco } from '@ngneat/transloco'
+import { TranslocoService, provideTransloco } from '@jsverse/transloco'
 import { firstValueFrom } from 'rxjs'
 import { TranslocoHttpLoader } from './transloco-http-loader'
 

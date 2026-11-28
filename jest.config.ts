@@ -18,8 +18,8 @@ const config: Config = {
     ]
   },
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/dist/'],
-  // Ignore node_modules except .mjs files and the @ngneat package (ESM).
-  transformIgnorePatterns: ['node_modules/?!(.*\\.mjs$|@ngneat)'],
+  // Ignore node_modules except .mjs files and the @jsverse package (ESM).
+  transformIgnorePatterns: ['node_modules/?!(.*\\.mjs$|@jsverse)'],
   collectCoverageFrom: ['src/app/**/*.ts', '!src/app/**/*.spec.ts']
 }
 
