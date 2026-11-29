@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core'
 import { FormsModule } from '@angular/forms'
-import { TranslocoDirective } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
 import { SelectModule } from 'primeng/select'
 import { AuthService } from '../../../auth/auth.service'
@@ -21,37 +20,35 @@ const TAKEOVER_ACTION_ID = 'simulate-takeover'
  */
 @Component({
   selector: 'app-mock-admin-switch',
-  imports: [FormsModule, TranslocoDirective, SelectModule, ButtonModule],
+  imports: [FormsModule, SelectModule, ButtonModule],
   template: `
     <div class="mock-switch" data-mock-marker="MOCK_ADMIN_SWITCH">
-      <ng-container *transloco="let t">
-        <p-select
+      <p-select
+        size="small"
+        optionLabel="name"
+        optionValue="id"
+        [options]="admins"
+        [ngModel]="mockAdmin.currentAdminId()"
+        [placeholder]="switchLabel"
+        [ariaLabel]="switchLabel"
+        (ngModelChange)="switchTo($event)" />
+      @for (action of actions(); track action.id) {
+        <p-button
           size="small"
-          optionLabel="name"
-          optionValue="id"
-          [options]="admins"
-          [ngModel]="mockAdmin.currentAdminId()"
-          [placeholder]="t('AUTH.mock.switchLabel')"
-          [ariaLabel]="t('AUTH.mock.switchLabel')"
-          (ngModelChange)="switchTo($event)" />
-        @for (action of actions(); track action.id) {
-          <p-button
-            size="small"
-            severity="secondary"
-            [label]="t(action.labelKey)"
-            [disabled]="!action.enabled()"
-            [title]="action.enabled() ? '' : t(action.hintKey ?? hintKey)"
-            (onClick)="action.run()" />
-        }
-        @if (!hasTakeover()) {
-          <p-button
-            size="small"
-            severity="secondary"
-            [disabled]="true"
-            [label]="t('AUTH.mock.simulateTakeover')"
-            [title]="t('AUTH.mock.simulateTakeoverHint')" />
-        }
-      </ng-container>
+          severity="secondary"
+          [label]="action.label"
+          [disabled]="!action.enabled()"
+          [title]="action.enabled() ? '' : (action.hint ?? takeoverHint)"
+          (onClick)="action.run()" />
+      }
+      @if (!hasTakeover()) {
+        <p-button
+          size="small"
+          severity="secondary"
+          [disabled]="true"
+          [label]="takeoverLabel"
+          [title]="takeoverHint" />
+      }
     </div>
   `,
   styles: `
@@ -98,7 +95,10 @@ export class MockAdminSwitchComponent {
 
   protected readonly admins = [...MOCK_ADMINS]
   protected readonly actions = mockDevActions
-  protected readonly hintKey = 'AUTH.mock.simulateTakeoverHint'
+  protected readonly switchLabel = 'Signed in as (mock)'
+  protected readonly takeoverLabel = 'Simulate takeover by another admin'
+  protected readonly takeoverHint =
+    'Start a support request first. The takeover applies to the request you are handling.'
 
   protected hasTakeover(): boolean {
     return this.actions().some((a) => a.id === TAKEOVER_ACTION_ID)

@@ -1,5 +1,6 @@
 import { Injector } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
+import { FixedCaptchaToken } from '../auth/recaptcha/fixed-captcha-token'
 import { MockAdminSwitchComponent } from './dev/mock-admin-switch/mock-admin-switch.component'
 import * as noop from './mock-registry.noop'
 import * as real from './mock-registry'
@@ -26,5 +27,15 @@ describe('mock registry', () => {
     await TestBed.runInInjectionContext(() => real.installMockDevTools())
     expect(win['saMockLog']).toBeDefined()
     delete win['saMockLog']
+  })
+
+  it('the real registry supplies the fixed captcha token, the noop does not', async () => {
+    const fixed = TestBed.inject(FixedCaptchaToken)
+    expect(fixed.token()).toBeNull()
+    await TestBed.runInInjectionContext(() => noop.installMockDevTools())
+    expect(fixed.token()).toBeNull()
+    await TestBed.runInInjectionContext(() => real.installMockDevTools())
+    expect(fixed.token()).toBeTruthy()
+    delete (window as unknown as Record<string, unknown>)['saMockLog']
   })
 })

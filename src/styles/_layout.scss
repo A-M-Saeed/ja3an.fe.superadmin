@@ -317,7 +317,7 @@ $mobile-max: 768px;
   left: -0.5rem;
 }
 
-.sa-header__mock {
+.sa-header__dev-tools {
   display: flex;
   align-items: center;
 }
@@ -562,12 +562,12 @@ $mobile-max: 768px;
     display: inline-grid;
   }
 
-  // Dev-only mock tools drop below the main bar instead of overflowing it.
+  // Dev-only tools drop below the main bar instead of overflowing it.
   .sa-header {
     flex-wrap: wrap;
   }
 
-  .sa-header__mock {
+  .sa-header__dev-tools {
     flex: 1 1 100%;
     order: 10;
     min-inline-size: 0;

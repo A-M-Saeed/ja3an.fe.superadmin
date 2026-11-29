@@ -1,6 +1,5 @@
 import { signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { TranslocoTestingModule } from '@jsverse/transloco'
 import { Observable, firstValueFrom, of } from 'rxjs'
 import { AUTH_API } from '../../../auth/auth-api'
 import { AuthService } from '../../../auth/auth.service'
@@ -9,7 +8,6 @@ import { NOTIFICATIONS_API } from '../../../notifications/notifications-api'
 import type { NotificationsApi } from '../../../notifications/notifications-api.types'
 import { NotificationsMockService } from '../../../notifications/mock/notifications-mock.service'
 import { NotificationsStore } from '../../../notifications/notifications.store'
-import { LanguageService } from '../../../transloco/language.service'
 import { provideZeroLatencyMocks } from '../../testing/mock-test-providers'
 import { installMockStateReset } from '../../testing/reset-mock-state'
 import { MockAdminService } from '../mock-admin.service'
@@ -33,29 +31,11 @@ describe('MockAdminSwitchComponent', () => {
       markAllAsRead: jest.fn(() => of({ updated: 0 }))
     }
     await TestBed.configureTestingModule({
-      imports: [
-        MockAdminSwitchComponent,
-        TranslocoTestingModule.forRoot({
-          langs: {
-            en: {
-              AUTH: {
-                mock: {
-                  switchLabel: 'Mock admin',
-                  simulateTakeover: 'Simulate takeover',
-                  simulateTakeoverHint: 'Open a grant first'
-                }
-              },
-              X: { act: 'Do thing' }
-            }
-          },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' }
-        })
-      ],
+      imports: [MockAdminSwitchComponent],
       providers: [
         provideZeroLatencyMocks(),
         { provide: AUTH_API, useValue: { login: () => of({}) } },
-        { provide: NOTIFICATIONS_API, useValue: api },
-        { provide: LanguageService, useValue: { lang: signal('en') } }
+        { provide: NOTIFICATIONS_API, useValue: api }
       ]
     }).compileComponents()
     const fixture = TestBed.createComponent(MockAdminSwitchComponent)
@@ -122,7 +102,8 @@ describe('MockAdminSwitchComponent', () => {
     const fixture = await create()
     const host: HTMLElement = fixture.nativeElement.querySelector('p-button')
     expect(host.querySelector('button')?.disabled).toBe(true)
-    expect(host.getAttribute('title')).toBe('Open a grant first')
+    expect(host.textContent).toContain('Simulate takeover by another admin')
+    expect(host.getAttribute('title')).toContain('Start a support request')
   })
 
   it('lists registered actions and honours enabled', async () => {
@@ -130,7 +111,7 @@ describe('MockAdminSwitchComponent', () => {
     const run = jest.fn()
     registerMockDevAction({
       id: 'simulate-takeover',
-      labelKey: 'X.act',
+      label: 'Do thing',
       enabled,
       run
     })

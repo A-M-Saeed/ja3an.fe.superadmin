@@ -10,17 +10,15 @@ import {
   viewChild
 } from '@angular/core'
 import { environment } from '@environment/environment'
+import { FixedCaptchaToken } from './fixed-captcha-token'
 import { GreCaptcha, loadRecaptcha } from './recaptcha-loader'
-
-/** Token reported in mock mode, where no Google script is loaded. */
-const OFFLINE_TOKEN = 'offline-recaptcha-token'
 
 /**
  * Google reCAPTCHA v2 checkbox. Loads the script on demand, emits the token
  * and a `hasToken` state, emits `loadFailed` when the script cannot load and
  * can be `reset()` after a failed attempt. The backend does not enforce it
- * (plan risk R-1). With `environment.useMocks` nothing is rendered or loaded
- * and a placeholder token is reported at once.
+ * (plan risk R-1). When a `FixedCaptchaToken` is set at start-up, nothing is
+ * rendered or loaded and that token is reported at once.
  */
 @Component({
   selector: 'app-recaptcha',
@@ -35,6 +33,7 @@ export class RecaptchaComponent implements OnInit {
   readonly loadFailed = output<void>()
 
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host')
+  private readonly fixed = inject(FixedCaptchaToken)
   private grecaptcha: GreCaptcha | null = null
   private widgetId: number | null = null
   private destroyed = false
@@ -44,8 +43,9 @@ export class RecaptchaComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (environment.useMocks) {
-      this.setToken(OFFLINE_TOKEN)
+    const fixed = this.fixed.token()
+    if (fixed !== null) {
+      this.setToken(fixed)
       return
     }
     loadRecaptcha().then(
@@ -67,7 +67,7 @@ export class RecaptchaComponent implements OnInit {
 
   /** Clears the challenge and the token (call after a failed sign-in). */
   reset(): void {
-    if (environment.useMocks) return
+    if (this.fixed.token() !== null) return
     if (this.grecaptcha && this.widgetId !== null) {
       this.grecaptcha.reset(this.widgetId)
     }

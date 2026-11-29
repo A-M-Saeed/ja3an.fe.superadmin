@@ -9,7 +9,6 @@ import {
 import { FormsModule } from '@angular/forms'
 import { ActivatedRoute, Router } from '@angular/router'
 import { TranslocoDirective } from '@jsverse/transloco'
-import { environment } from '@environment/environment'
 import { ButtonModule } from 'primeng/button'
 import { InputTextModule } from 'primeng/inputtext'
 import { MessageModule } from 'primeng/message'
@@ -19,9 +18,6 @@ import type { LoginRequest } from '@core/auth/auth-api.types'
 import { loginErrorKey } from '@core/auth/login-error'
 import { RecaptchaComponent } from '@core/auth/recaptcha/recaptcha.component'
 import { sanitizeReturnUrl } from '@core/auth/safe-return-url'
-
-/** The mock sign-in buttons send a short key as the user name. */
-const MOCK_PASSWORD = 'password'
 
 @Component({
   selector: 'app-login',
@@ -44,8 +40,6 @@ export class LoginComponent {
   private readonly route = inject(ActivatedRoute)
   private readonly recaptcha = viewChild(RecaptchaComponent)
 
-  protected readonly environment = environment
-
   protected readonly userName = signal('')
   protected readonly password = signal('')
   protected readonly submitting = signal(false)
@@ -58,7 +52,7 @@ export class LoginComponent {
       !this.submitting() &&
       this.userName().trim() !== '' &&
       this.password() !== '' &&
-      (environment.useMocks || this.captchaToken() !== null)
+      this.captchaToken() !== null
   )
 
   constructor() {
@@ -74,16 +68,6 @@ export class LoginComponent {
     this.signIn({
       userName: this.userName().trim(),
       password: this.password(),
-      rememberMe: false,
-      recaptchaToken: this.captchaToken() ?? ''
-    })
-  }
-
-  protected mockSignIn(userName: string): void {
-    if (this.submitting()) return
-    this.signIn({
-      userName,
-      password: MOCK_PASSWORD,
       rememberMe: false,
       recaptchaToken: this.captchaToken() ?? ''
     })

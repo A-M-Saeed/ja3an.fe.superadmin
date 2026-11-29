@@ -100,7 +100,7 @@ describe('mock import boundary', () => {
 
   it('no production file contains a mock marker', () => {
     const markers =
-      /MOCK_ADMIN_SWITCH|MOCK_LOGIN|sa\.mock\.|saMockClock|saMockLog|@mock\.ja3an\.test|\bMockAdmin\w*|MOCK_ADMINS/
+      /MOCK_ADMIN_SWITCH|MOCK_LOGIN|sa\.mock\.|saMockClock|saMockLog|@mock\.ja3an\.test|\bMockAdmin\w*|MOCK_ADMINS|offline-recaptcha|AUTH\.mock|mock-admin/
     // The real registry is replaced by the noop in dev and prod builds; it
     // names the switch component only in its dynamic import.
     const offenders = production

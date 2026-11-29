@@ -156,7 +156,7 @@ src/
 ├── assets/i18n/{ar,en}.json              # new namespaces below
 ├── styles/                               # + _layout.scss (P1), _viz.scss existing
 └── app/
-    ├── app.config.ts                     # + provideAuth(), `provideAppInitializer` that calls `installMockDevTools()` from the mock registry only when `environment.useMocks` (installs `saMockClock` and the request log), router options, PrimeNG locale per language (Arabic month/day names, Saturday first, Latin digits) re-applied on language change (P1)
+    ├── app.config.ts                     # + provideAuth(), `provideAppInitializer` that calls `installMockDevTools()` from the mock registry (installs `saMockClock`, the request log and the fixed mock captcha token; a no-op in dev and prod), router options, PrimeNG locale per language (Arabic month/day names, Saturday first, Latin digits) re-applied on language change (P1)
     ├── app.routes.ts                     # login, shell route, lazy page routes (P1..P6)
     ├── app.component.html                # router-outlet, p-toast outlets, confirm dialog, app-unsaved-work-dialog mounted once here (P1/P6)
     ├── core/
@@ -178,7 +178,7 @@ src/
     │   ├── i18n/ (existing transloco/)   # language.service.ts (lang + dir + persistence)
     │   ├── time/                         # (P2) cairo-time.ts, server-clock.service.ts
     │   ├── geo/                          # (P6) egypt-bounds.ts (exact constants: data-model.md Validation rules) + egypt-bounds.spec.ts with boundary tests
-    │   ├── layout/                       # (P1) shell, sidebar, header, profile menu, bell host; the header owns the mock-tools slot (`@if (mockTools(); as tool) { <ng-container *ngComponentOutlet="tool" /> }`) filled by `loadMockAdminSwitch()` from the registry only under `useMocks`
+    │   ├── layout/                       # (P1) shell, sidebar, header, profile menu, bell host; the header owns the dev-tools slot (`@if (devTools(); as tool) { <ng-container *ngComponentOutlet="tool" /> }`) filled by `loadMockAdminSwitch()` from the registry (null in dev and prod)
     │   ├── notifications/                # (P1)
     │   │   ├── notifications-api.ts      # interface + NOTIFICATIONS_API token
     │   │   ├── notifications-http.service.ts   # api/Notifications/*
@@ -215,7 +215,7 @@ src/
         ├── support-requests/             # (P6) routes, store, grants api/http/mock, tables, grant-rules.ts
         └── not-found/                    # existing
 
-scripts/verify-no-mocks.mjs               # (P1) build gate: fails if a mock marker or mock component/class name is in a dev/prod bundle (sa.mock., MOCK_LOGIN, MOCK_ADMIN_SWITCH, saMockClock, MOCK_ADMINS, MockAdminSwitchComponent, MockAdminService)
+scripts/verify-no-mocks.mjs               # (P1) build gate: fails if a mock marker or mock component/class name is in a dev/prod bundle (sa.mock., MOCK_LOGIN, MOCK_ADMIN_SWITCH, saMockClock, MOCK_ADMINS, MockAdminSwitchComponent, MockAdminService, AUTH.mock, offline-recaptcha, mock-admin, Sign in as; scans js, json, html, css and map files)
 angular.json                              # (P0) fileReplacements: mock-registry.ts -> mock-registry.noop.ts in `dev` and `production`
 ```
 
@@ -241,10 +241,10 @@ Each page registers its store and API providers in its own `*.routes.ts` (`provi
 ### Mock switch architecture (mock mode only)
 
 - **One door.** The mock admin switch component, `MockAdminService`, the mock clock helper `saMockClock`, the mock request log and the "Simulate takeover by another admin" action live in `core/mocks/dev/` and are NEVER statically imported by production code. The only entry is `core/mocks/mock-registry.ts`; Angular `fileReplacements` swap it for `mock-registry.noop.ts` (no-ops) in the `dev` and `production` configurations, so the code is absent from those builds by construction. `environment.useMocks` (literal `false` there) stays the second guard.
-- **Exact install sites.** (1) The switch: the header component renders a `mockTools` slot (`@if (mockTools(); as tool) { <ng-container *ngComponentOutlet="tool" /> }`); in its constructor, only when `environment.useMocks`, it calls `loadMockAdminSwitch()` from the registry, a dynamic `import()` of `MockAdminSwitchComponent` (the noop returns `null`). (2) `saMockClock` and the request log: a `provideAppInitializer` in `app.config.ts` calls `installMockDevTools()` from the registry, only when `environment.useMocks`.
+- **Exact install sites.** (1) The switch: the header component renders a `devTools` slot (`@if (devTools(); as tool) { <ng-container *ngComponentOutlet="tool" /> }`); in its constructor it calls `loadMockAdminSwitch()` from the registry, a dynamic `import()` of `MockAdminSwitchComponent` (the noop returns `null`). (2) `saMockClock`, the request log and the fixed mock captcha token (`FixedCaptchaToken`, which the real reCAPTCHA component reads; `null` unless the registry sets it): a `provideAppInitializer` in `app.config.ts` calls `installMockDevTools()` from the registry (a no-op in dev and prod). Production code (login page, reCAPTCHA component, header, `app.config.ts`) reads no `environment.useMocks` and holds no mock string. The switch component uses plain English strings, so no `AUTH.mock.*` i18n keys ship.
 - **Identity.** `MockAdminService` exposes ONLY a `currentAdminId` signal, a computed over the session token `sub` (the single source of truth for the current mock admin). Mock services and mock stores read it at call time, so there is no injection cycle with `NotificationsMockService` or `NotificationsStore`. Switching admin calls the `AuthService` session setter with a freshly minted mock session; production stores watch the session user id and do ONE coalesced refetch (support requests, request details, notifications).
 - **Simulate takeover.** The switch control offers "Simulate takeover by another admin" on an in-progress grant held by the signed-in admin: the holder becomes mock admin C, `version` is bumped, a TakeOver change entry is added, the previous-holder-only notification goes to the previous holder (the signed-in admin whose edit is ended), the realtime ping fires, and the signed-in admin's next save returns `Grant.NotHolder` with `value.holder` = C. This makes the edit-mode `Grant.NotHolder` path demonstrable in one browser.
-- **Gate.** `verify-no-mocks.mjs` fails on the string markers (`sa.mock.`, `MOCK_LOGIN`, `MOCK_ADMIN_SWITCH` as a real `data-` attribute value in the switch template, `saMockClock`, the mock user emails) and on the names `MockAdminSwitchComponent`, `MockAdminService`, `MOCK_ADMINS` (class names may be mangled by the minifier, so the markers and the fileReplacements removal carry the guarantee). An import-boundary spec asserts that only the header and `app.config.ts` import `mock-registry` and that nothing outside `core/mocks/**` and the `mock/` folders imports `core/mocks/dev/**`.
+- **Gate.** `verify-no-mocks.mjs` fails on the string markers (`sa.mock.`, `MOCK_LOGIN`, `MOCK_ADMIN_SWITCH` as a real `data-` attribute value in the switch template, `saMockClock`, the mock user emails, `AUTH.mock`, `offline-recaptcha`, `mock-admin`, `Sign in as`; every text file of the build is scanned, not only js) and on the names `MockAdminSwitchComponent`, `MockAdminService`, `MOCK_ADMINS` (class names may be mangled by the minifier, so the markers and the fileReplacements removal carry the guarantee). An import-boundary spec asserts that only the header and `app.config.ts` import `mock-registry` and that nothing outside `core/mocks/**` and the `mock/` folders imports `core/mocks/dev/**`.
 
 ### i18n namespaces
 

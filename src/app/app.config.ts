@@ -1,6 +1,5 @@
 import {
   ApplicationConfig,
-  EnvironmentProviders,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection
@@ -14,7 +13,6 @@ import {
 } from '@angular/router'
 import { MessageService } from 'primeng/api'
 import { providePrimeNG } from 'primeng/config'
-import { environment } from '@environment/environment'
 import { provideAuth } from '@core/auth/provide-auth'
 import { authInterceptor } from '@core/http/interceptors/auth.interceptor'
 import { errorInterceptor } from '@core/http/interceptors/error.interceptor'
@@ -36,11 +34,6 @@ export const httpInterceptors = [
   successInterceptor
 ]
 
-/** The mock dev tools exist only when the environment turns mocks on. */
-const mockProviders: EnvironmentProviders[] = environment.useMocks
-  ? [provideAppInitializer(() => installMockDevTools())]
-  : []
-
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -58,7 +51,8 @@ export const appConfig: ApplicationConfig = {
     provideTranslocoConfig(),
     provideAppLocale(),
     provideAuth(),
-    ...mockProviders,
+    // A no-op in the dev and production builds (mock registry replacement).
+    provideAppInitializer(() => installMockDevTools()),
     MessageService
   ]
 }

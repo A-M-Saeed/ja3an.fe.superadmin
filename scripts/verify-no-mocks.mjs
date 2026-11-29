@@ -17,15 +17,33 @@ const MARKERS = [
   '@mock.ja3an.test',
   'MockAdminSwitchComponent',
   'MockAdminService',
-  'MOCK_ADMINS'
+  'MOCK_ADMINS',
+  'AUTH.mock',
+  'offline-recaptcha',
+  'mock-admin',
+  'Sign in as'
 ]
 
-function jsFiles(dir) {
+/** Every text build file is scanned: scripts, i18n JSON, HTML, CSS, maps. */
+const SCANNED_EXTENSIONS = [
+  '.js',
+  '.mjs',
+  '.json',
+  '.html',
+  '.css',
+  '.map',
+  '.txt',
+  '.webmanifest',
+  '.svg'
+]
+
+function buildFiles(dir) {
   const out = []
   for (const name of readdirSync(dir)) {
     const full = join(dir, name)
-    if (statSync(full).isDirectory()) out.push(...jsFiles(full))
-    else if (name.endsWith('.js')) out.push(full)
+    if (statSync(full).isDirectory()) out.push(...buildFiles(full))
+    else if (SCANNED_EXTENSIONS.some((ext) => name.endsWith(ext)))
+      out.push(full)
   }
   return out
 }
@@ -39,12 +57,12 @@ const dir = resolve(dirArg)
 
 let files
 try {
-  files = jsFiles(dir)
+  files = buildFiles(dir)
 } catch (e) {
   console.error(`verify-no-mocks: cannot read ${dir}: ${e.message}`)
   process.exit(2)
 }
-if (files.length === 0) {
+if (!files.some((f) => f.endsWith('.js'))) {
   console.error(`verify-no-mocks: no .js files found in ${dir}`)
   process.exit(2)
 }

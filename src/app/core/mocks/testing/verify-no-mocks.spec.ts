@@ -35,4 +35,16 @@ describe('verify-no-mocks gate', () => {
     expect(r.stderr).toContain('saMockLog')
     expect(r.stderr).toContain('main.js')
   })
+
+  it.each([
+    ['dirty-i18n', 'AUTH.mock', 'en.json'],
+    ['dirty-i18n', 'Sign in as', 'en.json'],
+    ['dirty-html', 'offline-recaptcha', 'index.html'],
+    ['dirty-css', 'mock-admin', 'styles.css']
+  ])('scans non-js files: %s flags %s in %s', (dir, marker, file) => {
+    const r = runGate(join(fixtures, dir))
+    expect(r.status).not.toBe(0)
+    expect(r.stderr).toContain(marker)
+    expect(r.stderr).toContain(file)
+  })
 })

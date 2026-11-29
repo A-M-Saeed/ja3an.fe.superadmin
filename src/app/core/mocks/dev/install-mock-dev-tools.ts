@@ -1,11 +1,15 @@
 import type { Injector } from '@angular/core'
 import { AuthService } from '../../auth/auth.service'
+import { FixedCaptchaToken } from '../../auth/recaptcha/fixed-captcha-token'
 import { setMockAuthFailureHandler } from '../mock-failure-guard'
 import {
   clearMockCallLog,
   mockCallCounts,
   mockCallEntries
 } from './mock-request-log'
+
+/** Captcha token reported in mock mode, where no Google script is loaded. */
+const OFFLINE_CAPTCHA_TOKEN = 'offline-recaptcha-token'
 
 export interface SaMockLogHelper {
   counts(): Record<string, number>
@@ -27,6 +31,9 @@ export function installMockDevTools(injector: Injector): void {
     clear: clearMockCallLog
   }
   ;(window as unknown as Record<string, unknown>)['saMockLog'] = helper
+
+  // The login page then needs no reCAPTCHA challenge to enable its button.
+  injector.get(FixedCaptchaToken).token.set(OFFLINE_CAPTCHA_TOKEN)
 
   setMockAuthFailureHandler((failure) => {
     const auth = injector.get(AuthService)

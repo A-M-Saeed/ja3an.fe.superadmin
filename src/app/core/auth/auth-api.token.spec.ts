@@ -4,6 +4,7 @@ import { USE_MOCKS } from '../mocks/use-mocks'
 import { provideZeroLatencyMocks } from '../mocks/testing/mock-test-providers'
 import { installMockStateReset } from '../mocks/testing/reset-mock-state'
 import { AUTH_API } from './auth-api'
+import { MOCK_ADMINS } from './mock/auth-mock.data'
 
 describe('AUTH_API token', () => {
   installMockStateReset()
@@ -19,8 +20,8 @@ describe('AUTH_API token', () => {
     expect(api.constructor.name).not.toBe('AuthHttpService')
     const value = await firstValueFrom(
       api.login({
-        userName: 'admin-a',
-        password: '',
+        userName: MOCK_ADMINS[0].email,
+        password: MOCK_ADMINS[0].password,
         rememberMe: false,
         recaptchaToken: ''
       })

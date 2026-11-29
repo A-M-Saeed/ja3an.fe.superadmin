@@ -1,3 +1,5 @@
+import { Injector } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
 import {
   clearMockCallLog,
   mockCallCounts,
@@ -39,7 +41,7 @@ describe('mock request log', () => {
   })
 
   it('installs window.saMockLog', () => {
-    installMockDevTools(undefined as never)
+    installMockDevTools(TestBed.inject(Injector))
     const helper = (window as unknown as Record<string, SaMockLogHelper>)[
       'saMockLog'
     ]

@@ -6,6 +6,6 @@ import { USE_MOCKS } from '../mocks/use-mocks'
  * implementation, so eager code can read it. Specs override it.
  */
 export const NOTIFICATIONS_MOCK_ACTIVE = new InjectionToken<boolean>(
-  'NOTIFICATIONS_MOCK_ACTIVE',
+  'NotificationsSimulated',
   { providedIn: 'root', factory: () => inject(USE_MOCKS) }
 )

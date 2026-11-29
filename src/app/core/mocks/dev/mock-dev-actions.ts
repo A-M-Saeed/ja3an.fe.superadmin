@@ -3,10 +3,10 @@ import { signal, type Signal } from '@angular/core'
 /** An extra action the mock admin switch lists (mock only). */
 export interface MockDevAction {
   id: string
-  /** i18n key of the action label. */
-  labelKey: string
-  /** i18n key of the hint shown next to a disabled action. */
-  hintKey?: string
+  /** Plain English label (a dev tool: no i18n). */
+  label: string
+  /** Hint shown next to a disabled action. */
+  hint?: string
   enabled: Signal<boolean>
   run: () => void | Promise<void>
 }

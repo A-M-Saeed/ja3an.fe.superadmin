@@ -123,13 +123,15 @@ describe('HeaderComponent', () => {
 
   it('renders nothing in the mock slot when the registry resolves null', async () => {
     await create()
-    expect(el().querySelector('.sa-header__mock')).toBeNull()
+    expect(el().querySelector('.sa-header__dev-tools')).toBeNull()
   })
 
   it('renders the component the registry resolves in the mock slot', async () => {
     toolsLoader.mockResolvedValue(FakeToolComponent)
     await create()
     await fixture.whenStable()
-    expect(el().querySelector('.sa-header__mock app-fake-tool')).not.toBeNull()
+    expect(
+      el().querySelector('.sa-header__dev-tools app-fake-tool')
+    ).not.toBeNull()
   })
 })

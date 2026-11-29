@@ -12,11 +12,10 @@ import type {
   RefreshValue
 } from '../auth-api.types'
 import {
-  MOCK_FAILURE_ACCOUNTS,
   accountIdOfMockRefresh,
   buildMockSession,
-  mockAccountById,
-  mockAccountByUserName
+  matchMockCredentials,
+  mockAccountById
 } from './auth-mock.data'
 
 /** Mock login failures are a 401 with a `Result` body, like the real ones. */
@@ -37,12 +36,10 @@ export class AuthMockService implements AuthApi {
   login(request: LoginRequest): Observable<LoginValue> {
     return respond(() => {
       mockGuard('auth', 'User.Login')
-      const name = request.userName.trim().toLowerCase()
-      const failure = MOCK_FAILURE_ACCOUNTS[name]
-      if (failure) throw loginFailure(failure)
-      const account = mockAccountByUserName(request.userName)
-      if (!account) throw loginFailure('LoginFailed')
-      return buildMockSession(account.id)
+      const match = matchMockCredentials(request.userName, request.password)
+      if (!match) throw loginFailure('LoginFailed')
+      if (match.kind === 'failure') throw loginFailure(match.code)
+      return buildMockSession(match.account.id)
     }, this.latency)
   }
 

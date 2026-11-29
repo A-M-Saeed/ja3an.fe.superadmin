@@ -1,13 +1,15 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { signal } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { ActivatedRoute, Router } from '@angular/router'
-import { environment } from '@environment/environment'
 import { Observable, of, throwError } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
 import { AuthService } from '@core/auth/auth.service'
 import { staffOnlyError } from '@core/auth/login-error'
+import { FixedCaptchaToken } from '@core/auth/recaptcha/fixed-captcha-token'
 import { RecaptchaComponent } from '@core/auth/recaptcha/recaptcha.component'
 import { loadRecaptcha } from '@core/auth/recaptcha/recaptcha-loader'
 import { LoginComponent } from './login.component'
@@ -22,7 +24,6 @@ interface Internals {
 }
 
 describe('LoginComponent', () => {
-  const original = environment.useMocks
   const grecaptcha = { render: jest.fn(), reset: jest.fn() }
   const auth = {
     login: jest.fn<Observable<unknown>, unknown[]>(),
@@ -32,8 +33,7 @@ describe('LoginComponent', () => {
   const router = { navigateByUrl: jest.fn() }
   let returnUrl: string | null = null
 
-  const create = (useMocks: boolean): ComponentFixture<LoginComponent> => {
-    environment.useMocks = useMocks
+  const create = (fixedToken?: string): ComponentFixture<LoginComponent> => {
     TestBed.configureTestingModule({
       imports: [LoginComponent],
       providers: [
@@ -48,6 +48,7 @@ describe('LoginComponent', () => {
         }
       ]
     })
+    if (fixedToken) TestBed.inject(FixedCaptchaToken).token.set(fixedToken)
     const fixture = TestBed.createComponent(LoginComponent)
     fixture.detectChanges()
     return fixture
@@ -83,13 +84,9 @@ describe('LoginComponent', () => {
     ;(loadRecaptcha as jest.Mock).mockResolvedValue(grecaptcha)
   })
 
-  afterEach(() => {
-    environment.useMocks = original
-  })
-
   describe('real mode', () => {
     it('disables submit until a reCAPTCHA token exists', () => {
-      const f = create(false)
+      const f = create()
       fill(f)
       expect(submitButton(f).disabled).toBe(true)
       recaptcha(f).tokenChange.emit('tok')
@@ -101,7 +98,7 @@ describe('LoginComponent', () => {
     })
 
     it('sends the credentials and the token', () => {
-      const f = create(false)
+      const f = create()
       fill(f)
       recaptcha(f).tokenChange.emit('tok')
       submit(f)
@@ -115,7 +112,7 @@ describe('LoginComponent', () => {
 
     it('shows AUTH.captchaFailed when the script cannot load', async () => {
       ;(loadRecaptcha as jest.Mock).mockRejectedValue(new Error('blocked'))
-      const f = create(false)
+      const f = create()
       await f.whenStable()
       await Promise.resolve()
       f.detectChanges()
@@ -126,19 +123,13 @@ describe('LoginComponent', () => {
       auth.login.mockReturnValue(
         throwError(() => new ApiError({ status: 401, code: 'LoginFailed' }))
       )
-      const f = create(false)
+      const f = create()
       fill(f)
       const instance = recaptcha(f)
       const reset = jest.spyOn(instance, 'reset')
       instance.tokenChange.emit('tok')
       submit(f)
       expect(reset).toHaveBeenCalled()
-    })
-
-    it('has no mock buttons', () => {
-      const f = create(false)
-      expect(f.debugElement.queryAll(By.css('.mock-actions')).length).toBe(0)
-      expect(text(f)).not.toContain('AUTH.mock.')
     })
   })
 
@@ -155,7 +146,7 @@ describe('LoginComponent', () => {
       auth.login.mockReturnValue(
         throwError(() => new ApiError({ status: 401, code }))
       )
-      const f = create(true)
+      const f = create('fixed-token')
       fill(f)
       submit(f)
       expect(text(f)).toContain(key)
@@ -164,7 +155,7 @@ describe('LoginComponent', () => {
 
     it('shows the staff-only message when the account is refused', () => {
       auth.login.mockReturnValue(throwError(() => staffOnlyError()))
-      const f = create(true)
+      const f = create('fixed-token')
       fill(f)
       submit(f)
       expect(text(f)).toContain('AUTH.staffOnly')
@@ -172,36 +163,49 @@ describe('LoginComponent', () => {
 
     it('shows the staff-only notice of a forced sign-out once', () => {
       auth.notice.set('staffOnly')
-      const f = create(true)
+      const f = create('fixed-token')
       expect(text(f)).toContain('AUTH.staffOnly')
       expect(auth.clearNotice).toHaveBeenCalled()
     })
   })
 
-  describe('mock mode', () => {
-    it('enables submit without a token and shows the three mock buttons', () => {
-      const f = create(true)
+  describe('with a fixed captcha token (mock mode)', () => {
+    it('enables submit without a challenge and sends the token', () => {
+      const f = create('fixed-token')
       fill(f)
       expect(submitButton(f).disabled).toBe(false)
-      expect(f.debugElement.query(By.directive(RecaptchaComponent))).toBeNull()
-      const labels = text(f)
-      expect(labels).toContain('AUTH.mock.systemOwner')
-      expect(labels).toContain('AUTH.mock.customer')
-      expect(labels).toContain('AUTH.mock.restaurantOwner')
+      submit(f)
+      expect(auth.login).toHaveBeenCalledWith({
+        userName: 'admin@example.test',
+        password: 'secret',
+        rememberMe: false,
+        recaptchaToken: 'fixed-token'
+      })
+      expect(loadRecaptcha).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('page content', () => {
+    it('has only the username and password fields and the submit button', () => {
+      const f = create()
+      const root = f.nativeElement as HTMLElement
+      expect(root.querySelectorAll('input')).toHaveLength(2)
+      expect(root.querySelectorAll('button[type="submit"]')).toHaveLength(1)
+      expect(root.querySelectorAll('button[type="button"]')).toHaveLength(
+        root.querySelectorAll('p-password button[type="button"]').length
+      )
+      expect(root.querySelector('.mock-actions')).toBeNull()
     })
 
-    it.each([
-      [0, 'admin-a'],
-      [1, 'customer'],
-      [2, 'restaurant-owner']
-    ])('mock button %s signs in as %s', (index, userName) => {
-      const f = create(true)
-      const buttons = f.debugElement.queryAll(By.css('.mock-actions button'))
-      expect(buttons).toHaveLength(3)
-      ;(buttons[index].nativeElement as HTMLButtonElement).click()
-      expect(auth.login).toHaveBeenCalledWith(
-        expect.objectContaining({ userName })
-      )
+    it('has no mock buttons, text or code in its template or component', () => {
+      const dir = join(process.cwd(), 'src/app/pages/login')
+      const files = ['login.component.html', 'login.component.ts']
+      for (const file of files) {
+        const text = readFileSync(join(dir, file), 'utf8')
+        expect(text).not.toMatch(
+          /mock|Sign in as|useMocks|admin-a|restaurant-owner|customer/i
+        )
+      }
     })
   })
 
@@ -217,7 +221,7 @@ describe('LoginComponent', () => {
       ['/unknown', '/revenue']
     ])('returnUrl %s lands on %s', (value, expected) => {
       returnUrl = value
-      const f = create(true)
+      const f = create('fixed-token')
       fill(f)
       submit(f)
       expect(router.navigateByUrl).toHaveBeenCalledWith(expected)

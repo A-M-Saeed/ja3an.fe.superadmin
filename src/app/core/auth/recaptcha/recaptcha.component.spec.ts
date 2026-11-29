@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 import { environment } from '@environment/environment'
+import { FixedCaptchaToken } from './fixed-captcha-token'
 import { RecaptchaComponent } from './recaptcha.component'
 import { loadRecaptcha } from './recaptcha-loader'
 
@@ -14,7 +15,6 @@ interface RenderOptions {
 
 describe('RecaptchaComponent', () => {
   const loadMock = loadRecaptcha as jest.Mock
-  const original = environment.useMocks
   const grecaptcha = { render: jest.fn(), reset: jest.fn() }
 
   const create = () => {
@@ -30,14 +30,9 @@ describe('RecaptchaComponent', () => {
   }
 
   beforeEach(() => {
-    environment.useMocks = false
     grecaptcha.render.mockReset().mockReturnValue(7)
     grecaptcha.reset.mockReset()
     loadMock.mockReset().mockResolvedValue(grecaptcha)
-  })
-
-  afterEach(() => {
-    environment.useMocks = original
   })
 
   it('renders the challenge with the site key and emits the token', async () => {
@@ -82,12 +77,20 @@ describe('RecaptchaComponent', () => {
     expect(states).toEqual([true, false])
   })
 
-  it('does not load Google and reports a token in mock mode', () => {
-    environment.useMocks = true
-    const { tokens, states } = create()
+  it('loads Google and reports no token by itself without a fixed token', () => {
+    const { tokens } = create()
+    expect(loadMock).toHaveBeenCalledTimes(1)
+    expect(tokens).toEqual([])
+  })
+
+  it('does not load Google and reports the fixed token when one is set', () => {
+    TestBed.inject(FixedCaptchaToken).token.set('fixed-token')
+    const { tokens, states, fixture } = create()
     expect(loadMock).not.toHaveBeenCalled()
-    expect(tokens).toHaveLength(1)
-    expect(tokens[0]).toBeTruthy()
+    expect(tokens).toEqual(['fixed-token'])
     expect(states).toEqual([true])
+    fixture.componentInstance.reset()
+    expect(tokens).toEqual(['fixed-token'])
+    expect(grecaptcha.reset).not.toHaveBeenCalled()
   })
 })

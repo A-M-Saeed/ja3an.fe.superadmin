@@ -69,15 +69,7 @@
     "accountDisabled": "This account is disabled.",
     "emailNotVerified": "The email address of this account is not verified.",
     "userNotActive": "This account is not active.",
-    "dashboardNotAllowed": "This account cannot use this dashboard.",
-    "mock": {
-      "systemOwner": "Sign in as SystemOwner (mock)",
-      "customer": "Sign in as customer (mock)",
-      "restaurantOwner": "Sign in as restaurant owner (mock)",
-      "switchLabel": "Signed in as (mock)",
-      "simulateTakeover": "Simulate takeover by another admin",
-      "simulateTakeoverHint": "Start a support request first. The takeover applies to the request you are handling."
-    }
+    "dashboardNotAllowed": "This account cannot use this dashboard."
   },
   "SHELL": {
     "nav": {

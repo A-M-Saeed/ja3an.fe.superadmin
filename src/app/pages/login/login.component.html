@@ -36,11 +36,9 @@
         (ngModelChange)="password.set($event)" />
     </div>
 
-    @if (!environment.useMocks) {
-      <app-recaptcha
-        (tokenChange)="setCaptchaToken($event)"
-        (loadFailed)="captchaFailed.set(true)" />
-    }
+    <app-recaptcha
+      (tokenChange)="setCaptchaToken($event)"
+      (loadFailed)="captchaFailed.set(true)" />
 
     <p-button
       type="submit"
@@ -48,34 +46,5 @@
       [label]="submitting() ? t('AUTH.signingIn') : t('AUTH.signIn')"
       [disabled]="!canSubmit()"
       [loading]="submitting()" />
-
-    @if (environment.useMocks) {
-      <div class="mock-actions">
-        <p-button
-          type="button"
-          severity="secondary"
-          [outlined]="true"
-          [fluid]="true"
-          [disabled]="submitting()"
-          [label]="t('AUTH.mock.systemOwner')"
-          (onClick)="mockSignIn('admin-a')" />
-        <p-button
-          type="button"
-          severity="secondary"
-          [outlined]="true"
-          [fluid]="true"
-          [disabled]="submitting()"
-          [label]="t('AUTH.mock.customer')"
-          (onClick)="mockSignIn('customer')" />
-        <p-button
-          type="button"
-          severity="secondary"
-          [outlined]="true"
-          [fluid]="true"
-          [disabled]="submitting()"
-          [label]="t('AUTH.mock.restaurantOwner')"
-          (onClick)="mockSignIn('restaurant-owner')" />
-      </div>
-    }
   </form>
 </main>

@@ -11,8 +11,8 @@
 
   <div class="sa-header__spacer"></div>
 
-  @if (mockTools(); as tool) {
-    <div class="sa-header__mock">
+  @if (devTools(); as tool) {
+    <div class="sa-header__dev-tools">
       <ng-container *ngComponentOutlet="tool" />
     </div>
   }
