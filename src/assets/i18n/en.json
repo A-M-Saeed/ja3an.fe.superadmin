@@ -26,6 +26,11 @@
       "USD": "USD",
       "SAR": "SAR"
     },
+    "currencyName": {
+      "EGP": "Egyptian pound",
+      "USD": "US dollar",
+      "SAR": "Saudi riyal"
+    },
     "days": {
       "SAT": "Saturday",
       "SUN": "Sunday",
@@ -276,5 +281,36 @@
       "planChange": "Plan change",
       "addOn": "Add-on"
     }
+  },
+  "SALES": {
+    "title": "Restaurants sales",
+    "filters": "Filters",
+    "currency": "Currency",
+    "restaurants": "Restaurants",
+    "branches": "Branches",
+    "searchPlaceholder": "Search restaurants",
+    "filter": "Filter",
+    "selected": "{0} selected",
+    "unnamed": "Unnamed restaurant",
+    "noResults": "No results",
+    "removeRestaurant": "Remove restaurant",
+    "branchFilter": "Branches",
+    "salesChart": "Sales",
+    "netSalesChart": "Net sales",
+    "salesChartAria": "Line chart of sales by restaurant",
+    "netSalesChartAria": "Line chart of net sales by restaurant",
+    "totalSales": "Total sales",
+    "totalNetSales": "Total net sales",
+    "totalsLabel": "Totals for the current selection",
+    "chartsLabel": "Sales charts",
+    "totalOfRestaurants": {
+      "one": "total of 1 restaurant",
+      "two": "total of {{count}} restaurants",
+      "few": "total of {{count}} restaurants",
+      "other": "total of {{count}} restaurants"
+    },
+    "average": "Average of the other restaurants",
+    "emptyPeriod": "No sales in this period",
+    "hourlyAxis": "Hourly, Cairo time"
   }
 }

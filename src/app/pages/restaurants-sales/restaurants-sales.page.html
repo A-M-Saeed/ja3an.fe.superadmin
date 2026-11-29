@@ -1,0 +1,151 @@
+<section class="sales" *transloco="let t">
+  <h1 class="sales__title">{{ t('SALES.title') }}</h1>
+
+  <div
+    class="sales__toolbar"
+    role="group"
+    [attr.aria-label]="t('SALES.filters')">
+    <div class="sales__field sales__field--currency">
+      <span class="sales__label">{{ t('SALES.currency') }}</span>
+      <app-currency-select
+        [currency]="store.currency()"
+        [currencies]="store.currencies()"
+        [ariaLabel]="t('SALES.currency')"
+        (currencyChange)="store.setCurrency($event)" />
+    </div>
+
+    <div class="sales__field sales__field--restaurants">
+      <span class="sales__label">{{ t('SALES.restaurants') }}</span>
+      @if (
+        store.options().data === null && store.options().status === 'error'
+      ) {
+        <div class="sales__error" role="alert">
+          <span>{{ t(optionsErrorKey()) }}</span>
+          <p-button
+            [label]="t('COMMON.retry')"
+            icon="pi pi-refresh"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="store.retryOptions()" />
+        </div>
+      } @else if (store.options().data === null) {
+        <p-skeleton height="2.5rem" />
+        <span class="sa-visually-hidden" role="status">{{
+          t('COMMON.loading')
+        }}</span>
+      } @else {
+        <app-restaurant-picker
+          [restaurants]="store.offeredRestaurants()"
+          [suggestions]="store.suggestions()"
+          [selectedIds]="store.restaurantIds()"
+          (selectedIdsChange)="store.selectRestaurants($event)"
+          [searchText]="store.searchText()"
+          (searchTextChange)="store.setSearchText($event)" />
+      }
+    </div>
+
+    @if (store.branchFilterApplies()) {
+      <div class="sales__field sales__field--branches">
+        <span class="sales__label">{{ t('SALES.branches') }}</span>
+        @if (store.branches().status === 'error') {
+          <div class="sales__error" role="alert">
+            <span>{{ t(branchesErrorKey()) }}</span>
+            <p-button
+              [label]="t('COMMON.retry')"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="store.retryBranches()" />
+          </div>
+        } @else {
+          <app-branch-filter
+            [branches]="store.branches().data ?? []"
+            [loading]="store.branches().status === 'loading'"
+            [selectedIds]="store.branchIds()"
+            (selectedIdsChange)="store.setBranchIds($event)" />
+        }
+      </div>
+    }
+
+    <div class="sales__field sales__field--period">
+      <app-period-filter
+        [period]="store.period()"
+        [serverErrorCode]="store.serverErrorCode()"
+        (periodChange)="store.setPeriod($event)" />
+    </div>
+  </div>
+
+  @if (salesFailed()) {
+    <div class="sales__error sales__error--block" role="alert">
+      <span>{{ t(salesErrorKey()) }}</span>
+      <p-button
+        [label]="t('COMMON.retry')"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        (onClick)="store.retrySales()" />
+    </div>
+  } @else {
+    <section class="sales__totals" [attr.aria-label]="t('SALES.totalsLabel')">
+      <app-stat-tile
+        [label]="t('SALES.totalSales')"
+        [hint]="countText()"
+        [value]="result()?.totals?.sales ?? null"
+        [currency]="result()?.currency ?? null"
+        [status]="store.sales().status"
+        [errorCode]="store.sales().errorCode"
+        (retry)="store.retrySales()" />
+      <app-stat-tile
+        [label]="t('SALES.totalNetSales')"
+        [hint]="countText()"
+        [value]="result()?.totals?.netSales ?? null"
+        [currency]="result()?.currency ?? null"
+        [status]="store.sales().status"
+        [errorCode]="store.sales().errorCode"
+        (retry)="store.retrySales()" />
+    </section>
+
+    <div
+      class="sales__charts"
+      role="group"
+      [attr.aria-label]="t('SALES.chartsLabel')">
+      <app-viz-card
+        [title]="t('SALES.salesChart')"
+        [status]="store.sales().status"
+        [hasData]="result() !== null"
+        [isEmpty]="isEmpty()"
+        [errorCode]="store.sales().errorCode"
+        [emptyText]="t('SALES.emptyPeriod')"
+        (retry)="store.retrySales()">
+        @if (isHourly()) {
+          <p class="sales__caption">{{ t('SALES.hourlyAxis') }}</p>
+        }
+        @if (salesData(); as data) {
+          <app-line-chart
+            [data]="data"
+            [ariaLabel]="t('SALES.salesChartAria')" />
+        }
+      </app-viz-card>
+      <app-viz-card
+        [title]="t('SALES.netSalesChart')"
+        [status]="store.sales().status"
+        [hasData]="result() !== null"
+        [isEmpty]="isEmpty()"
+        [errorCode]="store.sales().errorCode"
+        [emptyText]="t('SALES.emptyPeriod')"
+        (retry)="store.retrySales()">
+        @if (isHourly()) {
+          <p class="sales__caption">{{ t('SALES.hourlyAxis') }}</p>
+        }
+        @if (netSalesData(); as data) {
+          <app-line-chart
+            [data]="data"
+            [ariaLabel]="t('SALES.netSalesChartAria')" />
+        }
+      </app-viz-card>
+    </div>
+  }
+</section>

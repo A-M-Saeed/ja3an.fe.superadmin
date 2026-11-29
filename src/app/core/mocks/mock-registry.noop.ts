@@ -3,7 +3,9 @@ import type { Injector } from '@angular/core'
 import type { AuthApi } from '../auth/auth-api.types'
 import type { NotificationsApi } from '../notifications/notifications-api.types'
 import type { NotificationsRealtime } from '../notifications/notifications-realtime'
+import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
+import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
 
 export async function installMockDevTools(): Promise<void> {
   // intentionally empty
@@ -37,6 +39,20 @@ export async function loadMockNotificationsRealtime(
 export async function loadMockRevenueApi(
   injector: Injector
 ): Promise<RevenueApi | null> {
+  void injector
+  return null
+}
+
+export async function loadMockRestaurantsSalesApi(
+  injector: Injector
+): Promise<RestaurantsSalesApi | null> {
+  void injector
+  return null
+}
+
+export async function loadMockRestaurantOptionsApi(
+  injector: Injector
+): Promise<RestaurantOptionsApi | null> {
   void injector
   return null
 }

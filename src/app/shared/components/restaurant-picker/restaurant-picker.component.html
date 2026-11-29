@@ -1,0 +1,79 @@
+<ng-container *transloco="let t">
+  <div class="picker" role="group" [attr.aria-label]="t('SALES.restaurants')">
+    <div class="picker__row">
+      <p-autocomplete
+        class="picker__search"
+        [style]="{ inlineSize: '100%' }"
+        [inputStyle]="{ inlineSize: '100%' }"
+        optionLabel="label"
+        [minLength]="1"
+        [forceSelection]="false"
+        [suggestions]="suggestionItems()"
+        [placeholder]="t('SALES.searchPlaceholder')"
+        [ariaLabel]="t('SALES.searchPlaceholder')"
+        [showEmptyMessage]="searchText() !== ''"
+        [emptyMessage]="t('SALES.noResults')"
+        [ngModel]="typed()"
+        (ngModelChange)="onTyped($event)"
+        (completeMethod)="onComplete($event.query)"
+        (onSelect)="onPick($event.value)">
+        <ng-template #item let-item>
+          <span class="picker__option">
+            <span>{{ item.label }}</span>
+            @if (!item.isActive) {
+              <span class="picker__tag">{{ t('COMMON.inactive') }}</span>
+            }
+          </span>
+        </ng-template>
+      </p-autocomplete>
+      <p-multiselect
+        class="picker__filter"
+        [options]="items()"
+        optionLabel="label"
+        optionValue="id"
+        filterBy="label,alt"
+        [filter]="true"
+        [showToggleAll]="false"
+        [maxSelectedLabels]="0"
+        [placeholder]="t('SALES.filter')"
+        [ariaLabel]="t('SALES.filter')"
+        [emptyMessage]="t('SALES.noResults')"
+        [emptyFilterMessage]="t('SALES.noResults')"
+        [ngModel]="selectedIds()"
+        (ngModelChange)="onFilter($event)">
+        <ng-template #selecteditems>
+          {{ filterLabel() }}
+        </ng-template>
+        <ng-template #item let-option>
+          <span class="picker__option">
+            <span>{{ option.label }}</span>
+            @if (!option.isActive) {
+              <span class="picker__tag">{{ t('COMMON.inactive') }}</span>
+            }
+          </span>
+        </ng-template>
+      </p-multiselect>
+    </div>
+    @if (selectedItems().length > 0) {
+      <ul class="picker__chips">
+        @for (item of selectedItems(); track item.id) {
+          <li>
+            <button
+              type="button"
+              class="picker__chip"
+              [attr.aria-label]="
+                t('SALES.removeRestaurant') + ': ' + item.label
+              "
+              (click)="remove(item.id)">
+              <span>{{ item.label }}</span>
+              @if (!item.isActive) {
+                <span class="picker__tag">{{ t('COMMON.inactive') }}</span>
+              }
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</ng-container>

@@ -26,6 +26,11 @@
       "USD": "دولار",
       "SAR": "ر.س"
     },
+    "currencyName": {
+      "EGP": "جنيه مصري",
+      "USD": "دولار أمريكي",
+      "SAR": "ريال سعودي"
+    },
     "days": {
       "SAT": "السبت",
       "SUN": "الأحد",
@@ -276,5 +281,36 @@
       "planChange": "تغيير الباقة",
       "addOn": "إضافة"
     }
+  },
+  "SALES": {
+    "title": "مبيعات المطاعم",
+    "filters": "عوامل التصفية",
+    "currency": "العملة",
+    "restaurants": "المطاعم",
+    "branches": "الفروع",
+    "searchPlaceholder": "ابحث عن مطعم",
+    "filter": "تصفية",
+    "selected": "{0} محدد",
+    "unnamed": "مطعم بلا اسم",
+    "noResults": "لا توجد نتائج",
+    "removeRestaurant": "إزالة المطعم",
+    "branchFilter": "الفروع",
+    "salesChart": "المبيعات",
+    "netSalesChart": "صافي المبيعات",
+    "salesChartAria": "رسم بياني خطي لمبيعات المطاعم",
+    "netSalesChartAria": "رسم بياني خطي لصافي مبيعات المطاعم",
+    "totalSales": "إجمالي المبيعات",
+    "totalNetSales": "إجمالي صافي المبيعات",
+    "totalsLabel": "الإجماليات للاختيار الحالي",
+    "chartsLabel": "رسوم المبيعات البيانية",
+    "totalOfRestaurants": {
+      "one": "إجمالي مطعم واحد",
+      "two": "إجمالي مطعمين",
+      "few": "إجمالي {{count}} مطاعم",
+      "other": "إجمالي {{count}} مطعمًا"
+    },
+    "average": "متوسط المطاعم الأخرى",
+    "emptyPeriod": "لا توجد مبيعات في هذه الفترة",
+    "hourlyAxis": "بالساعة، بتوقيت القاهرة"
   }
 }

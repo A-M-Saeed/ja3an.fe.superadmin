@@ -2,6 +2,10 @@ import { Route, Routes } from '@angular/router'
 import { authGuard } from '@core/auth/guards/auth.guard'
 import { guestGuard } from '@core/auth/guards/guest.guard'
 import { platformGuard } from '@core/auth/guards/platform.guard'
+import {
+  RESTAURANT_OPTIONS_API,
+  createRestaurantOptionsApi
+} from '@core/restaurant-options/restaurant-options-api'
 
 /** Temporary page: each later story replaces its stub route. */
 function stub(path: string, titleKey: string): Route {
@@ -30,7 +34,14 @@ export const routes: Routes = [
       import('@core/layout/shell/shell.component').then(
         (m) => m.ShellComponent
       ),
-    // Later domain tasks add their shared tokens to `providers` here.
+    // One shared options list for the sales, users and restaurants pages.
+    // Later domain tasks add their shared tokens here.
+    providers: [
+      {
+        provide: RESTAURANT_OPTIONS_API,
+        useFactory: createRestaurantOptionsApi
+      }
+    ],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'revenue' },
       {
@@ -38,7 +49,13 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@pages/revenue/revenue.routes').then((m) => m.REVENUE_ROUTES)
       },
-      stub('restaurants-sales', 'SHELL.nav.restaurantsSales'),
+      {
+        path: 'restaurants-sales',
+        loadChildren: () =>
+          import('@pages/restaurants-sales/restaurants-sales.routes').then(
+            (m) => m.RESTAURANTS_SALES_ROUTES
+          )
+      },
       stub('users', 'SHELL.nav.users'),
       stub('restaurants', 'SHELL.nav.restaurants'),
       stub('support-requests', 'SHELL.nav.supportRequests'),

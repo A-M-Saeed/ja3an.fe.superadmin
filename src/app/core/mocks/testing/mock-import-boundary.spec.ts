@@ -25,6 +25,8 @@ const REGISTRY_IMPORTERS = new Set([
   'core/auth/auth-api.ts',
   'core/notifications/notifications-api.ts',
   'core/notifications/notifications-realtime.ts',
+  'core/restaurant-options/restaurant-options-api.ts',
+  'pages/restaurants-sales/restaurants-sales-api.ts',
   'pages/revenue/revenue-api.ts'
 ])
 

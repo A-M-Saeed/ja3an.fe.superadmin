@@ -148,12 +148,22 @@ const MONEY = new Intl.NumberFormat('en-US-u-nu-latn', {
   numberingSystem: 'latn'
 })
 
+const LRM = '‎'
+
+/**
+ * A negative number starts with a left-to-right mark so the minus stays on
+ * the left of the digits in a right-to-left context (no `200-`).
+ */
+function bidiSafe(text: string): string {
+  return text.startsWith('-') ? `${LRM}${text}` : text
+}
+
 /** `1.5K`, `2M`, `950`: Latin digits for axis ticks. */
 export function formatAxisNumber(value: number): string {
   const abs = Math.abs(value)
-  if (abs >= 1_000_000) return `${SHORT.format(value / 1_000_000)}M`
-  if (abs >= 1_000) return `${SHORT.format(value / 1_000)}K`
-  return NUMBER.format(value)
+  if (abs >= 1_000_000) return bidiSafe(`${SHORT.format(value / 1_000_000)}M`)
+  if (abs >= 1_000) return bidiSafe(`${SHORT.format(value / 1_000)}K`)
+  return bidiSafe(NUMBER.format(value))
 }
 
 /** Tooltip value: `1,234.50 EGP` with a currency, else `1,234`. */
@@ -162,9 +172,9 @@ export function formatTooltipValue(
   format: ChartValueFormat = {}
 ): string {
   if (format.currency) {
-    return `${MONEY.format(value)} ${format.currencyLabel || format.currency}`
+    return `${bidiSafe(MONEY.format(value))} ${format.currencyLabel || format.currency}`
   }
-  return NUMBER.format(value)
+  return bidiSafe(NUMBER.format(value))
 }
 
 /** Number of x ticks that fit a chart, by bucket type. */

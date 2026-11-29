@@ -1,0 +1,82 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.sales {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-inline-size: 0;
+
+  &__title {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-bold);
+    color: var(--text);
+  }
+
+  &__toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+
+    @media (min-width: 48rem) {
+      grid-template-columns: 10rem minmax(0, 1fr);
+    }
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-inline-size: 0;
+
+    &--period {
+      @media (min-width: 48rem) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  &__label {
+    font-size: var(--fs-sm, 0.875rem);
+    color: var(--gray-600, #6b5e6d);
+  }
+
+  &__error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text);
+
+    &--block {
+      justify-content: center;
+      padding-block: 2rem;
+    }
+  }
+
+  &__caption {
+    margin: 0 0 0.5rem;
+    font-size: 0.875rem;
+    color: var(--gray-600, #6b5e6d);
+  }
+
+  &__totals {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+
+    @media (min-width: 36rem) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__charts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}

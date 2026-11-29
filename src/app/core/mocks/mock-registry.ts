@@ -2,7 +2,9 @@ import { Injector, inject } from '@angular/core'
 import type { AuthApi } from '../auth/auth-api.types'
 import type { NotificationsApi } from '../notifications/notifications-api.types'
 import type { NotificationsRealtime } from '../notifications/notifications-realtime'
+import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
+import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
 
 /**
  * The only door to the mock dev tools and the mock auth service. Production
@@ -59,4 +61,22 @@ export async function loadMockRevenueApi(
   const { RevenueMockService } =
     await import('../../pages/revenue/mock/revenue-mock.service')
   return injector.get(RevenueMockService)
+}
+
+/** Resolves the mock restaurants sales service, or `null` when mocks are not built in. */
+export async function loadMockRestaurantsSalesApi(
+  injector: Injector
+): Promise<RestaurantsSalesApi | null> {
+  const { RestaurantsSalesMockService } =
+    await import('../../pages/restaurants-sales/mock/restaurants-sales-mock.service')
+  return injector.get(RestaurantsSalesMockService)
+}
+
+/** Resolves the mock restaurant options service, or `null` when mocks are not built in. */
+export async function loadMockRestaurantOptionsApi(
+  injector: Injector
+): Promise<RestaurantOptionsApi | null> {
+  const { RestaurantOptionsMockService } =
+    await import('../restaurant-options/mock/restaurant-options-mock.service')
+  return injector.get(RestaurantOptionsMockService)
 }
