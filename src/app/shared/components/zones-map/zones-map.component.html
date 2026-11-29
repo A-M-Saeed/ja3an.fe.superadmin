@@ -1,0 +1,48 @@
+<ng-container *transloco="let t">
+  <div
+    class="zones"
+    role="region"
+    [attr.aria-label]="label() || t('RESTAURANTS.zonesMap.label')">
+    @if (showMap()) {
+      @defer (on immediate) {
+        <app-zones-map-canvas
+          [zones]="zones()"
+          [latitude]="latitude()"
+          [longitude]="longitude()" />
+      } @placeholder {
+        <p-skeleton height="20rem" />
+      } @loading {
+        <p-skeleton height="20rem" />
+      } @error {
+        <p class="zones__note" role="alert">
+          {{ t('RESTAURANTS.zonesMap.loadError') }}
+        </p>
+      }
+    }
+    @if (!hasLocation()) {
+      <p class="zones__note">{{ t('RESTAURANTS.zonesMap.noLocation') }}</p>
+    }
+    @if (!hasZones()) {
+      <p class="zones__note">{{ t('RESTAURANTS.zonesMap.noZones') }}</p>
+    } @else {
+      <ul
+        class="zones__list"
+        [attr.aria-label]="t('RESTAURANTS.zonesMap.listLabel')">
+        @for (zone of zones(); track zone.id) {
+          <li class="zones__item">
+            <span>{{ zone.name }}</span>
+            <span
+              class="zones__tag"
+              [class.zones__tag--excluded]="zone.isExcluded">
+              {{
+                zone.isExcluded
+                  ? t('RESTAURANTS.zonesMap.excluded')
+                  : t('RESTAURANTS.zonesMap.deliveryArea')
+              }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</ng-container>

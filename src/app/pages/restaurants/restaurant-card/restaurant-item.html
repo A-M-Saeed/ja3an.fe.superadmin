@@ -1,0 +1,47 @@
+<ng-container *transloco="let t">
+  <a
+    class="item"
+    [class.item--card]="layout === 'card'"
+    [class.item--row]="layout === 'row'"
+    [routerLink]="['/restaurants', restaurant().id]">
+    <span class="item__logo">
+      @if (logo(); as url) {
+        <img [src]="url" alt="" loading="lazy" (error)="onLogoError()" />
+      } @else {
+        <span class="item__placeholder" aria-hidden="true">{{
+          initial()
+        }}</span>
+      }
+    </span>
+    <span class="item__body">
+      <span class="item__name">{{ name() || t('RESTAURANTS.unnamed') }}</span>
+      <ul class="item__meta">
+        <li>
+          {{ t('RESTAURANTS.plan.label') }}:
+          {{ planName() || t('RESTAURANTS.plan.none') }}
+          ({{
+            plan() === 'paid'
+              ? t('RESTAURANTS.plan.paid')
+              : t('RESTAURANTS.plan.free')
+          }})
+        </li>
+        <li
+          class="item__status"
+          [class.item__status--inactive]="!restaurant().isActive">
+          {{
+            restaurant().isActive
+              ? t('RESTAURANTS.active')
+              : t('RESTAURANTS.inactive')
+          }}
+        </li>
+        <li>
+          {{
+            t('RESTAURANTS.branchCount.' + branchForm(), {
+              count: restaurant().branchCount
+            })
+          }}
+        </li>
+      </ul>
+    </span>
+  </a>
+</ng-container>

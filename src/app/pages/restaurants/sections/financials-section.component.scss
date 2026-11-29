@@ -1,0 +1,25 @@
+.fin {
+  &__totals {
+    margin: 1rem 0 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--gray-100, #f3f4f6);
+    border-radius: var(--radius-lg);
+
+    dd {
+      font-weight: var(--fw-bold);
+    }
+  }
+
+  &__error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.75rem 0;
+  }
+
+  &__scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+}

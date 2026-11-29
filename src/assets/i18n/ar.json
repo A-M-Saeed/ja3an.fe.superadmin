@@ -59,7 +59,8 @@
     "pagination": {
       "label": "التنقل بين الصفحات",
       "summary": "{{range}} من {{total}}"
-    }
+    },
+    "km": "كم"
   },
   "AUTH": {
     "title": "تسجيل الدخول إلى بوابة المشرف العام",
@@ -390,6 +391,244 @@
       "status": "الحالة",
       "clearAll": "مسح الكل",
       "restaurantsError": "تعذّر تحميل قائمة المطاعم."
+    }
+  },
+  "RESTAURANTS": {
+    "title": "المطاعم",
+    "listLabel": "قائمة المطاعم",
+    "view": {
+      "label": "طريقة العرض",
+      "cards": "بطاقات",
+      "rows": "صفوف"
+    },
+    "search": {
+      "placeholder": "ابحث باسم المطعم",
+      "label": "بحث في المطاعم"
+    },
+    "plan": {
+      "label": "الخطة",
+      "paid": "مدفوعة",
+      "free": "مجانية",
+      "none": "بدون خطة"
+    },
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "branchCount": {
+      "one": "فرع واحد",
+      "two": "فرعان",
+      "few": "{{count}} فروع",
+      "other": "{{count}} فرعًا"
+    },
+    "restaurantNotFound": "المطعم غير موجود.",
+    "unnamed": "مطعم بدون اسم",
+    "backToList": "العودة إلى المطاعم",
+    "sections": {
+      "basics": "البيانات الأساسية",
+      "branches": "الفروع",
+      "settings": "الإعدادات",
+      "plan": "الخطة الحالية",
+      "menuCounts": "محتوى القائمة",
+      "devices": "الأجهزة",
+      "financials": "الورديات والمصروفات"
+    },
+    "section": {
+      "retry": "إعادة المحاولة",
+      "readOnlyReason": {
+        "basics": "البيانات الأساسية للقراءة فقط، ولا يمكن تعديلها دون طلب دعم معتمد.",
+        "branches": "بيانات الفروع للقراءة فقط، ولا يمكن تعديلها دون طلب دعم معتمد.",
+        "settings": "الإعدادات للقراءة فقط، ولا يمكن تعديلها دون طلب دعم معتمد.",
+        "plan": "الخطة الحالية للقراءة فقط.",
+        "menuCounts": "أعداد القائمة للقراءة فقط.",
+        "devices": "الأجهزة للقراءة فقط، ولا يمكن تعديلها دون طلب دعم معتمد.",
+        "financials": "الورديات والمصروفات للقراءة فقط."
+      },
+      "empty": {
+        "branches": "لا توجد فروع لهذا المطعم.",
+        "devices": "لا توجد أجهزة مسجلة لهذا المطعم.",
+        "plan": "لا توجد خطة حالية. يُعامل المطعم كمجاني.",
+        "menuCounts": "لا توجد بيانات عن القائمة.",
+        "shifts": "لا توجد ورديات في هذه الفترة.",
+        "expenses": "لا توجد مصروفات في هذه الفترة."
+      },
+      "error": {
+        "details": "تعذر تحميل بيانات المطعم.",
+        "financials": "تعذر تحميل الورديات والمصروفات.",
+        "list": "تعذر تحميل المطاعم."
+      }
+    },
+    "empty": {
+      "list": "لا توجد مطاعم مطابقة."
+    },
+    "basics": {
+      "names": "الاسم",
+      "lookupsUnavailable": "تعذر تحميل الأسماء، يتم عرض الرموز",
+      "nameAr": "الاسم بالعربية",
+      "nameEn": "الاسم بالإنجليزية",
+      "descriptions": "الوصف",
+      "descriptionAr": "الوصف بالعربية",
+      "descriptionEn": "الوصف بالإنجليزية",
+      "logo": "الشعار",
+      "logoAlt": "شعار {{name}}",
+      "noLogo": "لا يوجد شعار",
+      "callCenter": "رقم مركز الاتصال",
+      "social": {
+        "title": "حسابات التواصل الاجتماعي",
+        "facebook": "فيسبوك",
+        "instagram": "إنستغرام",
+        "x": "إكس",
+        "youtube": "يوتيوب",
+        "snapchat": "سناب شات",
+        "tiktok": "تيك توك"
+      },
+      "cuisine": "المطبخ",
+      "priceRange": "فئة الأسعار",
+      "businessType": "نوع النشاط",
+      "domain": "النطاق",
+      "subdomain": "النطاق الفرعي"
+    },
+    "ordering": {
+      "title": "إعدادات الطلب",
+      "offersDelivery": "يقدم التوصيل",
+      "offersPickup": "يقدم الاستلام من الفرع",
+      "paymentTiming": {
+        "label": "توقيت الدفع",
+        "PayLater": "الدفع لاحقًا",
+        "PayFirst": "الدفع أولًا"
+      },
+      "holdMinutes": "مدة حجز الطلب (بالدقائق)"
+    },
+    "branch": {
+      "name": "اسم الفرع",
+      "address": "العنوان",
+      "phone": "رقم الهاتف",
+      "alternativePhone": "رقم هاتف بديل",
+      "city": "المدينة",
+      "governorate": "المحافظة",
+      "country": "الدولة",
+      "main": "الفرع الرئيسي",
+      "disabled": "معطّل",
+      "flags": {
+        "title": "حالة الفرع",
+        "onlineOrderingDisabled": "الطلب عبر الإنترنت متوقف",
+        "pickupDisabled": "الاستلام من الفرع متوقف",
+        "deliveryDisabled": "التوصيل متوقف",
+        "busy": "مشغول"
+      },
+      "location": "الموقع",
+      "latitude": "خط العرض",
+      "longitude": "خط الطول"
+    },
+    "hours": {
+      "title": "ساعات العمل",
+      "allDay": "24 ساعة",
+      "closed": "مغلق",
+      "overnight": "تمتد إلى اليوم التالي",
+      "from": "من",
+      "to": "إلى",
+      "days": {
+        "SAT": "السبت",
+        "SUN": "الأحد",
+        "MON": "الاثنين",
+        "TUE": "الثلاثاء",
+        "WED": "الأربعاء",
+        "THU": "الخميس",
+        "FRI": "الجمعة"
+      }
+    },
+    "delivery": {
+      "title": "التوصيل",
+      "fee": "رسوم التوصيل",
+      "feeOff": "خدمة رسوم التوصيل متوقفة",
+      "maxDistance": "أقصى مسافة للتوصيل (كم)"
+    },
+    "zonesMap": {
+      "label": "خريطة مناطق التوصيل",
+      "listLabel": "مناطق التوصيل",
+      "noZones": "لا توجد مناطق توصيل لهذا الفرع.",
+      "noLocation": "لم يتم تحديد موقع هذا الفرع.",
+      "deliveryArea": "منطقة توصيل",
+      "excluded": "منطقة مستثناة",
+      "branchPoint": "موقع الفرع",
+      "loadError": "تعذر تحميل الخريطة."
+    },
+    "settings": {
+      "currency": "العملة",
+      "tax": "الضريبة",
+      "taxRate": "نسبة الضريبة",
+      "taxRateValue": "14٪ (ثابتة)",
+      "enableTax": "تفعيل الضريبة",
+      "onlinePayment": "الدفع الإلكتروني",
+      "cashOnDelivery": "الدفع عند الاستلام",
+      "underConstruction": "المطعم قيد الإنشاء",
+      "on": "مفعّل",
+      "off": "متوقف"
+    },
+    "planInfo": {
+      "product": "اسم الخطة"
+    },
+    "menuCounts": {
+      "items": "عدد الأصناف",
+      "categories": "عدد الأقسام"
+    },
+    "devices": {
+      "name": "اسم الجهاز",
+      "appType": "نوع التطبيق",
+      "deviceType": "نوع الجهاز",
+      "model": "الطراز",
+      "os": "نظام التشغيل",
+      "osVersion": "إصدار النظام",
+      "appVersion": "إصدار التطبيق",
+      "lastSeen": "آخر ظهور",
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "activated": "تاريخ التفعيل",
+      "deactivated": "تاريخ الإيقاف",
+      "appTypes": {
+        "Pos": "نقطة البيع",
+        "Kds": "شاشة المطبخ"
+      },
+      "deviceTypes": {
+        "Mobile": "جوال",
+        "Pc": "كمبيوتر"
+      }
+    },
+    "financials": {
+      "periodLabel": "فترة الورديات والمصروفات",
+      "shifts": "الورديات",
+      "expenses": "المصروفات",
+      "totals": {
+        "label": "إجماليات الفترة",
+        "shiftCount": "عدد الورديات",
+        "totalSales": "إجمالي المبيعات",
+        "expensesTotal": "إجمالي المصروفات"
+      },
+      "truncated": "يظهر أحدث السجلات فقط. الإجماليات تشمل الفترة كلها.",
+      "shift": {
+        "branch": "الفرع",
+        "status": "الحالة",
+        "openedBy": "فُتحت بواسطة",
+        "openedAt": "وقت الفتح",
+        "closedAt": "وقت الإغلاق",
+        "openingCash": "النقد عند الفتح",
+        "closingCash": "النقد عند الإغلاق",
+        "expectedCash": "النقد المتوقع",
+        "difference": "الفرق",
+        "differenceNote": "ملاحظة الفرق",
+        "cashSales": "مبيعات نقدية",
+        "nonCashSales": "مبيعات غير نقدية",
+        "reviewer": "المراجِع",
+        "statuses": {
+          "Open": "مفتوحة",
+          "Closed": "مغلقة",
+          "PendingApproval": "بانتظار الاعتماد"
+        }
+      },
+      "expense": {
+        "date": "التاريخ",
+        "category": "الفئة",
+        "amount": "المبلغ",
+        "notes": "ملاحظات"
+      }
     }
   }
 }

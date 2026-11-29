@@ -2,6 +2,8 @@ import { Route, Routes } from '@angular/router'
 import { authGuard } from '@core/auth/guards/auth.guard'
 import { guestGuard } from '@core/auth/guards/guest.guard'
 import { platformGuard } from '@core/auth/guards/platform.guard'
+import { LOOKUPS_API, createLookupsApi } from '@core/lookups/lookups-api'
+import { LookupsStore } from '@core/lookups/lookups.store'
 import {
   RESTAURANT_OPTIONS_API,
   createRestaurantOptionsApi
@@ -40,7 +42,9 @@ export const routes: Routes = [
       {
         provide: RESTAURANT_OPTIONS_API,
         useFactory: createRestaurantOptionsApi
-      }
+      },
+      { provide: LOOKUPS_API, useFactory: createLookupsApi },
+      LookupsStore
     ],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'revenue' },
@@ -61,7 +65,13 @@ export const routes: Routes = [
         loadChildren: () =>
           import('@pages/users/users.routes').then((m) => m.USERS_ROUTES)
       },
-      stub('restaurants', 'SHELL.nav.restaurants'),
+      {
+        path: 'restaurants',
+        loadChildren: () =>
+          import('@pages/restaurants/restaurants.routes').then(
+            (m) => m.RESTAURANTS_ROUTES
+          )
+      },
       stub('support-requests', 'SHELL.nav.supportRequests'),
       // Notification target; the support requests story replaces this stub.
       stub('support-requests/:id', 'SHELL.nav.supportRequests')

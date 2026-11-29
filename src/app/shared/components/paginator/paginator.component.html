@@ -8,13 +8,17 @@
         })
       }}
     </p>
-    <p-paginator
-      class="pg__bar"
-      [first]="first()"
-      [rows]="pageSize()"
-      [totalRecords]="totalCount()"
-      [rowsPerPageOptions]="pageSizes"
-      [showPageLinks]="true"
-      (onPageChange)="onPageChange($event)" />
+    <!-- PrimeNG reads its aria strings at render time: the bar is re-created on a runtime locale change (page state lives in this component). -->
+    <ng-container #slot />
+    <ng-template #bar>
+      <p-paginator
+        class="pg__bar"
+        [first]="first()"
+        [rows]="pageSize()"
+        [totalRecords]="totalCount()"
+        [rowsPerPageOptions]="pageSizes"
+        [showPageLinks]="true"
+        (onPageChange)="onPageChange($event)" />
+    </ng-template>
   </nav>
 </ng-container>

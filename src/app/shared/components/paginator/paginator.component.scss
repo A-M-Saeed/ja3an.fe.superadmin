@@ -24,3 +24,16 @@
     max-inline-size: 100%;
   }
 }
+
+// PrimeNG draws first/prev/next/last with left/right chevrons and does not
+// mirror them: flip them in RTL so "next" points toward the end of the row.
+.pg:dir(rtl) ::ng-deep {
+  .p-paginator-first,
+  .p-paginator-prev,
+  .p-paginator-next,
+  .p-paginator-last {
+    svg {
+      transform: scaleX(-1);
+    }
+  }
+}

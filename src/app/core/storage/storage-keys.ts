@@ -5,7 +5,8 @@ export const STORAGE_KEYS = {
   user: 'sa_user',
   lang: 'sa_lang',
   theme: 'sa_theme',
-  refreshFailed: 'sa_refresh_failed'
+  refreshFailed: 'sa_refresh_failed',
+  view: 'sa_view'
 } as const
 
 /** Web Lock name that serialises token refresh across browser tabs. */

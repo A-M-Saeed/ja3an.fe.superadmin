@@ -59,7 +59,8 @@
     "pagination": {
       "label": "Pagination",
       "summary": "{{range}} of {{total}}"
-    }
+    },
+    "km": "km"
   },
   "AUTH": {
     "title": "Sign in to the super admin portal",
@@ -390,6 +391,244 @@
       "status": "Status",
       "clearAll": "Clear all",
       "restaurantsError": "The restaurant list could not be loaded."
+    }
+  },
+  "RESTAURANTS": {
+    "title": "Restaurants",
+    "listLabel": "Restaurants list",
+    "view": {
+      "label": "View",
+      "cards": "Cards",
+      "rows": "Rows"
+    },
+    "search": {
+      "placeholder": "Search by restaurant name",
+      "label": "Search restaurants"
+    },
+    "plan": {
+      "label": "Plan",
+      "paid": "Paid",
+      "free": "Free",
+      "none": "No plan"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "branchCount": {
+      "one": "1 branch",
+      "two": "2 branches",
+      "few": "{{count}} branches",
+      "other": "{{count}} branches"
+    },
+    "restaurantNotFound": "Restaurant not found.",
+    "unnamed": "Unnamed restaurant",
+    "backToList": "Back to restaurants",
+    "sections": {
+      "basics": "Basics",
+      "branches": "Branches",
+      "settings": "Settings",
+      "plan": "Current plan",
+      "menuCounts": "Menu counts",
+      "devices": "Devices",
+      "financials": "Shifts and expenses"
+    },
+    "section": {
+      "retry": "Retry",
+      "readOnlyReason": {
+        "basics": "Basics are read-only and can be edited only through an approved support request.",
+        "branches": "Branch details are read-only and can be edited only through an approved support request.",
+        "settings": "Settings are read-only and can be edited only through an approved support request.",
+        "plan": "The current plan is read-only.",
+        "menuCounts": "Menu counts are read-only.",
+        "devices": "Devices are read-only and can be edited only through an approved support request.",
+        "financials": "Shifts and expenses are read-only."
+      },
+      "empty": {
+        "branches": "This restaurant has no branches.",
+        "devices": "This restaurant has no registered devices.",
+        "plan": "There is no current plan. The restaurant is treated as free.",
+        "menuCounts": "There is no menu data.",
+        "shifts": "There are no shifts in this period.",
+        "expenses": "There are no expenses in this period."
+      },
+      "error": {
+        "details": "Could not load the restaurant details.",
+        "financials": "Could not load shifts and expenses.",
+        "list": "Could not load the restaurants."
+      }
+    },
+    "empty": {
+      "list": "No matching restaurants."
+    },
+    "basics": {
+      "names": "Name",
+      "lookupsUnavailable": "Names unavailable, showing codes",
+      "nameAr": "Name (Arabic)",
+      "nameEn": "Name (English)",
+      "descriptions": "Description",
+      "descriptionAr": "Description (Arabic)",
+      "descriptionEn": "Description (English)",
+      "logo": "Logo",
+      "logoAlt": "{{name}} logo",
+      "noLogo": "No logo",
+      "callCenter": "Call center number",
+      "social": {
+        "title": "Social media",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "x": "X",
+        "youtube": "YouTube",
+        "snapchat": "Snapchat",
+        "tiktok": "TikTok"
+      },
+      "cuisine": "Cuisine",
+      "priceRange": "Price range",
+      "businessType": "Business type",
+      "domain": "Domain",
+      "subdomain": "Subdomain"
+    },
+    "ordering": {
+      "title": "Ordering settings",
+      "offersDelivery": "Offers delivery",
+      "offersPickup": "Offers pickup",
+      "paymentTiming": {
+        "label": "Payment timing",
+        "PayLater": "Pay later",
+        "PayFirst": "Pay first"
+      },
+      "holdMinutes": "Order hold time (minutes)"
+    },
+    "branch": {
+      "name": "Branch name",
+      "address": "Address",
+      "phone": "Phone number",
+      "alternativePhone": "Alternative phone number",
+      "city": "City",
+      "governorate": "Governorate",
+      "country": "Country",
+      "main": "Main branch",
+      "disabled": "Disabled",
+      "flags": {
+        "title": "Branch status",
+        "onlineOrderingDisabled": "Online ordering disabled",
+        "pickupDisabled": "Pickup disabled",
+        "deliveryDisabled": "Delivery disabled",
+        "busy": "Busy"
+      },
+      "location": "Location",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
+    },
+    "hours": {
+      "title": "Working hours",
+      "allDay": "24 hours",
+      "closed": "Closed",
+      "overnight": "Ends the next day",
+      "from": "From",
+      "to": "To",
+      "days": {
+        "SAT": "Saturday",
+        "SUN": "Sunday",
+        "MON": "Monday",
+        "TUE": "Tuesday",
+        "WED": "Wednesday",
+        "THU": "Thursday",
+        "FRI": "Friday"
+      }
+    },
+    "delivery": {
+      "title": "Delivery",
+      "fee": "Delivery fee",
+      "feeOff": "Delivery fee service is off",
+      "maxDistance": "Maximum delivery distance (km)"
+    },
+    "zonesMap": {
+      "label": "Delivery zones map",
+      "listLabel": "Delivery zones",
+      "noZones": "This branch has no delivery zones.",
+      "noLocation": "This branch has no location set.",
+      "deliveryArea": "Delivery area",
+      "excluded": "Excluded area",
+      "branchPoint": "Branch location",
+      "loadError": "Could not load the map."
+    },
+    "settings": {
+      "currency": "Currency",
+      "tax": "Tax",
+      "taxRate": "Tax rate",
+      "taxRateValue": "14% (fixed)",
+      "enableTax": "Tax enabled",
+      "onlinePayment": "Online payment",
+      "cashOnDelivery": "Cash on delivery",
+      "underConstruction": "Under construction",
+      "on": "On",
+      "off": "Off"
+    },
+    "planInfo": {
+      "product": "Plan name"
+    },
+    "menuCounts": {
+      "items": "Items",
+      "categories": "Categories"
+    },
+    "devices": {
+      "name": "Device name",
+      "appType": "App type",
+      "deviceType": "Device type",
+      "model": "Model",
+      "os": "Operating system",
+      "osVersion": "OS version",
+      "appVersion": "App version",
+      "lastSeen": "Last seen",
+      "active": "Active",
+      "inactive": "Inactive",
+      "activated": "Activated",
+      "deactivated": "Deactivated",
+      "appTypes": {
+        "Pos": "POS",
+        "Kds": "KDS"
+      },
+      "deviceTypes": {
+        "Mobile": "Mobile",
+        "Pc": "PC"
+      }
+    },
+    "financials": {
+      "periodLabel": "Shifts and expenses period",
+      "shifts": "Shifts",
+      "expenses": "Expenses",
+      "totals": {
+        "label": "Period totals",
+        "shiftCount": "Number of shifts",
+        "totalSales": "Total sales",
+        "expensesTotal": "Total expenses"
+      },
+      "truncated": "Showing the newest records only. Totals cover the whole period.",
+      "shift": {
+        "branch": "Branch",
+        "status": "Status",
+        "openedBy": "Opened by",
+        "openedAt": "Opened at",
+        "closedAt": "Closed at",
+        "openingCash": "Opening cash",
+        "closingCash": "Closing cash",
+        "expectedCash": "Expected cash",
+        "difference": "Difference",
+        "differenceNote": "Difference note",
+        "cashSales": "Cash sales",
+        "nonCashSales": "Non-cash sales",
+        "reviewer": "Reviewer",
+        "statuses": {
+          "Open": "Open",
+          "Closed": "Closed",
+          "PendingApproval": "Pending approval"
+        }
+      },
+      "expense": {
+        "date": "Date",
+        "category": "Category",
+        "amount": "Amount",
+        "notes": "Notes"
+      }
     }
   }
 }

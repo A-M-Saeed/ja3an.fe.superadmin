@@ -69,7 +69,33 @@ export const PRIME_LOCALES: Record<PrimeLang, Translation> = {
     prevMinute: 'الدقيقة السابقة',
     nextMinute: 'الدقيقة التالية',
     prevSecond: 'الثانية السابقة',
-    nextSecond: 'الثانية التالية'
+    nextSecond: 'الثانية التالية',
+    aria: {
+      trueLabel: 'صحيح',
+      falseLabel: 'خطأ',
+      nullLabel: 'غير محدد',
+      selectAll: 'تحديد الكل',
+      unselectAll: 'إلغاء تحديد الكل',
+      close: 'إغلاق',
+      previous: 'السابق',
+      next: 'التالي',
+      navigation: 'التنقل',
+      pageLabel: 'الصفحة {page}',
+      firstPageLabel: 'الصفحة الأولى',
+      lastPageLabel: 'الصفحة الأخيرة',
+      nextPageLabel: 'الصفحة التالية',
+      prevPageLabel: 'الصفحة السابقة',
+      previousPageLabel: 'الصفحة السابقة',
+      rowsPerPageLabel: 'عدد الصفوف في الصفحة',
+      jumpToPageDropdownLabel: 'الانتقال إلى صفحة',
+      jumpToPageInputLabel: 'الانتقال إلى صفحة',
+      listLabel: 'قائمة الخيارات',
+      removeLabel: 'إزالة',
+      selectRow: 'تحديد الصف',
+      unselectRow: 'إلغاء تحديد الصف',
+      showFilterMenu: 'إظهار قائمة التصفية',
+      hideFilterMenu: 'إخفاء قائمة التصفية'
+    }
   },
   en: {
     firstDayOfWeek: 0,
@@ -130,7 +156,33 @@ export const PRIME_LOCALES: Record<PrimeLang, Translation> = {
     prevMinute: 'Previous minute',
     nextMinute: 'Next minute',
     prevSecond: 'Previous second',
-    nextSecond: 'Next second'
+    nextSecond: 'Next second',
+    aria: {
+      trueLabel: 'True',
+      falseLabel: 'False',
+      nullLabel: 'Not selected',
+      selectAll: 'Select all',
+      unselectAll: 'Unselect all',
+      close: 'Close',
+      previous: 'Previous',
+      next: 'Next',
+      navigation: 'Navigation',
+      pageLabel: 'Page {page}',
+      firstPageLabel: 'First page',
+      lastPageLabel: 'Last page',
+      nextPageLabel: 'Next page',
+      prevPageLabel: 'Previous page',
+      previousPageLabel: 'Previous page',
+      rowsPerPageLabel: 'Rows per page',
+      jumpToPageDropdownLabel: 'Jump to page',
+      jumpToPageInputLabel: 'Jump to page',
+      listLabel: 'Option list',
+      removeLabel: 'Remove',
+      selectRow: 'Select row',
+      unselectRow: 'Unselect row',
+      showFilterMenu: 'Show filter menu',
+      hideFilterMenu: 'Hide filter menu'
+    }
   }
 }
 

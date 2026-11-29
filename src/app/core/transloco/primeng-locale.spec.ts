@@ -53,6 +53,29 @@ describe('PrimeNG locales', () => {
     }
   })
 
+  it('translates the paginator and select aria labels in both languages', () => {
+    const keys = [
+      'firstPageLabel',
+      'prevPageLabel',
+      'nextPageLabel',
+      'lastPageLabel',
+      'rowsPerPageLabel',
+      'jumpToPageDropdownLabel',
+      'pageLabel',
+      'listLabel',
+      'selectAll',
+      'unselectAll',
+      'close'
+    ] as const
+    for (const key of keys) {
+      expect(ARABIC.test(PRIME_LOCALES.ar.aria?.[key] ?? '')).toBe(true)
+      expect(PRIME_LOCALES.en.aria?.[key]).toBeTruthy()
+      expect(ARABIC.test(PRIME_LOCALES.en.aria?.[key] ?? '')).toBe(false)
+    }
+    expect(PRIME_LOCALES.ar.aria?.pageLabel).toContain('{page}')
+    expect(PRIME_LOCALES.en.aria?.pageLabel).toContain('{page}')
+  })
+
   it('no locale string has Arabic-Indic digits', () => {
     for (const lang of ['ar', 'en'] as const) {
       for (const s of strings(PRIME_LOCALES[lang])) {

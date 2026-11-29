@@ -1,0 +1,92 @@
+<ng-container *transloco="let t">
+  <section class="section" aria-labelledby="devices-title">
+    <h2 class="section__title" id="devices-title">
+      {{ t('RESTAURANTS.sections.devices') }}
+    </h2>
+    @if (!devices()?.length) {
+      <p class="section__empty">{{ t('RESTAURANTS.section.empty.devices') }}</p>
+    } @else {
+      <ul class="devices">
+        @for (d of devices(); track d.id) {
+          <li class="devices__item">
+            <h3 class="devices__name">{{ d.name }}</h3>
+            <dl class="kv">
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.appType') }}</dt>
+                <dd>
+                  {{ enumLabel('RESTAURANTS.devices.appTypes', d.appType) }}
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.deviceType') }}</dt>
+                <dd>
+                  {{
+                    enumLabel('RESTAURANTS.devices.deviceTypes', d.deviceType)
+                  }}
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.model') }}</dt>
+                <dd>{{ d.model || t('COMMON.notAvailable') }}</dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.os') }}</dt>
+                <dd>{{ d.os || t('COMMON.notAvailable') }}</dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.osVersion') }}</dt>
+                <dd>{{ d.osVersion || t('COMMON.notAvailable') }}</dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.appVersion') }}</dt>
+                <dd>{{ d.appVersion || t('COMMON.notAvailable') }}</dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.lastSeen') }}</dt>
+                <dd>
+                  <bdi dir="ltr">{{
+                    (d.lastSeenAt | appDate: { time: true }) ||
+                      t('COMMON.notAvailable')
+                  }}</bdi>
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.active') }}</dt>
+                <dd>
+                  {{
+                    state(d) === 'active'
+                      ? t('RESTAURANTS.devices.active')
+                      : t('RESTAURANTS.devices.inactive')
+                  }}
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.activated') }}</dt>
+                <dd>
+                  <bdi dir="ltr">{{
+                    (d.activatedAt | appDate: { time: true }) ||
+                      t('COMMON.notAvailable')
+                  }}</bdi>
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.devices.deactivated') }}</dt>
+                <dd>
+                  <bdi dir="ltr">{{
+                    (d.deactivatedAt | appDate: { time: true }) ||
+                      t('COMMON.notAvailable')
+                  }}</bdi>
+                </dd>
+              </div>
+            </dl>
+            @if (mode() === 'edit' && deviceEditTemplate(); as tpl) {
+              <ng-container
+                [ngTemplateOutlet]="tpl"
+                [ngTemplateOutletContext]="{ $implicit: d }" />
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</ng-container>

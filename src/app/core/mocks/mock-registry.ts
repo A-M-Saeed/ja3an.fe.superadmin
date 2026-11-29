@@ -2,9 +2,11 @@ import { Injector, inject } from '@angular/core'
 import type { AuthApi } from '../auth/auth-api.types'
 import type { NotificationsApi } from '../notifications/notifications-api.types'
 import type { NotificationsRealtime } from '../notifications/notifications-realtime'
+import type { LookupsApi } from '../lookups/lookups-api.types'
 import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
 import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
+import type { RestaurantsApi } from '../../pages/restaurants/restaurants-api.types'
 import type { UsersApi } from '../../pages/users/users-api.types'
 
 /**
@@ -89,4 +91,22 @@ export async function loadMockUsersApi(
   const { UsersMockService } =
     await import('../../pages/users/mock/users-mock.service')
   return injector.get(UsersMockService)
+}
+
+/** Resolves the mock lookups service, or `null` when mocks are not built in. */
+export async function loadMockLookupsApi(
+  injector: Injector
+): Promise<LookupsApi | null> {
+  const { LookupsMockService } =
+    await import('../lookups/mock/lookups-mock.service')
+  return injector.get(LookupsMockService)
+}
+
+/** Resolves the mock restaurants directory service, or `null` when mocks are not built in. */
+export async function loadMockRestaurantsApi(
+  injector: Injector
+): Promise<RestaurantsApi | null> {
+  const { RestaurantsMockService } =
+    await import('../../pages/restaurants/mock/restaurants-mock.service')
+  return injector.get(RestaurantsMockService)
 }

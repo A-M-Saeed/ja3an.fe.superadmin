@@ -1,11 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
+  ViewContainerRef,
   computed,
+  effect,
+  inject,
   input,
-  model
+  model,
+  viewChild
 } from '@angular/core'
+import { toSignal } from '@angular/core/rxjs-interop'
 import { TranslocoDirective } from '@jsverse/transloco'
+import { PrimeNG } from 'primeng/config'
+import { scan } from 'rxjs'
 import { PaginatorModule, PaginatorState } from 'primeng/paginator'
 
 /** Page-size choices of every paginated list. */
@@ -36,6 +44,28 @@ export class PaginatorComponent {
   readonly pageNumber = model(1)
   readonly pageSize = model(DEFAULT_PAGE_SIZE)
   readonly totalCount = input(0)
+
+  private readonly primeng = inject(PrimeNG)
+  private readonly localeVersion = toSignal(
+    this.primeng.translationObserver.pipe(scan((n) => n + 1, 0)),
+    { initialValue: 0 }
+  )
+  private readonly slot = viewChild('slot', {
+    read: ViewContainerRef
+  })
+  private readonly bar = viewChild<TemplateRef<unknown>>('bar')
+
+  constructor() {
+    // (Re)creates the bar whenever the PrimeNG locale changes.
+    effect(() => {
+      this.localeVersion()
+      const slot = this.slot()
+      const bar = this.bar()
+      if (!slot || !bar) return
+      slot.clear()
+      slot.createEmbeddedView(bar)
+    })
+  }
 
   protected readonly pageSizes = [...PAGE_SIZES]
   /** PrimeNG's 0-based index of the first row. */

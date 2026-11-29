@@ -3,7 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco'
+import { PrimeNG } from 'primeng/config'
 import { Paginator } from 'primeng/paginator'
+import { PRIME_LOCALES, applyPrimeLocale } from '@core/transloco/primeng-locale'
 import ar from '../../../../assets/i18n/ar.json'
 import en from '../../../../assets/i18n/en.json'
 import { PAGE_SIZES, PaginatorComponent } from './paginator.component'
@@ -101,5 +103,21 @@ describe('PaginatorComponent', () => {
     expect(el().querySelector('nav')?.getAttribute('aria-label')).toBeTruthy()
     expect(el().querySelector('.pg__summary')?.textContent).toContain('0')
     expect(bar().totalRecords).toBe(0)
+  })
+
+  it('re-labels the buttons after a runtime locale switch, keeping the page', async () => {
+    const primeng = TestBed.inject(PrimeNG)
+    applyPrimeLocale(primeng, 'en')
+    fixture.componentInstance.pageNumber.set(3)
+    await settle()
+    const label = (cls: string): string | null =>
+      el().querySelector(`.${cls}`)?.getAttribute('aria-label') ?? null
+    expect(label('p-paginator-next')).toBe(PRIME_LOCALES.en.aria?.nextPageLabel)
+    applyPrimeLocale(primeng, 'ar')
+    await settle()
+    expect(label('p-paginator-next')).toBe(PRIME_LOCALES.ar.aria?.nextPageLabel)
+    expect(label('p-paginator-prev')).toBe(PRIME_LOCALES.ar.aria?.prevPageLabel)
+    expect(fixture.componentInstance.pageNumber()).toBe(3)
+    expect(bar().first).toBe(40)
   })
 })
