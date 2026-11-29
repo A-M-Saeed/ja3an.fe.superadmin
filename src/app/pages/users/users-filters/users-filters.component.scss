@@ -1,0 +1,46 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.uf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem 1rem;
+  align-items: end;
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-inline-size: 0;
+
+    &--search {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__label {
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    color: var(--gray-600);
+  }
+
+  &__search {
+    inline-size: 100%;
+  }
+
+  &__error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--fs-sm);
+    color: var(--error-text);
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+}

@@ -55,7 +55,11 @@
       "dec": "ديسمبر"
     },
     "notFoundText": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
-    "backToHome": "الذهاب إلى الإيرادات"
+    "backToHome": "الذهاب إلى الإيرادات",
+    "pagination": {
+      "label": "التنقل بين الصفحات",
+      "summary": "{{range}} من {{total}}"
+    }
   },
   "AUTH": {
     "title": "تسجيل الدخول إلى بوابة المشرف العام",
@@ -312,5 +316,80 @@
     "average": "متوسط المطاعم الأخرى",
     "emptyPeriod": "لا توجد مبيعات في هذه الفترة",
     "hourlyAxis": "بالساعة، بتوقيت القاهرة"
+  },
+  "USERS": {
+    "title": "المستخدمون",
+    "figures": {
+      "label": "أرقام المستخدمين",
+      "customerAccounts": "حسابات العملاء",
+      "customerAccountsNote": "تُحتسب حسابات العملاء لكل مطعم على حدة ولا تُعرض فرديًا.",
+      "restaurantOwners": "أصحاب المطاعم",
+      "restaurantStaff": "موظفو المطاعم",
+      "platformUsers": "مستخدمو المنصة",
+      "newSignUps": "التسجيلات الجديدة"
+    },
+    "planSummary": {
+      "title": "المستخدمون حسب باقة المطعم",
+      "asOf": "حتى {{date}}",
+      "paidCount": "مستخدمو المطاعم على باقة مدفوعة",
+      "freeCount": "مستخدمو المطاعم على الباقة المجانية"
+    },
+    "signUpsChart": {
+      "title": "التسجيلات الجديدة",
+      "caption": "التسجيلات الجديدة في كل يوم خلال الفترة المحددة",
+      "aria": "رسم خطي للتسجيلات الجديدة في كل يوم",
+      "series": "التسجيلات",
+      "emptyPeriod": "لا توجد تسجيلات في هذه الفترة"
+    },
+    "table": {
+      "caption": "المستخدمون",
+      "headers": {
+        "name": "الاسم",
+        "email": "البريد الإلكتروني",
+        "roles": "الأدوار",
+        "restaurant": "المطعم",
+        "signUpDate": "تاريخ التسجيل",
+        "status": "الحالة"
+      },
+      "noMatchingUsers": "لا يوجد مستخدمون مطابقون"
+    },
+    "roles": {
+      "SystemOwner": "مالك النظام",
+      "SystemAdmin": "مدير النظام",
+      "SystemSupport": "دعم النظام",
+      "RestaurantOwner": "صاحب المطعم",
+      "RestaurantManager": "مدير المطعم",
+      "RestaurantHR": "الموارد البشرية للمطعم",
+      "RestaurantCashier": "كاشير المطعم",
+      "RestaurantWaiter": "ويتر المطعم",
+      "BranchManager": "مدير الفرع",
+      "BranchFloorSupervisor": "مشرف صالة الفرع"
+    },
+    "status": {
+      "active": "نشط",
+      "blocked": "محظور"
+    },
+    "userType": {
+      "RestaurantOwner": "أصحاب المطاعم",
+      "RestaurantStaff": "موظفو المطاعم",
+      "PlatformUser": "مستخدمو المنصة"
+    },
+    "plan": {
+      "paid": "مدفوعة",
+      "free": "مجانية"
+    },
+    "filters": {
+      "label": "عوامل تصفية المستخدمين",
+      "searchPlaceholder": "ابحث بالاسم أو البريد الإلكتروني",
+      "searchLabel": "البحث في المستخدمين",
+      "userType": "نوع المستخدم",
+      "role": "الدور",
+      "restaurant": "المطعم",
+      "plan": "الباقة",
+      "signUpRange": "تاريخ التسجيل",
+      "status": "الحالة",
+      "clearAll": "مسح الكل",
+      "restaurantsError": "تعذّر تحميل قائمة المطاعم."
+    }
   }
 }

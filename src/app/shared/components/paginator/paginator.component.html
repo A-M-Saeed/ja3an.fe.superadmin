@@ -1,0 +1,20 @@
+<ng-container *transloco="let t">
+  <nav class="pg" [attr.aria-label]="t('COMMON.pagination.label')">
+    <p class="pg__summary">
+      {{
+        t('COMMON.pagination.summary', {
+          range: range().range,
+          total: range().total
+        })
+      }}
+    </p>
+    <p-paginator
+      class="pg__bar"
+      [first]="first()"
+      [rows]="pageSize()"
+      [totalRecords]="totalCount()"
+      [rowsPerPageOptions]="pageSizes"
+      [showPageLinks]="true"
+      (onPageChange)="onPageChange($event)" />
+  </nav>
+</ng-container>

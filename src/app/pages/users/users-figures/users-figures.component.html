@@ -1,0 +1,46 @@
+<ng-container *transloco="let t">
+  <section class="figures" [attr.aria-label]="t('USERS.figures.label')">
+    @if (showSkeleton()) {
+      <ng-container
+        [ngTemplateOutlet]="tiles"
+        [ngTemplateOutletContext]="{ status: 'loading' }" />
+    } @else {
+      <app-list-state
+        [status]="status()"
+        [hasData]="summary() !== null"
+        [errorCode]="errorCode()"
+        [compact]="true"
+        (retry)="retry.emit()">
+        <ng-container
+          [ngTemplateOutlet]="tiles"
+          [ngTemplateOutletContext]="{ status: 'ready' }" />
+      </app-list-state>
+    }
+  </section>
+
+  <ng-template #tiles let-tileStatus="status">
+    <div class="figures__grid">
+      <app-stat-tile
+        [label]="t('USERS.figures.customerAccounts')"
+        [hint]="t('USERS.figures.customerAccountsNote')"
+        [value]="counts()?.customerAccounts ?? null"
+        [status]="tileStatus" />
+      <app-stat-tile
+        [label]="t('USERS.figures.restaurantOwners')"
+        [value]="counts()?.restaurantOwners ?? null"
+        [status]="tileStatus" />
+      <app-stat-tile
+        [label]="t('USERS.figures.restaurantStaff')"
+        [value]="counts()?.restaurantStaff ?? null"
+        [status]="tileStatus" />
+      <app-stat-tile
+        [label]="t('USERS.figures.platformUsers')"
+        [value]="counts()?.platformUsers ?? null"
+        [status]="tileStatus" />
+      <app-stat-tile
+        [label]="t('USERS.figures.newSignUps')"
+        [value]="summary()?.newSignUps ?? null"
+        [status]="tileStatus" />
+    </div>
+  </ng-template>
+</ng-container>

@@ -56,7 +56,11 @@ export const routes: Routes = [
             (m) => m.RESTAURANTS_SALES_ROUTES
           )
       },
-      stub('users', 'SHELL.nav.users'),
+      {
+        path: 'users',
+        loadChildren: () =>
+          import('@pages/users/users.routes').then((m) => m.USERS_ROUTES)
+      },
       stub('restaurants', 'SHELL.nav.restaurants'),
       stub('support-requests', 'SHELL.nav.supportRequests'),
       // Notification target; the support requests story replaces this stub.

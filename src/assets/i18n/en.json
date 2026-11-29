@@ -55,7 +55,11 @@
       "dec": "December"
     },
     "notFoundText": "The page you are looking for does not exist or was moved.",
-    "backToHome": "Go to Revenue"
+    "backToHome": "Go to Revenue",
+    "pagination": {
+      "label": "Pagination",
+      "summary": "{{range}} of {{total}}"
+    }
   },
   "AUTH": {
     "title": "Sign in to the super admin portal",
@@ -312,5 +316,80 @@
     "average": "Average of the other restaurants",
     "emptyPeriod": "No sales in this period",
     "hourlyAxis": "Hourly, Cairo time"
+  },
+  "USERS": {
+    "title": "Users",
+    "figures": {
+      "label": "User figures",
+      "customerAccounts": "Customer accounts",
+      "customerAccountsNote": "Customer accounts are counted per restaurant and are never listed individually.",
+      "restaurantOwners": "Restaurant owners",
+      "restaurantStaff": "Restaurant staff",
+      "platformUsers": "Platform users",
+      "newSignUps": "New sign-ups"
+    },
+    "planSummary": {
+      "title": "Users by restaurant plan",
+      "asOf": "As of {{date}}",
+      "paidCount": "Users of restaurants on a paid plan",
+      "freeCount": "Users of restaurants on the free plan"
+    },
+    "signUpsChart": {
+      "title": "New sign-ups",
+      "caption": "New sign-ups per day in the selected period",
+      "aria": "Line chart of new sign-ups per day",
+      "series": "Sign-ups",
+      "emptyPeriod": "No sign-ups in this period"
+    },
+    "table": {
+      "caption": "Users",
+      "headers": {
+        "name": "Name",
+        "email": "Email",
+        "roles": "Roles",
+        "restaurant": "Restaurant",
+        "signUpDate": "Sign-up date",
+        "status": "Status"
+      },
+      "noMatchingUsers": "No matching users"
+    },
+    "roles": {
+      "SystemOwner": "System owner",
+      "SystemAdmin": "System admin",
+      "SystemSupport": "System support",
+      "RestaurantOwner": "Restaurant owner",
+      "RestaurantManager": "Restaurant manager",
+      "RestaurantHR": "Restaurant HR",
+      "RestaurantCashier": "Restaurant cashier",
+      "RestaurantWaiter": "Restaurant waiter",
+      "BranchManager": "Branch manager",
+      "BranchFloorSupervisor": "Branch floor supervisor"
+    },
+    "status": {
+      "active": "Active",
+      "blocked": "Blocked"
+    },
+    "userType": {
+      "RestaurantOwner": "Restaurant owners",
+      "RestaurantStaff": "Restaurant staff",
+      "PlatformUser": "Platform users"
+    },
+    "plan": {
+      "paid": "Paid",
+      "free": "Free"
+    },
+    "filters": {
+      "label": "User filters",
+      "searchPlaceholder": "Search by name or email",
+      "searchLabel": "Search users",
+      "userType": "User type",
+      "role": "Role",
+      "restaurant": "Restaurant",
+      "plan": "Plan",
+      "signUpRange": "Sign-up date",
+      "status": "Status",
+      "clearAll": "Clear all",
+      "restaurantsError": "The restaurant list could not be loaded."
+    }
   }
 }

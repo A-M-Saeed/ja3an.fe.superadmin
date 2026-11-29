@@ -1,0 +1,31 @@
+<ng-container *transloco="let t">
+  <section class="plan" [attr.aria-label]="t('USERS.planSummary.title')">
+    <h2 class="plan__title">{{ t('USERS.planSummary.title') }}</h2>
+    <app-list-state
+      [status]="status()"
+      [hasData]="plan() !== null"
+      [errorCode]="errorCode()"
+      skeleton="block"
+      skeletonHeight="5rem"
+      [compact]="true"
+      (retry)="retry.emit()">
+      @if (plan(); as p) {
+        <div class="plan__grid">
+          <app-stat-tile
+            [label]="t('USERS.planSummary.paidCount')"
+            [value]="p.paidRestaurantUsers" />
+          <app-stat-tile
+            [label]="t('USERS.planSummary.freeCount')"
+            [value]="p.freeRestaurantUsers" />
+        </div>
+        <p class="plan__as-of">
+          {{
+            t('USERS.planSummary.asOf', {
+              date: p.asOf | appDate: { time: true }
+            })
+          }}
+        </p>
+      }
+    </app-list-state>
+  </section>
+</ng-container>

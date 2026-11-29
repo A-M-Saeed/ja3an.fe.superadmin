@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.pg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-inline-size: 0;
+
+  &__summary {
+    margin: 0;
+    margin-inline-end: auto;
+    font-size: 0.875rem;
+    color: var(--p-text-muted-color);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__bar {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+}

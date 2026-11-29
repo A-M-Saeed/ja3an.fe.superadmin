@@ -6,6 +6,7 @@ import type { NotificationsRealtime } from '../notifications/notifications-realt
 import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
 import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
+import type { UsersApi } from '../../pages/users/users-api.types'
 
 export async function installMockDevTools(): Promise<void> {
   // intentionally empty
@@ -53,6 +54,13 @@ export async function loadMockRestaurantsSalesApi(
 export async function loadMockRestaurantOptionsApi(
   injector: Injector
 ): Promise<RestaurantOptionsApi | null> {
+  void injector
+  return null
+}
+
+export async function loadMockUsersApi(
+  injector: Injector
+): Promise<UsersApi | null> {
   void injector
   return null
 }

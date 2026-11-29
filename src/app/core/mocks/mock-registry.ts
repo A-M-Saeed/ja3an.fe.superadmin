@@ -5,6 +5,7 @@ import type { NotificationsRealtime } from '../notifications/notifications-realt
 import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
 import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
+import type { UsersApi } from '../../pages/users/users-api.types'
 
 /**
  * The only door to the mock dev tools and the mock auth service. Production
@@ -79,4 +80,13 @@ export async function loadMockRestaurantOptionsApi(
   const { RestaurantOptionsMockService } =
     await import('../restaurant-options/mock/restaurant-options-mock.service')
   return injector.get(RestaurantOptionsMockService)
+}
+
+/** Resolves the mock users service, or `null` when mocks are not built in. */
+export async function loadMockUsersApi(
+  injector: Injector
+): Promise<UsersApi | null> {
+  const { UsersMockService } =
+    await import('../../pages/users/mock/users-mock.service')
+  return injector.get(UsersMockService)
 }
