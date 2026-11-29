@@ -1,4 +1,4 @@
-import { Route, Routes } from '@angular/router'
+import { Routes } from '@angular/router'
 import { authGuard } from '@core/auth/guards/auth.guard'
 import { guestGuard } from '@core/auth/guards/guest.guard'
 import { platformGuard } from '@core/auth/guards/platform.guard'
@@ -8,18 +8,10 @@ import {
   RESTAURANT_OPTIONS_API,
   createRestaurantOptionsApi
 } from '@core/restaurant-options/restaurant-options-api'
-
-/** Temporary page: each later story replaces its stub route. */
-function stub(path: string, titleKey: string): Route {
-  return {
-    path,
-    loadComponent: () =>
-      import('@pages/page-stub/page-stub.component').then(
-        (m) => m.PageStubComponent
-      ),
-    data: { titleKey }
-  }
-}
+import {
+  GRANTS_API,
+  createGrantsApi
+} from '@pages/support-requests/support-requests-api'
 
 export const routes: Routes = [
   {
@@ -44,6 +36,7 @@ export const routes: Routes = [
         useFactory: createRestaurantOptionsApi
       },
       { provide: LOOKUPS_API, useFactory: createLookupsApi },
+      { provide: GRANTS_API, useFactory: createGrantsApi },
       LookupsStore
     ],
     children: [
@@ -72,9 +65,14 @@ export const routes: Routes = [
             (m) => m.RESTAURANTS_ROUTES
           )
       },
-      stub('support-requests', 'SHELL.nav.supportRequests'),
-      // Notification target; the support requests story replaces this stub.
-      stub('support-requests/:id', 'SHELL.nav.supportRequests')
+      {
+        path: 'support-requests',
+        data: { titleKey: 'SHELL.nav.supportRequests' },
+        loadChildren: () =>
+          import('@pages/support-requests/support-requests.routes').then(
+            (m) => m.SUPPORT_REQUESTS_ROUTES
+          )
+      }
     ]
   },
   {

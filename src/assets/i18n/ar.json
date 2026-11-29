@@ -630,5 +630,146 @@
         "notes": "ملاحظات"
       }
     }
+  },
+  "SUPPORT": {
+    "title": "طلبات الدعم",
+    "tables": {
+      "new": "الطلبات الجديدة",
+      "all": "كل الطلبات"
+    },
+    "tabsLabel": "تصفية الطلبات حسب الحالة",
+    "tabs": {
+      "all": "الكل",
+      "red": "الأحمر",
+      "expired": "المنتهي",
+      "gray": "الرمادي",
+      "yellow": "الأصفر",
+      "green": "الأخضر"
+    },
+    "columns": {
+      "restaurant": "المطعم",
+      "message": "الرسالة",
+      "sentAt": "وقت الإرسال",
+      "timeRemaining": "الوقت المتبقي",
+      "status": "الحالة",
+      "actions": "الإجراءات"
+    },
+    "status": {
+      "new": "جديد",
+      "inProgress": "قيد التنفيذ",
+      "done": "تم",
+      "expired": "منتهي",
+      "expiringSoon": "ينتهي قريبًا"
+    },
+    "remaining": {
+      "days": {
+        "one": "باقي يوم واحد",
+        "two": "باقي يومان",
+        "few": "باقي {{count}} أيام",
+        "other": "باقي {{count}} يومًا"
+      },
+      "hours": {
+        "one": "باقي ساعة واحدة",
+        "two": "باقي ساعتان",
+        "few": "باقي {{count}} ساعات",
+        "other": "باقي {{count}} ساعة"
+      },
+      "minutes": {
+        "one": "باقي دقيقة واحدة",
+        "two": "باقي دقيقتان",
+        "few": "باقي {{count}} دقائق",
+        "other": "باقي {{count}} دقيقة"
+      },
+      "lessThanMinute": "باقي أقل من دقيقة",
+      "expired": "منتهي",
+      "done": "تم"
+    },
+    "actions": {
+      "start": "ابدأ",
+      "continueEditing": "متابعة التعديل",
+      "takeOver": "استلام الطلب",
+      "done": "تم"
+    },
+    "holder": "يتولاه {{name}}",
+    "takeover": {
+      "title": "استلام هذا الطلب",
+      "message": "هذا الطلب يتولاه {{name}} حاليًا. هل تريد استلامه؟",
+      "confirm": "تأكيد",
+      "cancel": "إلغاء"
+    },
+    "doneDialog": {
+      "title": "إنهاء الطلب",
+      "question": "هل أنهيت كل التغييرات المطلوبة في الرسالة؟",
+      "yes": "نعم",
+      "no": "لا"
+    },
+    "requestNotFound": "الطلب غير موجود.",
+    "backToList": "العودة إلى طلبات الدعم",
+    "requestNumber": "الطلب {{number}}",
+    "detail": {
+      "panel": "تفاصيل الطلب",
+      "restaurant": "المطعم",
+      "message": "الرسالة",
+      "sentAt": "وقت الإرسال",
+      "status": "الحالة",
+      "holder": "يتولاه",
+      "startedAt": "وقت البدء",
+      "completedAt": "وقت الإنجاز",
+      "openRestaurant": "فتح المطعم"
+    },
+    "changes": {
+      "title": "التغييرات",
+      "empty": "لم تُسجَّل أي تغييرات بعد.",
+      "by": "بواسطة {{name}}",
+      "requestNumberLabel": "الطلب {{number}}",
+      "area": {
+        "Basics": "البيانات الأساسية",
+        "OrderingSettings": "إعدادات الطلب",
+        "Settings": "الإعدادات",
+        "Branch": "الفرع",
+        "Device": "الجهاز"
+      },
+      "subArea": {
+        "Logo": "الشعار",
+        "Info": "المعلومات",
+        "WorkingHours": "ساعات العمل",
+        "Location": "الموقع",
+        "Delivery": "التوصيل"
+      },
+      "action": {
+        "Updated": "تم التحديث",
+        "Renamed": "تمت إعادة التسمية",
+        "Deactivated": "تم التعطيل"
+      },
+      "kind": {
+        "Start": "بدأ الطلب",
+        "Complete": "أنهى الطلب"
+      },
+      "start": "بدأ {{name}} الطلب",
+      "complete": "أنهى {{name}} الطلب",
+      "takeover": "سلّم {{from}} الطلب {{number}} إلى {{to}}",
+      "change": "{{name}}: {{action}} في {{area}}",
+      "changeTarget": "{{name}}: {{action}} في {{area}} ({{target}})",
+      "unknownArea": "قسم آخر",
+      "unknownSubArea": "جزء آخر",
+      "unknownAction": "تم التغيير"
+    },
+    "empty": {
+      "new": "لا توجد طلبات جديدة",
+      "all": "لا توجد طلبات",
+      "tab": "لا توجد طلبات في هذا التبويب"
+    },
+    "error": {
+      "new": "تعذّر تحميل الطلبات الجديدة.",
+      "all": "تعذّر تحميل الطلبات.",
+      "detail": "تعذّر تحميل الطلب.",
+      "changes": "تعذّر تحميل التغييرات.",
+      "retry": "إعادة المحاولة"
+    },
+    "stale": {
+      "holder": "تصرّف شخص آخر في هذا الطلب بالفعل؛ تم تحديث القائمة.",
+      "version": "تصرّف شخص آخر في هذا الطلب بالفعل؛ تم تحديث القائمة."
+    },
+    "highlighted": "فُتح من إشعار"
   }
 }

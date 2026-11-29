@@ -1,0 +1,82 @@
+// Text/background pairs all meet 4.5:1 (WCAG AA); the label carries the
+// meaning, the colour only reinforces it.
+:host {
+  --chip-fg: #4a3f4e;
+  --chip-surface: #eee9ef;
+  --chip-border: #cfc4d2;
+
+  display: inline-block;
+}
+
+:host-context([data-theme='dark']) {
+  --chip-fg: #e8e1e9;
+  --chip-surface: #3a3040;
+  --chip-border: #5a4d60;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-block: 0.125rem;
+  padding-inline: 0.625rem;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--chip-fg);
+  background: var(--chip-surface);
+  border: 1px solid var(--chip-border);
+  border-radius: 999px;
+
+  &__dot {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--yellow {
+    --chip-fg: #664d03;
+    --chip-surface: #fff3c4;
+    --chip-border: #e6c85c;
+  }
+
+  &--green {
+    --chip-fg: #14532d;
+    --chip-surface: #d9f2e3;
+    --chip-border: #8fd1ab;
+  }
+
+  &--red {
+    --chip-fg: #ffffff;
+    --chip-surface: #b50202;
+    --chip-border: #b50202;
+  }
+
+  &--expired {
+    --chip-fg: #8a0000;
+    --chip-surface: #fde8e8;
+    --chip-border: #b50202;
+  }
+}
+
+:host-context([data-theme='dark']) {
+  .chip--yellow {
+    --chip-fg: #ffe69c;
+    --chip-surface: #4a3a05;
+    --chip-border: #8a6d0b;
+  }
+
+  .chip--green {
+    --chip-fg: #b7ebc9;
+    --chip-surface: #123d26;
+    --chip-border: #2f7a52;
+  }
+
+  .chip--expired {
+    --chip-fg: #ffc9c9;
+    --chip-surface: #4d1313;
+    --chip-border: #d14b4b;
+  }
+}

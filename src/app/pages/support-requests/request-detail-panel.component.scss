@@ -1,0 +1,33 @@
+// The host is the backdrop (a click on it closes); `.panel` is the dialog.
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: block;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 25%);
+}
+
+.panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  inline-size: min(34rem, 100%);
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border-inline-start: 1px solid var(--line);
+  box-shadow: 0 0 1.5rem rgb(0 0 0 / 18%);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.panel-close {
+  display: flex;
+  justify-content: flex-end;
+}

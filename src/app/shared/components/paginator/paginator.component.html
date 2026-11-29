@@ -16,7 +16,7 @@
         [first]="first()"
         [rows]="pageSize()"
         [totalRecords]="totalCount()"
-        [rowsPerPageOptions]="pageSizes"
+        [rowsPerPageOptions]="showPageSizes() ? pageSizes : undefined"
         [showPageLinks]="true"
         (onPageChange)="onPageChange($event)" />
     </ng-template>

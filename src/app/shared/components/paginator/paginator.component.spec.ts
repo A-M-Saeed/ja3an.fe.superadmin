@@ -97,6 +97,27 @@ describe('PaginatorComponent', () => {
     )
   })
 
+  it('uses rangeStart and rangeEnd for the summary when both are set', async () => {
+    fixture.componentRef.setInput('totalCount', 57)
+    fixture.componentRef.setInput('rangeStart', 1)
+    fixture.componentRef.setInput('rangeEnd', 7)
+    await settle()
+    expect(
+      el().querySelector('.pg__summary')?.textContent?.replace(/\s+/g, ' ')
+    ).toContain('⁦1-7⁩')
+    fixture.componentRef.setInput('rangeStart', 8)
+    fixture.componentRef.setInput('rangeEnd', 57)
+    await settle()
+    expect(el().querySelector('.pg__summary')?.textContent).toContain('8-57')
+  })
+
+  it('shows the page-size selector by default and hides it with showPageSizes=false', async () => {
+    expect(el().querySelector('p-select, .p-select')).not.toBeNull()
+    fixture.componentRef.setInput('showPageSizes', false)
+    await settle()
+    expect(el().querySelector('p-select, .p-select')).toBeNull()
+  })
+
   it('renders without error when totalCount is 0', async () => {
     fixture.componentRef.setInput('totalCount', 0)
     await settle()

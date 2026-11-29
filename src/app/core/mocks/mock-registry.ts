@@ -7,6 +7,7 @@ import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-opti
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
 import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
 import type { RestaurantsApi } from '../../pages/restaurants/restaurants-api.types'
+import type { GrantsApi } from '../../pages/support-requests/support-requests-api.types'
 import type { UsersApi } from '../../pages/users/users-api.types'
 
 /**
@@ -109,4 +110,13 @@ export async function loadMockRestaurantsApi(
   const { RestaurantsMockService } =
     await import('../../pages/restaurants/mock/restaurants-mock.service')
   return injector.get(RestaurantsMockService)
+}
+
+/** Resolves the mock grants service, or `null` when mocks are not built in. */
+export async function loadMockGrantsApi(
+  injector: Injector
+): Promise<GrantsApi | null> {
+  const { GrantsMockService } =
+    await import('../../pages/support-requests/mock/grants-mock.service')
+  return injector.get(GrantsMockService)
 }

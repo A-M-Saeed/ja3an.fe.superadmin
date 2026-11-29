@@ -30,6 +30,7 @@ const REGISTRY_IMPORTERS = new Set([
   'pages/restaurants-sales/restaurants-sales-api.ts',
   'pages/restaurants/restaurants-api.ts',
   'pages/revenue/revenue-api.ts',
+  'pages/support-requests/support-requests-api.ts',
   'pages/users/users-api.ts'
 ])
 

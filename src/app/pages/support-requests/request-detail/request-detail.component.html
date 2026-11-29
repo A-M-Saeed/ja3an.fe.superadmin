@@ -1,0 +1,145 @@
+<ng-container *transloco="let t">
+  @if (notFound()) {
+    <div class="rd__state" role="alert">
+      <p>{{ t('SUPPORT.requestNotFound') }}</p>
+      <p-button
+        [label]="t('SUPPORT.backToList')"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="closed.emit()" />
+    </div>
+  } @else {
+    <app-list-state
+      [status]="status()"
+      [hasData]="grant() !== null"
+      [isEmpty]="false"
+      [errorCode]="errorCode()"
+      (retry)="retryGrant.emit()">
+      @if (grant(); as g) {
+        @if (derived(); as d) {
+          <article class="rd">
+            <header class="rd__head">
+              <h2 id="rd-title" class="rd__title" tabindex="-1">
+                {{ t('SUPPORT.requestNumber', { number: g.number }) }}
+              </h2>
+              <app-status-chip [status]="d.status" [urgent]="d.urgent" />
+            </header>
+
+            @if (notice(); as key) {
+              <p class="rd__notice" role="status">{{ t(key) }}</p>
+            }
+
+            <dl class="rd__facts">
+              <div>
+                <dt>{{ t('SUPPORT.detail.restaurant') }}</dt>
+                <dd>{{ restaurantName() }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('SUPPORT.columns.timeRemaining') }}</dt>
+                <dd>{{ d.remainingText }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('SUPPORT.detail.sentAt') }}</dt>
+                <dd>
+                  <bdi dir="ltr">{{
+                    g.createdAt | appDate: { time: true }
+                  }}</bdi>
+                </dd>
+              </div>
+              @if (g.holder; as holder) {
+                <div>
+                  <dt>{{ t('SUPPORT.detail.holder') }}</dt>
+                  <dd>{{ holder.name }}</dd>
+                </div>
+              }
+              @if (g.startedAt) {
+                <div>
+                  <dt>{{ t('SUPPORT.detail.startedAt') }}</dt>
+                  <dd>
+                    <bdi dir="ltr">{{
+                      g.startedAt | appDate: { time: true }
+                    }}</bdi>
+                  </dd>
+                </div>
+              }
+              @if (g.completedAt) {
+                <div>
+                  <dt>{{ t('SUPPORT.detail.completedAt') }}</dt>
+                  <dd>
+                    <bdi dir="ltr">{{
+                      g.completedAt | appDate: { time: true }
+                    }}</bdi>
+                  </dd>
+                </div>
+              }
+            </dl>
+
+            <section class="rd__message">
+              <h3>{{ t('SUPPORT.detail.message') }}</h3>
+              <p class="rd__text">{{ g.message }}</p>
+            </section>
+
+            @if (hasActions()) {
+              <div class="rd__actions">
+                @if (actions().start) {
+                  <p-button
+                    [label]="t('SUPPORT.actions.start')"
+                    [disabled]="busy()"
+                    (onClick)="start.emit()" />
+                }
+                @if (actions().continue) {
+                  <p-button
+                    [label]="t('SUPPORT.actions.continueEditing')"
+                    [disabled]="busy()"
+                    (onClick)="continueEditing.emit()" />
+                }
+                @if (actions().takeOver) {
+                  <p-button
+                    [label]="t('SUPPORT.actions.takeOver')"
+                    severity="secondary"
+                    [disabled]="busy()"
+                    (onClick)="takeOver.emit()" />
+                }
+              </div>
+            }
+
+            @if (showChanges()) {
+              <section class="rd__changes">
+                <h3>{{ t('SUPPORT.changes.title') }}</h3>
+                <app-list-state
+                  [status]="changesStatus()"
+                  [hasData]="changesHasData()"
+                  [isEmpty]="changesEmpty()"
+                  [errorCode]="changesErrorCode()"
+                  [emptyText]="t('SUPPORT.changes.empty')"
+                  (retry)="retryChanges.emit()">
+                  <ul class="rd__list">
+                    @for (line of lines(); track line.entry.id) {
+                      <li
+                        class="rd__change"
+                        [class.rd__change--highlight]="
+                          line.entry.id === highlightChangeId()
+                        ">
+                        <span class="rd__what">{{ line.text }}</span>
+                        <bdi class="rd__when" dir="ltr">{{
+                          line.entry.at | appDate: { time: true }
+                        }}</bdi>
+                      </li>
+                    }
+                  </ul>
+                  <app-paginator
+                    [totalCount]="changesTotal()"
+                    [rangeStart]="changesRange()?.start ?? null"
+                    [rangeEnd]="changesRange()?.end ?? null"
+                    [showPageSizes]="false"
+                    [(pageNumber)]="pageNumber"
+                    [(pageSize)]="pageSize" />
+                </app-list-state>
+              </section>
+            }
+          </article>
+        }
+      }
+    </app-list-state>
+  }
+</ng-container>

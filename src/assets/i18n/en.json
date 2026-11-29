@@ -630,5 +630,146 @@
         "notes": "Notes"
       }
     }
+  },
+  "SUPPORT": {
+    "title": "Support requests",
+    "tables": {
+      "new": "New requests",
+      "all": "All requests"
+    },
+    "tabsLabel": "Filter requests by status",
+    "tabs": {
+      "all": "All",
+      "red": "Red",
+      "expired": "Expired",
+      "gray": "Gray",
+      "yellow": "Yellow",
+      "green": "Green"
+    },
+    "columns": {
+      "restaurant": "Restaurant",
+      "message": "Message",
+      "sentAt": "Sent at",
+      "timeRemaining": "Time remaining",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "new": "New",
+      "inProgress": "In progress",
+      "done": "Done",
+      "expired": "Expired",
+      "expiringSoon": "Expiring soon"
+    },
+    "remaining": {
+      "days": {
+        "one": "1 day left",
+        "two": "2 days left",
+        "few": "{{count}} days left",
+        "other": "{{count}} days left"
+      },
+      "hours": {
+        "one": "1 hour left",
+        "two": "2 hours left",
+        "few": "{{count}} hours left",
+        "other": "{{count}} hours left"
+      },
+      "minutes": {
+        "one": "1 minute left",
+        "two": "2 minutes left",
+        "few": "{{count}} minutes left",
+        "other": "{{count}} minutes left"
+      },
+      "lessThanMinute": "Less than a minute left",
+      "expired": "Expired",
+      "done": "Done"
+    },
+    "actions": {
+      "start": "Start",
+      "continueEditing": "Continue editing",
+      "takeOver": "Take over",
+      "done": "Done"
+    },
+    "holder": "Handled by {{name}}",
+    "takeover": {
+      "title": "Take over this request",
+      "message": "This request is being handled by {{name}}. Take it over?",
+      "confirm": "Confirm",
+      "cancel": "Cancel"
+    },
+    "doneDialog": {
+      "title": "Mark as done",
+      "question": "Did you finish all the changes requested in the message?",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "requestNotFound": "Request not found.",
+    "backToList": "Back to support requests",
+    "requestNumber": "Request {{number}}",
+    "detail": {
+      "panel": "Request details",
+      "restaurant": "Restaurant",
+      "message": "Message",
+      "sentAt": "Sent at",
+      "status": "Status",
+      "holder": "Handled by",
+      "startedAt": "Started at",
+      "completedAt": "Completed at",
+      "openRestaurant": "Open restaurant"
+    },
+    "changes": {
+      "title": "Changes",
+      "empty": "No changes have been recorded yet.",
+      "by": "by {{name}}",
+      "requestNumberLabel": "Request {{number}}",
+      "area": {
+        "Basics": "Basics",
+        "OrderingSettings": "Ordering settings",
+        "Settings": "Settings",
+        "Branch": "Branch",
+        "Device": "Device"
+      },
+      "subArea": {
+        "Logo": "Logo",
+        "Info": "Info",
+        "WorkingHours": "Working hours",
+        "Location": "Location",
+        "Delivery": "Delivery"
+      },
+      "action": {
+        "Updated": "Updated",
+        "Renamed": "Renamed",
+        "Deactivated": "Deactivated"
+      },
+      "kind": {
+        "Start": "Started the request",
+        "Complete": "Completed the request"
+      },
+      "start": "{{name}} started the request",
+      "complete": "{{name}} completed the request",
+      "takeover": "{{from}} handed request {{number}} over to {{to}}",
+      "change": "{{name}}: {{action}} {{area}}",
+      "changeTarget": "{{name}}: {{action}} {{area}} ({{target}})",
+      "unknownArea": "Other area",
+      "unknownSubArea": "Other section",
+      "unknownAction": "Changed"
+    },
+    "empty": {
+      "new": "No new requests",
+      "all": "No requests",
+      "tab": "No requests in this tab"
+    },
+    "error": {
+      "new": "Could not load the new requests.",
+      "all": "Could not load the requests.",
+      "detail": "Could not load the request.",
+      "changes": "Could not load the changes.",
+      "retry": "Retry"
+    },
+    "stale": {
+      "holder": "Someone else already acted on this request; the list was refreshed.",
+      "version": "Someone else already acted on this request; the list was refreshed."
+    },
+    "highlighted": "Opened from a notification"
   }
 }

@@ -1,0 +1,603 @@
+import { signal } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+import { firstValueFrom } from 'rxjs'
+import { ApiError } from '@core/http/api-error'
+import { MockAdminService } from '@core/mocks/dev/mock-admin.service'
+import { mockNow, shiftMockClock } from '@core/mocks/mock-clock'
+import { mockStore } from '@core/mocks/mock-store'
+import { RESTAURANTS_SEED } from '@core/mocks/seed/restaurants-seed'
+import { provideZeroLatencyMocks } from '@core/mocks/testing/mock-test-providers'
+import { installMockStateReset } from '@core/mocks/testing/reset-mock-state'
+import { SEEDED_EXPIRING_NOTIFIED_GRANT_IDS } from '@core/notifications/mock/notifications-mock.data'
+import { HOUR_MS, VALIDITY_MS, tabCounts, tableOf } from '../grant-rules'
+import {
+  CHANGES_PAGE_SIZE,
+  Grant,
+  GrantListItem,
+  GrantTab
+} from '../support-requests-api.types'
+import {
+  DONE_SEED_CHANGE_COUNT,
+  GRANT_IDS,
+  MOCK_ADMIN_A,
+  MOCK_ADMIN_B,
+  MOCK_ADMIN_C,
+  assertAtMostOneOpenGrantPerRestaurant,
+  buildGrantsSeed,
+  loadGrants,
+  pickRestaurantWithoutOpenGrant
+} from './grants-mock.data'
+import { GrantsMockService } from './grants-mock.service'
+
+const DAY = 24 * HOUR_MS
+const MIN = 60_000
+
+const errorOf = async (p: Promise<unknown>): Promise<ApiError> => {
+  try {
+    await p
+  } catch (e) {
+    return e as ApiError
+  }
+  throw new Error('expected a failure')
+}
+
+describe('GrantsMockService (reads)', () => {
+  installMockStateReset()
+  let svc: GrantsMockService
+  const caller = signal<string | null>(MOCK_ADMIN_A.id)
+
+  beforeEach(() => {
+    caller.set(MOCK_ADMIN_A.id)
+    TestBed.configureTestingModule({
+      providers: [
+        provideZeroLatencyMocks(),
+        { provide: MockAdminService, useValue: { currentAdminId: caller } }
+      ]
+    })
+    svc = TestBed.inject(GrantsMockService)
+  })
+
+  const getNew = () => firstValueFrom(svc.getNew())
+  const getAll = (
+    q: { tab?: GrantTab; pageNumber?: number; pageSize?: number } = {}
+  ) => firstValueFrom(svc.getAll({ pageSize: 50, ...q }))
+  const detail = (id: string) => firstValueFrom(svc.getGrant(id))
+  const changes = (id: string, n?: number, size?: number) =>
+    firstValueFrom(svc.getChanges(id, n, size))
+  const idsOf = (items: GrantListItem[]): string[] => items.map((i) => i.id)
+
+  describe('seed', () => {
+    it('has every status and age band', async () => {
+      const now = mockNow()
+      const grants = loadGrants()
+      const byId = (id: string) => grants.find((g) => g.id === id)!
+      const age = (id: string) => now - byId(id).createdAtMs
+      expect(Math.abs(age(GRANT_IDS.new2Hours) - 2 * HOUR_MS)).toBeLessThan(
+        1000
+      )
+      expect(age(GRANT_IDS.new2Days)).toBeCloseTo(2.3 * DAY, -2)
+      expect(age(GRANT_IDS.urgent)).toBeCloseTo(6.2 * DAY, -2)
+      expect(age(GRANT_IDS.new3Days)).toBeCloseTo(3.5 * DAY, -2)
+      expect(byId(GRANT_IDS.inProgressA).holder?.id).toBe(MOCK_ADMIN_A.id)
+      expect(byId(GRANT_IDS.inProgressB).holder?.id).toBe(MOCK_ADMIN_B.id)
+      expect(byId(GRANT_IDS.done).status).toBe('Done')
+      expect(now).toBeGreaterThanOrEqual(byId(GRANT_IDS.expired).expiresAtMs)
+      expect(byId(GRANT_IDS.lapsedSubscription).status).toBe('New')
+      // boundary seeds 2 minutes before each boundary
+      expect(age(GRANT_IDS.boundaryRed)).toBeCloseTo(6 * DAY - 2 * MIN, -3)
+      expect(age(GRANT_IDS.boundaryLeavesTable)).toBeCloseTo(
+        3 * DAY - 2 * MIN,
+        -3
+      )
+      expect(age(GRANT_IDS.boundaryExpires)).toBeCloseTo(7 * DAY - 2 * MIN, -3)
+    })
+
+    it('presets expiringNotified for the seeded urgent grant only', () => {
+      const flagged = loadGrants()
+        .filter((g) => g.expiringNotified)
+        .map((g) => g.id)
+      expect(flagged).toEqual([...SEEDED_EXPIRING_NOTIFIED_GRANT_IDS])
+    })
+
+    it('has at most one open grant per restaurant, and the assertion throws otherwise', () => {
+      const now = mockNow()
+      const grants = loadGrants()
+      expect(() =>
+        assertAtMostOneOpenGrantPerRestaurant(grants, now)
+      ).not.toThrow()
+      const open = grants.find((g) => g.status === 'New')!
+      const dup = { ...open, id: 'dup', number: 9999 }
+      expect(() =>
+        assertAtMostOneOpenGrantPerRestaurant([...grants, dup], now)
+      ).toThrow()
+    })
+
+    it('picks a restaurant with no open grant for the demo timer', () => {
+      const now = mockNow()
+      const grants = loadGrants()
+      const busy = new Set(
+        grants
+          .filter((g) => g.status !== 'Done' && now < g.expiresAtMs)
+          .map((g) => g.restaurantId)
+      )
+      const picked = pickRestaurantWithoutOpenGrant(grants, now)
+      expect(picked).toBeDefined()
+      expect(busy.has(picked!.id)).toBe(false)
+      expect(picked!.isActive).toBe(true)
+      expect(RESTAURANTS_SEED).toContain(picked)
+    })
+
+    it('is persisted in sa.mock.grants and buildGrantsSeed is deterministic in shape', () => {
+      loadGrants()
+      expect(mockStore('grants').get()).not.toBeNull()
+      const a = buildGrantsSeed(1_000_000_000_000)
+      const b = buildGrantsSeed(1_000_000_000_000)
+      expect(a.grants).toEqual(b.grants)
+    })
+
+    it('has messages in Arabic and in English and a version on each grant', () => {
+      const grants = loadGrants()
+      expect(grants.some((g) => /[\u0600-\u06FF]/.test(g.message))).toBe(true)
+      expect(grants.some((g) => /^[A-Za-z]/.test(g.message))).toBe(true)
+      expect(grants.every((g) => g.version >= 1)).toBe(true)
+    })
+  })
+
+  describe('getNew', () => {
+    it('returns only Table 1 members, newest first, with serverNow', async () => {
+      const res = await getNew()
+      expect(Date.parse(res.serverNow)).toBeCloseTo(mockNow(), -3)
+      const now = mockNow()
+      for (const g of loadGrants()) {
+        const inList = idsOf(res.items).includes(g.id)
+        const t1 =
+          tableOf(
+            {
+              id: g.id,
+              createdAt: g.createdAtMs,
+              expiresAt: g.expiresAtMs,
+              status: g.status
+            },
+            now
+          ) === 'new'
+        expect(inList).toBe(t1)
+      }
+      const created = res.items.map((i) => Date.parse(i.createdAt))
+      expect(created).toEqual([...created].sort((a, b) => b - a))
+      expect(idsOf(res.items)).toContain(GRANT_IDS.new2Hours)
+      expect(idsOf(res.items)).not.toContain(GRANT_IDS.new3Days)
+    })
+
+    it('items carry the flat restaurant fields, holder and version', async () => {
+      const res = await getNew()
+      const prog = res.items.find((i) => i.id === GRANT_IDS.inProgressA)!
+      expect(prog.restaurantNameEn).toBe('Falafel House')
+      expect(prog.restaurantId).toBeTruthy()
+      expect(prog.holder).toEqual({
+        id: MOCK_ADMIN_A.id,
+        name: MOCK_ADMIN_A.name
+      })
+      expect(prog.status).toBe('InProgress')
+      const fresh = res.items.find((i) => i.id === GRANT_IDS.new2Hours)!
+      expect(fresh.holder).toBeNull()
+      expect(fresh.status).toBe('New')
+      expect(fresh.isUrgent).toBe(false)
+    })
+
+    it('the 3 days minus 2 min seed is in Table 1 and leaves it after a shift', async () => {
+      expect(idsOf((await getNew()).items)).toContain(
+        GRANT_IDS.boundaryLeavesTable
+      )
+      shiftMockClock(3 * MIN)
+      expect(idsOf((await getNew()).items)).not.toContain(
+        GRANT_IDS.boundaryLeavesTable
+      )
+      expect(idsOf((await getAll()).items)).toContain(
+        GRANT_IDS.boundaryLeavesTable
+      )
+    })
+  })
+
+  describe('getAll', () => {
+    it('returns Table 2 members in the rules order', async () => {
+      const res = await getAll()
+      const ids = idsOf(res.items)
+      expect(ids).not.toContain(GRANT_IDS.new2Hours)
+      expect(ids).not.toContain(GRANT_IDS.inProgressA)
+      const rank = (i: GrantListItem): number =>
+        i.status === 'Done'
+          ? 4
+          : i.status === 'Expired'
+            ? 1
+            : i.isUrgent
+              ? 0
+              : i.status === 'New'
+                ? 2
+                : 3
+      const ranks = res.items.map(rank)
+      expect(ranks).toEqual([...ranks].sort((a, b) => a - b))
+      expect(res.items[0].id).toBe(GRANT_IDS.boundaryExpires)
+      // red group: soonest expiry first
+      const reds = res.items.filter((i) => i.isUrgent)
+      const expiries = reds.map((i) => Date.parse(i.expiresAt))
+      expect(expiries).toEqual([...expiries].sort((a, b) => a - b))
+      expect(res.items.at(-1)!.status).toBe('Done')
+    })
+
+    it('Done grants are in Table 2 even when created under 72 h ago', async () => {
+      expect(idsOf((await getAll()).items)).toContain(GRANT_IDS.doneRecent)
+    })
+
+    it('status on the wire is derived: Expired for the seeded expired grant', async () => {
+      const item = (await getAll({ tab: 'expired' })).items.find(
+        (i) => i.id === GRANT_IDS.expired
+      )!
+      expect(item.status).toBe('Expired')
+      expect(item.isUrgent).toBe(false)
+    })
+
+    it('the urgent seed is red with status still New', async () => {
+      const item = (await getAll({ tab: 'red' })).items.find(
+        (i) => i.id === GRANT_IDS.urgent
+      )!
+      expect(item.status).toBe('New')
+      expect(item.isUrgent).toBe(true)
+    })
+
+    it('tabCounts cover Table 2 members only and do not depend on tab or paging', async () => {
+      const all = await getAll()
+      const now = mockNow()
+      const expected = tabCounts(
+        loadGrants().map((g) => ({
+          id: g.id,
+          createdAt: g.createdAtMs,
+          expiresAt: g.expiresAtMs,
+          status: g.status
+        })),
+        now
+      )
+      expect(all.tabCounts).toEqual(expected)
+      expect(all.tabCounts.all).toBe(all.totalCount)
+      const c = all.tabCounts
+      expect(c.all).toBe(c.red + c.expired + c.new + c.inProgress + c.done)
+      const newTable = (await getNew()).items.length
+      expect(c.all + newTable).toBe(loadGrants().length)
+      const onTab = await getAll({ tab: 'done', pageNumber: 1, pageSize: 1 })
+      expect(onTab.tabCounts).toEqual(expected)
+    })
+
+    it.each<GrantTab>(['red', 'expired', 'new', 'inProgress', 'done'])(
+      'tab %s filters the items and sets totalCount to its count',
+      async (tab) => {
+        const res = await getAll({ tab })
+        expect(res.totalCount).toBe(res.tabCounts[tab])
+        expect(res.items).toHaveLength(res.tabCounts[tab])
+        expect(res.tabCounts[tab]).toBeGreaterThan(0)
+      }
+    )
+
+    it('pages server side', async () => {
+      const full = await getAll({ pageSize: 50 })
+      const p1 = await getAll({ pageNumber: 1, pageSize: 3 })
+      const p2 = await getAll({ pageNumber: 2, pageSize: 3 })
+      expect(p1.items).toHaveLength(3)
+      expect(p1.pageNumber).toBe(1)
+      expect(p1.pageSize).toBe(3)
+      expect(p1.totalCount).toBe(full.totalCount)
+      expect(idsOf([...p1.items, ...p2.items])).toEqual(
+        idsOf(full.items.slice(0, 6))
+      )
+      const beyond = await getAll({ pageNumber: 99, pageSize: 3 })
+      expect(beyond.items).toEqual([])
+      expect(beyond.totalCount).toBe(full.totalCount)
+    })
+
+    it('defaults to tab all, page 1, size 20', async () => {
+      const res = await firstValueFrom(svc.getAll({}))
+      expect(res.pageNumber).toBe(1)
+      expect(res.pageSize).toBe(20)
+      expect(res.totalCount).toBe(res.tabCounts.all)
+    })
+
+    it('pageNumber below 1 gives SuperAdmin.Paging.Invalid', async () => {
+      for (const n of [0, -1, 1.5]) {
+        const e = await errorOf(getAll({ pageNumber: n }))
+        expect(e.status).toBe(400)
+        expect(e.code).toBe('SuperAdmin.Paging.Invalid')
+      }
+    })
+
+    it('a bad tab or pageSize gives a field error', async () => {
+      const tab = await errorOf(getAll({ tab: 'blue' as GrantTab }))
+      expect(tab.status).toBe(400)
+      expect(tab.validationErrors.map((f) => f.code)).toEqual(['tab'])
+      for (const size of [0, 51, 2.5]) {
+        const e = await errorOf(getAll({ pageSize: size }))
+        expect(e.validationErrors.map((f) => f.code)).toEqual(['pageSize'])
+      }
+    })
+
+    it('boundary seed about to turn red moves to the red tab after a shift', async () => {
+      const before = await getAll({ tab: 'red' })
+      expect(idsOf(before.items)).not.toContain(GRANT_IDS.boundaryRed)
+      shiftMockClock(3 * MIN)
+      const after = await getAll({ tab: 'red' })
+      expect(idsOf(after.items)).toContain(GRANT_IDS.boundaryRed)
+      expect(after.tabCounts.expired).toBe(before.tabCounts.expired + 1)
+    })
+
+    it('boundary seed about to expire moves to the expired tab after a shift', async () => {
+      expect(idsOf((await getAll({ tab: 'expired' })).items)).not.toContain(
+        GRANT_IDS.boundaryExpires
+      )
+      shiftMockClock(3 * MIN)
+      expect(idsOf((await getAll({ tab: 'expired' })).items)).toContain(
+        GRANT_IDS.boundaryExpires
+      )
+    })
+
+    it('instants carry an explicit offset', async () => {
+      const res = await getAll()
+      expect(res.serverNow).toMatch(/[+-]\d\d:\d\d$/)
+      for (const i of res.items) expect(i.createdAt).toMatch(/[+-]\d\d:\d\d$/)
+    })
+  })
+
+  describe('getGrant', () => {
+    const perms = async (id: string, admin: string | null) => {
+      caller.set(admin)
+      return (await detail(id)).permissions
+    }
+    const none = {
+      canStart: false,
+      canContinue: false,
+      canTakeOver: false,
+      canComplete: false
+    }
+
+    it('returns the detail with a nested restaurant, serverNow and times', async () => {
+      const g: Grant = await detail(GRANT_IDS.inProgressA)
+      expect(g.restaurant.nameEn).toBe('Falafel House')
+      expect(g.restaurant.id).toBeTruthy()
+      expect(g.number).toBeGreaterThan(1000)
+      expect(g.startedAt).not.toBeNull()
+      expect(g.completedAt).toBeNull()
+      expect(Date.parse(g.expiresAt) - Date.parse(g.createdAt)).toBe(
+        VALIDITY_MS
+      )
+      expect(g.serverNow).toBeTruthy()
+      expect((await detail(GRANT_IDS.done)).completedAt).not.toBeNull()
+      expect((await detail(GRANT_IDS.new2Hours)).startedAt).toBeNull()
+    })
+
+    it('permissions matrix per caller', async () => {
+      // New, not expired
+      for (const a of [MOCK_ADMIN_A, MOCK_ADMIN_B, MOCK_ADMIN_C]) {
+        expect(await perms(GRANT_IDS.new2Hours, a.id)).toEqual({
+          ...none,
+          canStart: true
+        })
+      }
+      // InProgress held by A
+      expect(await perms(GRANT_IDS.inProgressA, MOCK_ADMIN_A.id)).toEqual({
+        canStart: false,
+        canContinue: true,
+        canComplete: true,
+        canTakeOver: false
+      })
+      for (const a of [MOCK_ADMIN_B, MOCK_ADMIN_C]) {
+        expect(await perms(GRANT_IDS.inProgressA, a.id)).toEqual({
+          ...none,
+          canTakeOver: true
+        })
+      }
+      // held by someone else: B holds, A may take over
+      expect(await perms(GRANT_IDS.inProgressB, MOCK_ADMIN_A.id)).toEqual({
+        ...none,
+        canTakeOver: true
+      })
+      expect(await perms(GRANT_IDS.inProgressB, MOCK_ADMIN_B.id)).toEqual({
+        canStart: false,
+        canContinue: true,
+        canComplete: true,
+        canTakeOver: false
+      })
+    })
+
+    it('all false for Done and Expired, for every caller', async () => {
+      for (const a of [MOCK_ADMIN_A, MOCK_ADMIN_B, MOCK_ADMIN_C]) {
+        expect(await perms(GRANT_IDS.done, a.id)).toEqual(none)
+        expect(await perms(GRANT_IDS.expired, a.id)).toEqual(none)
+      }
+      expect((await detail(GRANT_IDS.expired)).status).toBe('Expired')
+    })
+
+    it('a grant that expires through the clock loses its permissions', async () => {
+      expect(
+        (await perms(GRANT_IDS.boundaryExpires, MOCK_ADMIN_A.id)).canStart
+      ).toBe(true)
+      shiftMockClock(3 * MIN)
+      const g = await detail(GRANT_IDS.boundaryExpires)
+      expect(g.status).toBe('Expired')
+      expect(g.permissions).toEqual(none)
+    })
+
+    it('a caller with no identity can start a New grant but nothing else', async () => {
+      expect(await perms(GRANT_IDS.new2Hours, null)).toEqual({
+        ...none,
+        canStart: true
+      })
+      expect(await perms(GRANT_IDS.inProgressA, null)).toEqual({
+        ...none,
+        canTakeOver: true
+      })
+    })
+
+    it('Done is never urgent, even in the last 24 h of its validity', async () => {
+      expect((await detail(GRANT_IDS.done)).isUrgent).toBe(false)
+    })
+
+    it('a lapsed-subscription restaurant request is a normal startable grant', async () => {
+      const g = await detail(GRANT_IDS.lapsedSubscription)
+      expect(g.restaurant.nameEn).toBe('Closed Cafe')
+      expect(g.permissions.canStart).toBe(true)
+    })
+
+    it('unknown id gives 404 Grant.NotFound', async () => {
+      const e = await errorOf(detail('00000000-0000-4000-8000-000000000000'))
+      expect(e.status).toBe(404)
+      expect(e.code).toBe('Grant.NotFound')
+    })
+  })
+
+  describe('getChanges', () => {
+    it('the done seed has more than 50 entries: Start, changes, Complete', async () => {
+      const first = await changes(GRANT_IDS.done)
+      expect(first.totalCount).toBe(DONE_SEED_CHANGE_COUNT + 2)
+      expect(first.totalCount).toBeGreaterThan(CHANGES_PAGE_SIZE)
+      expect(first.pageSize).toBe(50)
+      expect(first.items).toHaveLength(50)
+      expect(first.items[0].kind).toBe('Start')
+      const second = await changes(GRANT_IDS.done, 2)
+      expect(second.items).toHaveLength(first.totalCount - 50)
+      expect(second.items.at(-1)!.kind).toBe('Complete')
+    })
+
+    it('is the flat wrapper with the grant id and number', async () => {
+      const res = await changes(GRANT_IDS.done)
+      expect(res.grantId).toBe(GRANT_IDS.done)
+      expect(res.number).toBe((await detail(GRANT_IDS.done)).number)
+      expect(res.pageNumber).toBe(1)
+      expect(res.serverNow).toBeTruthy()
+      expect(res).not.toHaveProperty('changes')
+    })
+
+    it('is ascending by at across pages', async () => {
+      const a = await changes(GRANT_IDS.done, 1)
+      const b = await changes(GRANT_IDS.done, 2)
+      const ats = [...a.items, ...b.items].map((c) => Date.parse(c.at))
+      expect(ats).toEqual([...ats].sort((x, y) => x - y))
+    })
+
+    it('entries carry kind, actor and at and no before/after values', async () => {
+      const res = await changes(GRANT_IDS.done)
+      for (const c of res.items) {
+        expect(c.actor.id).toBeTruthy()
+        expect(c.actor.name).toBeTruthy()
+        expect(c.at).toBeTruthy()
+        expect(Object.keys(c).sort()).toEqual(
+          [
+            'action',
+            'actor',
+            'area',
+            'at',
+            'id',
+            'kind',
+            'subArea',
+            'takeOver',
+            'targetNameAr',
+            'targetNameEn'
+          ].sort()
+        )
+        expect(JSON.stringify(c)).not.toMatch(/before|after|oldValue|newValue/i)
+      }
+      const change = res.items.find((c) => c.kind === 'Change')!
+      expect(change.area).toBeTruthy()
+      expect(change.takeOver).toBeNull()
+      const start = res.items[0]
+      expect(start.area).toBeNull()
+      expect(start.action).toBeNull()
+    })
+
+    it('honours pageNumber and a smaller pageSize', async () => {
+      const res = await changes(GRANT_IDS.done, 3, 20)
+      expect(res.pageNumber).toBe(3)
+      expect(res.pageSize).toBe(20)
+      expect(res.items).toHaveLength(res.totalCount - 40)
+    })
+
+    it('a New grant has an empty list; an in-progress one has its Start', async () => {
+      const empty = await changes(GRANT_IDS.new2Hours)
+      expect(empty.items).toEqual([])
+      expect(empty.totalCount).toBe(0)
+      const prog = await changes(GRANT_IDS.inProgressB)
+      expect(prog.items[0].kind).toBe('Start')
+      expect(prog.items[0].actor.id).toBe(MOCK_ADMIN_B.id)
+    })
+
+    it('bad pageNumber or pageSize gives a field error', async () => {
+      const n = await errorOf(changes(GRANT_IDS.done, 0))
+      expect(n.status).toBe(400)
+      expect(n.validationErrors.map((f) => f.code)).toEqual(['pageNumber'])
+      for (const size of [0, 51]) {
+        const e = await errorOf(changes(GRANT_IDS.done, 1, size))
+        expect(e.validationErrors.map((f) => f.code)).toEqual(['pageSize'])
+      }
+    })
+
+    it('unknown id gives 404 Grant.NotFound', async () => {
+      const e = await errorOf(changes('00000000-0000-4000-8000-000000000000'))
+      expect(e.status).toBe(404)
+      expect(e.code).toBe('Grant.NotFound')
+    })
+  })
+
+  describe('failure flags', () => {
+    const calls: [string, () => Promise<unknown>][] = [
+      ['getNew', getNew],
+      ['getAll', () => getAll()],
+      ['getGrant', () => detail(GRANT_IDS.new2Hours)],
+      ['getChanges', () => changes(GRANT_IDS.done)]
+    ]
+
+    it.each(calls)(
+      'sa.mock.grantsFail makes %s fail with 500',
+      async (_n, call) => {
+        mockStore('grantsFail').set(true)
+        const e = await errorOf(call())
+        expect(e.status).toBe(500)
+        expect(e.code).toBe('Server')
+      }
+    )
+
+    it.each(calls)(
+      'sa.mock.unauthenticated gives 401 on %s',
+      async (_n, call) => {
+        mockStore('unauthenticated').set(true)
+        expect((await errorOf(call())).status).toBe(401)
+      }
+    )
+
+    it.each(calls)('sa.mock.forbidden gives 403 on %s', async (_n, call) => {
+      mockStore('forbidden').set(true)
+      expect((await errorOf(call())).status).toBe(403)
+    })
+
+    it('the guard runs before parameter validation', async () => {
+      mockStore('grantsFail').set(true)
+      expect((await errorOf(getAll({ pageNumber: 0 }))).status).toBe(500)
+    })
+
+    it('editFail does not affect the grants reads', async () => {
+      mockStore('editFail').set(true)
+      await expect(getNew()).resolves.toBeDefined()
+    })
+  })
+
+  describe('Part B placeholders', () => {
+    it('start, takeOver and complete are not implemented yet', async () => {
+      const e1 = await errorOf(
+        firstValueFrom(svc.start(GRANT_IDS.new2Hours, 1))
+      )
+      expect(e1.code).toBe('NotImplemented')
+      const e2 = await errorOf(
+        firstValueFrom(svc.takeOver(GRANT_IDS.inProgressB, 2, MOCK_ADMIN_B.id))
+      )
+      expect(e2.code).toBe('NotImplemented')
+      const e3 = await errorOf(
+        firstValueFrom(svc.complete(GRANT_IDS.inProgressA, 2))
+      )
+      expect(e3.code).toBe('NotImplemented')
+    })
+  })
+})

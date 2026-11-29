@@ -44,6 +44,15 @@ export class PaginatorComponent {
   readonly pageNumber = model(1)
   readonly pageSize = model(DEFAULT_PAGE_SIZE)
   readonly totalCount = input(0)
+  /**
+   * 1-based position of the first and the last entry actually shown, for a
+   * list whose pages are not all `pageSize` long. Both null (the default)
+   * derive the range from page and size.
+   */
+  readonly rangeStart = input<number | null>(null)
+  readonly rangeEnd = input<number | null>(null)
+  /** False hides the page-size selector (a fixed page size). */
+  readonly showPageSizes = input(true)
 
   private readonly primeng = inject(PrimeNG)
   private readonly localeVersion = toSignal(
@@ -80,6 +89,14 @@ export class PaginatorComponent {
     const total = this.totalCount()
     if (total <= 0) {
       return { range: isolate('0-0'), total: isolate('0') }
+    }
+    const start = this.rangeStart()
+    const end = this.rangeEnd()
+    if (start !== null && end !== null) {
+      return {
+        range: isolate(`${start}-${end}`),
+        total: isolate(String(total))
+      }
     }
     const from = Math.min(this.first(), total - 1) + 1
     const to = Math.min(from + this.pageSize() - 1, total)

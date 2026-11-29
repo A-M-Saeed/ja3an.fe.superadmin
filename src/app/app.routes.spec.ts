@@ -9,9 +9,9 @@ function shellChildren(): Route[] {
 }
 
 describe('app routes', () => {
-  it('routes the notification target support-requests/:id inside the shell', () => {
-    const child = shellChildren().find((r) => r.path === 'support-requests/:id')
-    expect(child).toBeDefined()
+  it('routes support-requests (and its :grantId child) inside the shell', () => {
+    const child = shellChildren().find((r) => r.path === 'support-requests')
+    expect(child?.loadChildren).toBeDefined()
     expect(child?.data?.['titleKey']).toBe('SHELL.nav.supportRequests')
   })
 
