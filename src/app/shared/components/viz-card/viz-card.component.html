@@ -1,0 +1,17 @@
+<section class="viz-card" [attr.aria-labelledby]="titleId">
+  <h2 class="viz-card__title" [id]="titleId">{{ title() }}</h2>
+  <app-list-state
+    skeleton="block"
+    [skeletonHeight]="skeletonHeight()"
+    [status]="status()"
+    [hasData]="hasData()"
+    [isEmpty]="isEmpty()"
+    [errorCode]="errorCode()"
+    [emptyText]="emptyText()"
+    (retry)="retry.emit()">
+    <ng-content />
+    <div class="sa-visually-hidden">
+      <ng-content select="[vizTable]" />
+    </div>
+  </app-list-state>
+</section>

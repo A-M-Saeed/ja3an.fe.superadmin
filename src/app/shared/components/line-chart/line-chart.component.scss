@@ -1,0 +1,16 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.chart-box {
+  position: relative;
+  block-size: 18rem;
+  inline-size: 100%;
+}
+
+@media (max-width: 767.98px) {
+  .chart-box {
+    block-size: 15rem;
+  }
+}

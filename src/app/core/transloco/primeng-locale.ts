@@ -53,7 +53,23 @@ export const PRIME_LOCALES: Record<PrimeLang, Translation> = {
     dateFormat: 'dd/mm/yy',
     today: 'اليوم',
     clear: 'مسح',
-    weekHeader: 'أسبوع'
+    weekHeader: 'أسبوع',
+    // Datepicker control names (read by screen readers).
+    chooseYear: 'اختيار السنة',
+    chooseMonth: 'اختيار الشهر',
+    chooseDate: 'اختيار التاريخ',
+    prevDecade: 'العقد السابق',
+    nextDecade: 'العقد التالي',
+    prevYear: 'السنة السابقة',
+    nextYear: 'السنة التالية',
+    prevMonth: 'الشهر السابق',
+    nextMonth: 'الشهر التالي',
+    prevHour: 'الساعة السابقة',
+    nextHour: 'الساعة التالية',
+    prevMinute: 'الدقيقة السابقة',
+    nextMinute: 'الدقيقة التالية',
+    prevSecond: 'الثانية السابقة',
+    nextSecond: 'الثانية التالية'
   },
   en: {
     firstDayOfWeek: 0,
@@ -99,7 +115,22 @@ export const PRIME_LOCALES: Record<PrimeLang, Translation> = {
     dateFormat: 'dd/mm/yy',
     today: 'Today',
     clear: 'Clear',
-    weekHeader: 'Wk'
+    weekHeader: 'Wk',
+    chooseYear: 'Choose year',
+    chooseMonth: 'Choose month',
+    chooseDate: 'Choose date',
+    prevDecade: 'Previous decade',
+    nextDecade: 'Next decade',
+    prevYear: 'Previous year',
+    nextYear: 'Next year',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+    prevHour: 'Previous hour',
+    nextHour: 'Next hour',
+    prevMinute: 'Previous minute',
+    nextMinute: 'Next minute',
+    prevSecond: 'Previous second',
+    nextSecond: 'Next second'
   }
 }
 

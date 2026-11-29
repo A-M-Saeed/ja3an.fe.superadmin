@@ -1,0 +1,68 @@
+:host {
+  display: block;
+}
+
+.ls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  &--message {
+    align-items: center;
+    justify-content: center;
+    padding-block: 2.5rem;
+    padding-inline: 1rem;
+    text-align: center;
+  }
+
+  &--compact {
+    padding-block: 1rem;
+  }
+
+  &--banner {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-block-end: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    color: var(--notice-text);
+    background: var(--notice-bg);
+    border: 1px solid var(--notice-border);
+    border-radius: var(--radius-md);
+  }
+
+  &__icon {
+    font-size: 1.5rem;
+    color: var(--text-muted);
+  }
+
+  &--banner &__icon {
+    font-size: 1rem;
+    color: inherit;
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-base);
+  }
+
+  &--banner &__text {
+    flex: 1 1 12rem;
+    color: inherit;
+  }
+
+  &__content {
+    transition: opacity 0.2s ease;
+
+    &--reloading {
+      opacity: 0.5;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls__content {
+    transition: none;
+  }
+}

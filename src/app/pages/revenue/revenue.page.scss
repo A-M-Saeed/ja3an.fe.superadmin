@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.rev {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-inline-size: 0;
+
+  &__title {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-bold);
+    color: var(--text);
+  }
+
+  // Charts stack on narrow screens; the time line gets the wider column.
+  &__charts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+
+    @media (min-width: 64rem) {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+  }
+}

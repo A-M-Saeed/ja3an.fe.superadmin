@@ -212,5 +212,69 @@
       "UserNotActive": "This account is not active.",
       "DashboardNotAllowed": "This account cannot use this dashboard."
     }
+  },
+  "PERIOD": {
+    "label": "Period",
+    "today": "Today",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "thisMonth": "This month",
+    "custom": "Custom",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "from": "From",
+    "to": "To",
+    "pickRange": "Choose a start and an end date",
+    "selected": "Selected range",
+    "showing": "Showing",
+    "errors": {
+      "invalid": "Choose both a start and an end date.",
+      "order": "The end date cannot be before the start date.",
+      "future": "The end date cannot be in the future.",
+      "tooLong": "The range cannot be longer than 366 days."
+    }
+  },
+  "CHART": {
+    "empty": "No data for this period",
+    "noData": "No data to show",
+    "loading": "Loading chart",
+    "dataTable": "Chart data",
+    "tableFallback": "Data table for the chart: {{title}}",
+    "legend": "Legend",
+    "date": "Date",
+    "category": "Category",
+    "value": "Value",
+    "series": "Series",
+    "other": "Other",
+    "average": "Average"
+  },
+  "REVENUE": {
+    "title": "Revenue",
+    "figuresLabel": "Revenue figures for the selected period",
+    "totalInclVat": "Total including VAT",
+    "totalInclVatHint": "All paid subscription payments",
+    "totalExclVat": "Total excluding VAT",
+    "totalExclVatHint": "Payments before VAT",
+    "vatAmount": "VAT amount",
+    "vatAmountHint": "VAT collected on those payments",
+    "payingRestaurants": "Paying restaurants",
+    "payingRestaurantsHint": "Restaurants with at least one paid payment",
+    "failedPayments": "Failed payment attempts",
+    "failedPaymentsHint": "Each failed try is counted; none is added to revenue",
+    "revenueOverTime": "Revenue over time",
+    "revenueOverTimeAria": "Line chart of revenue over time, including and excluding VAT",
+    "inclVat": "Including VAT",
+    "exclVat": "Excluding VAT",
+    "revenueByPaymentType": "Revenue by payment type",
+    "revenueByPaymentTypeAria": "Bar chart of revenue excluding VAT by payment type",
+    "amount": "Revenue excluding VAT",
+    "chartsLabel": "Revenue charts",
+    "emptyPeriod": "No payments in this period",
+    "paymentTypes": {
+      "newSubscription": "New subscription",
+      "renewal": "Renewal",
+      "planChange": "Plan change",
+      "addOn": "Add-on"
+    }
   }
 }

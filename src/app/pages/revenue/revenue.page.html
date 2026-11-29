@@ -1,0 +1,46 @@
+<section class="rev" *transloco="let t">
+  <h1 class="rev__title">{{ t('REVENUE.title') }}</h1>
+
+  <app-period-filter
+    [period]="store.period()"
+    [serverErrorCode]="store.serverErrorCode()"
+    (periodChange)="store.setPeriod($event)" />
+
+  <app-revenue-figures
+    [summary]="store.summary()"
+    (retry)="store.retrySummary()" />
+
+  <div
+    class="rev__charts"
+    role="group"
+    [attr.aria-label]="t('REVENUE.chartsLabel')">
+    <app-viz-card
+      [title]="t('REVENUE.revenueOverTime')"
+      [status]="store.series().status"
+      [hasData]="seriesData() !== null"
+      [isEmpty]="seriesEmpty()"
+      [errorCode]="store.series().errorCode"
+      [emptyText]="t('REVENUE.emptyPeriod')"
+      (retry)="store.retrySeries()">
+      @if (lineData(); as data) {
+        <app-line-chart
+          [data]="data"
+          [ariaLabel]="t('REVENUE.revenueOverTimeAria')" />
+      }
+    </app-viz-card>
+    <app-viz-card
+      [title]="t('REVENUE.revenueByPaymentType')"
+      [status]="store.series().status"
+      [hasData]="seriesData() !== null"
+      [isEmpty]="seriesEmpty()"
+      [errorCode]="store.series().errorCode"
+      [emptyText]="t('REVENUE.emptyPeriod')"
+      (retry)="store.retrySeries()">
+      @if (barData(); as data) {
+        <app-bar-chart
+          [data]="data"
+          [ariaLabel]="t('REVENUE.revenueByPaymentTypeAria')" />
+      }
+    </app-viz-card>
+  </div>
+</section>

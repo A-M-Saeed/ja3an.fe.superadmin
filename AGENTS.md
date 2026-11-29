@@ -21,7 +21,7 @@ Super-admin portal for the Ja3an platform. Angular 20, standalone, zoneless. Pac
 - UI: PrimeNG 20 with the Aura preset in `src/app/core/theme/ja3an-preset.ts` (brand plum `#52194f`, orange `#ef6c33`). Change tokens in the preset before reaching for CSS overrides. No Bootstrap, Material, ngx-toastr or Font Awesome.
 - Styles: SCSS in `src/styles/`. Design tokens exist as Sass variables (`_tokens.scss`) and CSS custom properties (`_css-variables.scss`); components use the custom properties. Light theme only, structured so a dark theme can override under `[data-theme='dark']`.
 - RTL is the default (`<html lang="ar" dir="rtl">`). Use CSS logical properties (`margin-inline-start`, `padding-block`, `inset-inline-end`, ...). Do not duplicate rules under `[dir='rtl']` unless unavoidable.
-- Charts: Chart.js 4 with `chartjs-plugin-datalabels`, both registered once in `main.ts`.
+- Charts: Chart.js 4 with `chartjs-plugin-datalabels`, both registered once in `shared/components/register-chart.ts`, which only the chart components import so Chart.js stays out of the initial bundle.
 - Prettier: no semicolons, single quotes, no trailing commas, width 80. `npm run lint` must pass without `--fix`.
 - Tests: Jest 29 + jest-preset-angular, zoneless. `setup-jest.ts` provides HttpClient (testing), Transloco, router and `MessageService` globally.
 

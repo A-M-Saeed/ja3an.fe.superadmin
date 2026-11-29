@@ -2,6 +2,7 @@ import { Injector, inject } from '@angular/core'
 import type { AuthApi } from '../auth/auth-api.types'
 import type { NotificationsApi } from '../notifications/notifications-api.types'
 import type { NotificationsRealtime } from '../notifications/notifications-realtime'
+import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
 
 /**
  * The only door to the mock dev tools and the mock auth service. Production
@@ -49,4 +50,13 @@ export async function loadMockNotificationsRealtime(
   const { NotificationsMockRealtime } =
     await import('../notifications/mock/notifications-mock-realtime')
   return injector.get(NotificationsMockRealtime)
+}
+
+/** Resolves the mock revenue service, or `null` when mocks are not built in. */
+export async function loadMockRevenueApi(
+  injector: Injector
+): Promise<RevenueApi | null> {
+  const { RevenueMockService } =
+    await import('../../pages/revenue/mock/revenue-mock.service')
+  return injector.get(RevenueMockService)
 }

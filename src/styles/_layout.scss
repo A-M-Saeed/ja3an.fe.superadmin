@@ -13,6 +13,8 @@ $mobile-max: 768px;
   --z-progress: 1100;
 }
 
+// Put it on a wrapping element: a `display: table` element (a bare <table>) is
+// not clipped by it, so data tables go inside a `<div class="sa-visually-hidden">`.
 .sa-visually-hidden {
   position: absolute;
   inline-size: 1px;

@@ -1,0 +1,32 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+// Money figures never wrap, so the tiles are laid out by count: one column on
+// phones, two from tablet width, and 3 + 2 on desktop (money tiles first).
+.figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+
+  @media (min-width: 36rem) and (max-width: 63.99rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    app-stat-tile:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    app-stat-tile {
+      grid-column: span 2;
+    }
+
+    app-stat-tile:nth-child(n + 4) {
+      grid-column: span 3;
+    }
+  }
+}

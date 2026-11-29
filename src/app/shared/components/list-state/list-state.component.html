@@ -1,0 +1,60 @@
+<ng-container *transloco="let t">
+  @switch (view()) {
+    @case ('skeleton') {
+      <div
+        class="ls ls--loading"
+        [class.ls--compact]="compact()"
+        role="status"
+        aria-live="polite">
+        <span class="sa-visually-hidden">{{ t('COMMON.loading') }}</span>
+        @if (skeleton() === 'block') {
+          <p-skeleton width="100%" [height]="skeletonHeight()" />
+        } @else {
+          @for (row of rows(); track row) {
+            <p-skeleton width="100%" height="1.25rem" />
+          }
+        }
+      </div>
+    }
+    @case ('error') {
+      <div class="ls ls--message" [class.ls--compact]="compact()" role="alert">
+        <i class="pi pi-exclamation-circle ls__icon" aria-hidden="true"></i>
+        <p class="ls__text">{{ t(errorKey()) }}</p>
+        <p-button
+          [label]="t('COMMON.retry')"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="retry.emit()" />
+      </div>
+    }
+    @case ('empty') {
+      <div class="ls ls--message" [class.ls--compact]="compact()">
+        <i class="pi pi-inbox ls__icon" aria-hidden="true"></i>
+        <p class="ls__text">{{ emptyText() ?? t('COMMON.empty') }}</p>
+      </div>
+    }
+    @default {
+      @if (staleError()) {
+        <div class="ls ls--banner" role="alert">
+          <i class="pi pi-exclamation-circle ls__icon" aria-hidden="true"></i>
+          <p class="ls__text">{{ t(errorKey()) }}</p>
+          <p-button
+            [label]="t('COMMON.retry')"
+            icon="pi pi-refresh"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="retry.emit()" />
+        </div>
+      }
+      <div
+        class="ls__content"
+        [class.ls__content--reloading]="reloading()"
+        [attr.aria-busy]="reloading() ? 'true' : null">
+        <ng-content />
+      </div>
+    }
+  }
+</ng-container>

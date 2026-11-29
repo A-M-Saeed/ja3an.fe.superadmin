@@ -39,6 +39,20 @@ describe('PrimeNG locales', () => {
     expect(en.dateFormat).toBe('dd/mm/yy')
   })
 
+  it('translates the datepicker control names in both languages', () => {
+    const keys = [
+      'chooseMonth',
+      'chooseYear',
+      'prevMonth',
+      'nextMonth'
+    ] as const
+    for (const key of keys) {
+      expect(ARABIC.test(PRIME_LOCALES.ar[key] ?? '')).toBe(true)
+      expect(PRIME_LOCALES.en[key]).toBeTruthy()
+      expect(ARABIC.test(PRIME_LOCALES.en[key] ?? '')).toBe(false)
+    }
+  })
+
   it('no locale string has Arabic-Indic digits', () => {
     for (const lang of ['ar', 'en'] as const) {
       for (const s of strings(PRIME_LOCALES[lang])) {

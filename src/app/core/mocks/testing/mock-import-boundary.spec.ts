@@ -24,7 +24,8 @@ const REGISTRY_IMPORTERS = new Set([
   'core/layout/header/header.component.ts',
   'core/auth/auth-api.ts',
   'core/notifications/notifications-api.ts',
-  'core/notifications/notifications-realtime.ts'
+  'core/notifications/notifications-realtime.ts',
+  'pages/revenue/revenue-api.ts'
 ])
 
 const all = walk(root).map((f) => ({

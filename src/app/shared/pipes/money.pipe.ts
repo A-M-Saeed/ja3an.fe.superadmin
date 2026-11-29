@@ -1,6 +1,9 @@
 import { Pipe, PipeTransform, inject } from '@angular/core'
-import { toSignal } from '@angular/core/rxjs-interop'
 import { TranslocoService } from '@jsverse/transloco'
+import {
+  injectTranslationTick,
+  translateIfLoaded
+} from '@core/transloco/translation-ready'
 import { isValidCurrency, normalizeCurrency } from '../models/currency'
 
 /** Latin digits in both languages (R14): `numberingSystem: 'latn'`. */
@@ -18,25 +21,22 @@ const FORMAT = new Intl.NumberFormat('en-US-u-nu-latn', {
 @Pipe({ name: 'money', pure: false })
 export class MoneyPipe implements PipeTransform {
   private readonly transloco = inject(TranslocoService)
-  // Read in transform so the template re-runs on a language change.
-  private readonly lang = toSignal(this.transloco.langChanges$, {
-    initialValue: this.transloco.getActiveLang()
-  })
+  // Read in transform so the template re-runs on a language change or load.
+  private readonly tick = injectTranslationTick()
 
   transform(
     value: number | null | undefined,
     currency?: string | null
   ): string {
     if (value == null || !Number.isFinite(value)) return ''
-    this.lang()
+    this.tick()
     const amount = FORMAT.format(value)
     const code = normalizeCurrency(currency)
     if (!code) return amount
     let label = code
     if (isValidCurrency(code)) {
-      const key = `COMMON.currency.${code}`
-      const text: unknown = this.transloco.translate(key)
-      if (typeof text === 'string' && text !== '' && text !== key) label = text
+      label =
+        translateIfLoaded(this.transloco, `COMMON.currency.${code}`) ?? code
     }
     return `${amount} ${label}`
   }

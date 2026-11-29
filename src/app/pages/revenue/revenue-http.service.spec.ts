@@ -1,0 +1,96 @@
+import { HttpTestingController } from '@angular/common/http/testing'
+import { TestBed } from '@angular/core/testing'
+import { firstValueFrom } from 'rxjs'
+import { ApiError } from '@core/http/api-error'
+import { KEEP_HTTP_ERROR } from '@core/http/http-context'
+import { RevenueSeries, RevenueSummary } from './revenue-api.types'
+import { RevenueHttpService } from './revenue-http.service'
+
+const ok = <T>(value: T) => ({
+  value,
+  isSuccess: true,
+  isFailure: false,
+  error: {},
+  validationErrors: [],
+  hasValidationErrors: false
+})
+
+describe('RevenueHttpService', () => {
+  let svc: RevenueHttpService
+  let http: HttpTestingController
+  const q = { from: '2026-10-30', to: '2026-11-28' }
+
+  beforeEach(() => {
+    svc = TestBed.inject(RevenueHttpService)
+    http = TestBed.inject(HttpTestingController)
+  })
+  afterEach(() => http.verify())
+
+  it('GETs Summary with from and to only and unwraps the Result', async () => {
+    const value: RevenueSummary = {
+      ...q,
+      currency: 'EGP',
+      totalInclVat: 30,
+      totalExclVat: 26.31,
+      vatAmount: 3.69,
+      payingRestaurants: 1,
+      failedPaymentAttempts: 0
+    }
+    const p = firstValueFrom(svc.getSummary(q))
+    const req = http.expectOne((r) =>
+      r.url.endsWith('SuperAdmin/Revenue/Summary')
+    )
+    expect(req.request.method).toBe('GET')
+    expect(req.request.params.keys().sort()).toEqual(['from', 'to'])
+    expect(req.request.params.get('from')).toBe(q.from)
+    expect(req.request.params.get('to')).toBe(q.to)
+    expect(req.request.context.get(KEEP_HTTP_ERROR)).toBe(true)
+    req.flush(ok(value))
+    expect(await p).toEqual(value)
+  })
+
+  it('GETs Series with no granularity and KEEP_HTTP_ERROR', async () => {
+    const value: RevenueSeries = {
+      granularity: 'week',
+      currency: 'EGP',
+      points: [],
+      paymentTypeTotals: {
+        newSubscription: 0,
+        renewal: 0,
+        planChange: 0,
+        addOn: 0
+      }
+    }
+    const p = firstValueFrom(svc.getSeries(q))
+    const req = http.expectOne((r) =>
+      r.url.endsWith('SuperAdmin/Revenue/Series')
+    )
+    expect(req.request.method).toBe('GET')
+    expect(req.request.params.keys().sort()).toEqual(['from', 'to'])
+    expect(req.request.params.has('granularity')).toBe(false)
+    expect(req.request.context.get(KEEP_HTTP_ERROR)).toBe(true)
+    req.flush(ok(value))
+    expect(await p).toEqual(value)
+  })
+
+  it('rejects with an ApiError carrying the Result code', async () => {
+    const p = firstValueFrom(svc.getSummary(q))
+    const req = http.expectOne((r) =>
+      r.url.endsWith('SuperAdmin/Revenue/Summary')
+    )
+    req.flush(
+      {
+        isFailure: true,
+        isSuccess: false,
+        error: { code: 'SuperAdmin.Range.TooLong', message: '' },
+        validationErrors: [],
+        hasValidationErrors: false,
+        value: null
+      },
+      { status: 400, statusText: 'Bad Request' }
+    )
+    const e = (await p.catch((x: unknown) => x)) as ApiError
+    expect(e).toBeInstanceOf(ApiError)
+    expect(e.code).toBe('SuperAdmin.Range.TooLong')
+  })
+})

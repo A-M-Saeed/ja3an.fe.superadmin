@@ -33,7 +33,11 @@ export const routes: Routes = [
     // Later domain tasks add their shared tokens to `providers` here.
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'revenue' },
-      stub('revenue', 'SHELL.nav.revenue'),
+      {
+        path: 'revenue',
+        loadChildren: () =>
+          import('@pages/revenue/revenue.routes').then((m) => m.REVENUE_ROUTES)
+      },
       stub('restaurants-sales', 'SHELL.nav.restaurantsSales'),
       stub('users', 'SHELL.nav.users'),
       stub('restaurants', 'SHELL.nav.restaurants'),
