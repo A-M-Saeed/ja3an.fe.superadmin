@@ -151,6 +151,27 @@ describe('BasicsSectionComponent', () => {
     expect(t).not.toContain('Under construction')
   })
 
+  it('keeps every read-only value visible in edit mode, with the slot below', async () => {
+    await render(fixture, { basics: makeBasics(), mode: 'edit' })
+    const t = text(el())
+    for (const v of [
+      'Diner',
+      'A diner',
+      '19999',
+      'Italian',
+      'Moderate',
+      'Restaurant type',
+      'diner.example.com',
+      'Subdomain diner',
+      'http://facebook.com/diner',
+      'Offers delivery Yes',
+      'Payment timing Pay first'
+    ]) {
+      expect(t).toContain(v)
+    }
+    expect(el().querySelector('img')).not.toBeNull()
+  })
+
   it('has no editing control in view mode', async () => {
     await render(fixture, { basics: makeBasics(), mode: 'view' })
     expect(hasEditingControl(el())).toBe(false)

@@ -150,6 +150,69 @@ describe('ZonesMapComponent', () => {
     expect(adapter.has('moveMarker')).toBe(false)
   })
 
+  it('view mode is the default: clicks emit nothing and no hint is shown', async () => {
+    const emitted: MapPoint[] = []
+    fixture.componentInstance.pointClicked.subscribe((p) => emitted.push(p))
+    await render({ zones: [main], latitude: 30.1, longitude: 31.1 })
+    adapter.clicks.next({ latitude: 1, longitude: 2 })
+    expect(emitted).toEqual([])
+    expect(el().querySelector('[aria-describedby]')).toBeNull()
+    expect(el().querySelector('.canvas--editable')).toBeNull()
+  })
+
+  describe('pointEditable', () => {
+    it('emits pointClicked for each click and shows the accessible hint', async () => {
+      const emitted: MapPoint[] = []
+      fixture.componentInstance.pointClicked.subscribe((p) => emitted.push(p))
+      await render({
+        zones: [main],
+        latitude: 30.1,
+        longitude: 31.1,
+        pointEditable: true
+      })
+      adapter.clicks.next({ latitude: 30.5, longitude: 31.5 })
+      expect(emitted).toEqual([{ latitude: 30.5, longitude: 31.5 }])
+      const region = el().querySelector('[role="region"]')!
+      const hint = el().querySelector(
+        `#${region.getAttribute('aria-describedby')}`
+      )!
+      expect(hint.textContent).toContain('Click the map')
+      expect(el().querySelector('.canvas--editable')).not.toBeNull()
+    })
+
+    it('does not move the marker itself, only when the host updates the point', async () => {
+      await render({
+        zones: [],
+        latitude: 30.1,
+        longitude: 31.1,
+        pointEditable: true
+      })
+      adapter.clicks.next({ latitude: 30.5, longitude: 31.5 })
+      expect(adapter.has('moveMarker')).toBe(false)
+      await render({ latitude: 30.5, longitude: 31.5 })
+      expect(adapter.last('moveMarker')).toEqual({
+        latitude: 30.5,
+        longitude: 31.5
+      })
+    })
+
+    it('creates the map with no point and places the marker once one is set', async () => {
+      await render({
+        zones: [],
+        latitude: null,
+        longitude: null,
+        pointEditable: true
+      })
+      expect(adapter.last('setMarker')).toBeNull()
+      expect(el().textContent).not.toContain('no location set')
+      await render({ latitude: 30.2, longitude: 31.2 })
+      expect(adapter.last('setMarker')).toEqual({
+        latitude: 30.2,
+        longitude: 31.2
+      })
+    })
+  })
+
   it('follows input changes and destroys the adapter with the component', async () => {
     await render({ zones: [main], latitude: 30.1, longitude: 31.1 })
     await render({ zones: [main, hole], latitude: 30.5, longitude: 31.5 })

@@ -115,5 +115,14 @@ describe('DevicesSectionComponent', () => {
     expect(host.nativeElement.querySelector('.edit-slot')?.textContent).toBe(
       'edit Front POS'
     )
+    // Every detail of view mode stays visible beside the edit slot.
+    const t = text(host.nativeElement)
+    expect(t).toContain('App type POS')
+    expect(t).toContain('Device type PC')
+    expect(t).toContain('Model Dell 5')
+    expect(t).toContain('Last seen 29/11/2026 10:05')
+    expect(t).toContain('Active Active')
+    expect(t).toContain('Activated 01/01/2026 08:00')
+    expect(t).toContain('Deactivated Not available')
   })
 })

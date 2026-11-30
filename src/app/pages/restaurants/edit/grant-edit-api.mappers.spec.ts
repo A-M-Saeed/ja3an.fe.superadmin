@@ -223,4 +223,21 @@ describe('grant-edit-api mappers', () => {
   it('toDeviceNameRequest trims the name', () => {
     expect(toDeviceNameRequest('  POS 1 ')).toEqual({ name: 'POS 1' })
   })
+
+  it('trims every text of the basics request', () => {
+    const body = toBasicsRequest({
+      nameAr: ' س ',
+      nameEn: ' Place ',
+      descriptionEn: ' d ',
+      callCenterNumber: ' +201001234567 ',
+      facebook: ' https://f.com ',
+      cuisine: 'x',
+      priceRange: '$'
+    } as never)
+    expect(body.nameEn).toBe('Place')
+    expect(body.nameAr).toBe('س')
+    expect(body.descriptionEn).toBe('d')
+    expect(body.callCenterNumber).toBe('+201001234567')
+    expect(body.socialLinks.facebook).toBe('https://f.com')
+  })
 })

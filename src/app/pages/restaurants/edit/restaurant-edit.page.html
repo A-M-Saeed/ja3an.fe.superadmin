@@ -48,8 +48,11 @@
           [basics]="details.basics()"
           mode="edit"
           (logoError)="details.refreshOnLogoError()">
-          <!-- Part C: app-basics-edit, app-logo-edit, app-ordering-settings-edit -->
-          <div sectionEdit data-edit-slot="basics"></div>
+          <div sectionEdit data-edit-slot="basics">
+            <app-basics-edit />
+            <app-logo-edit />
+            <app-ordering-settings-edit />
+          </div>
         </app-basics-section>
       </div>
       <div id="branches" class="re__section">
@@ -61,8 +64,9 @@
       </div>
       <div id="settings" class="re__section">
         <app-settings-section [settings]="details.settings()" mode="edit">
-          <!-- Part C: app-settings-edit -->
-          <div sectionEdit data-edit-slot="settings"></div>
+          <div sectionEdit data-edit-slot="settings">
+            <app-settings-edit />
+          </div>
         </app-settings-section>
       </div>
       <div id="plan" class="re__section">
@@ -91,9 +95,14 @@
   <!-- Part C: app-branch-info-edit, app-working-hours-edit, app-location-edit, app-delivery-edit -->
   <ng-template #branchEdit let-branch>
     <div [attr.data-edit-slot]="'branch:' + branch.id"></div>
+    <app-branch-info-edit [branch]="branch" />
+    <app-working-hours-edit [branch]="branch" />
+    <app-location-edit [branch]="branch" />
+    <app-delivery-edit [branch]="branch" [currency]="currency()" />
   </ng-template>
   <!-- Part C: app-device-edit -->
   <ng-template #deviceEdit let-device>
     <div [attr.data-edit-slot]="'device:' + device.id"></div>
+    <app-device-edit [device]="device" />
   </ng-template>
 </div>

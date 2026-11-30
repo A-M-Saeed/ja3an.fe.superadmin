@@ -36,9 +36,11 @@ export type BasicsForm = Pick<
   | 'tiktok'
 >
 
-/** `undefined`, empty and whitespace-only become `null` (clears the field). */
-const orNull = (v: string | null | undefined): string | null =>
-  v === undefined || v === null || v.trim() === '' ? null : v
+/** Trimmed; `undefined`, empty and whitespace-only become `null` (clears the field). */
+const orNull = (v: string | null | undefined): string | null => {
+  const t = v?.trim()
+  return t ? t : null
+}
 
 /**
  * Full replace of the basics: all fields are sent, the six links are NESTED
@@ -70,7 +72,9 @@ export function toBasicsRequest(form: BasicsForm): BasicsRequest {
  * with at least one channel on it is always false.
  */
 export function toOrderingSettingsRequest(
-  form: OrderingSettings,
+  form: Omit<OrderingSettings, 'payFirstHoldMinutes'> & {
+    payFirstHoldMinutes: number | null
+  },
   confirmMenuOnly = false
 ): OrderingSettingsRequest {
   const bothOff = !form.offersDelivery && !form.offersPickup

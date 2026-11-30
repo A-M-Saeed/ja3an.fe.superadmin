@@ -1,0 +1,82 @@
+<ng-container *transloco="let t">
+  <form class="ef" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h3 class="ef__title">
+      {{ t('RESTAURANTS.edit.sectionTitles.settings') }}
+    </h3>
+
+    <div class="ef__grid">
+      <div class="ef__field">
+        <span class="ef__label" id="se-currency-l">{{
+          t('RESTAURANTS.settings.currency')
+        }}</span>
+        <p-select
+          [style]="{ inlineSize: '100%' }"
+          [options]="currencies()"
+          ariaLabelledBy="se-currency-l"
+          formControlName="currency" />
+        @if (serverError('currency'); as msg) {
+          <p class="ef__error" role="alert">{{ msg }}</p>
+        }
+      </div>
+      <div class="ef__field">
+        <div class="ef__switch">
+          <p-toggleswitch inputId="se-tax" formControlName="enableTax" />
+          <label for="se-tax">{{
+            t('RESTAURANTS.edit.fields.taxEnabled')
+          }}</label>
+        </div>
+        <p class="ef__hint">
+          {{ t('RESTAURANTS.edit.fields.taxRateReadOnly') }}
+        </p>
+      </div>
+      <div class="ef__field">
+        <div class="ef__switch">
+          <p-toggleswitch
+            inputId="se-online"
+            [attr.aria-describedby]="
+              onlinePaymentError() || serverError('enableOnlinePayment')
+                ? 'se-online-err'
+                : null
+            "
+            formControlName="enableOnlinePayment" />
+          <label for="se-online">{{
+            t('RESTAURANTS.settings.onlinePayment')
+          }}</label>
+        </div>
+        @if (onlinePaymentError(); as key) {
+          <p class="ef__error" role="alert" id="se-online-err">{{ t(key) }}</p>
+        } @else if (serverError('enableOnlinePayment'); as msg) {
+          <p class="ef__error" role="alert" id="se-online-err">{{ msg }}</p>
+        }
+      </div>
+      <div class="ef__field">
+        <div class="ef__switch">
+          <p-toggleswitch
+            inputId="se-cash"
+            formControlName="enableCashOnDelivery" />
+          <label for="se-cash">{{
+            t('RESTAURANTS.settings.cashOnDelivery')
+          }}</label>
+        </div>
+      </div>
+      <div class="ef__field">
+        <div class="ef__switch">
+          <p-toggleswitch
+            inputId="se-construction"
+            formControlName="restaurantUnderConstruction" />
+          <label for="se-construction">{{
+            t('RESTAURANTS.settings.underConstruction')
+          }}</label>
+        </div>
+      </div>
+    </div>
+
+    <app-form-save-bar
+      [status]="state().status"
+      [message]="state().message"
+      [canSave]="canSave()"
+      [canReset]="changed()"
+      (save)="save()"
+      (discard)="reset()" />
+  </form>
+</ng-container>

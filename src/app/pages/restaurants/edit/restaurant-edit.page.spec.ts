@@ -170,6 +170,29 @@ describe('RestaurantEditPageComponent', () => {
     }
   })
 
+  it('shows the forms AND the read-only values of Basics and Settings', () => {
+    const basics = el().querySelector('[data-edit-slot="basics"]')!
+    for (const tag of [
+      'app-basics-edit',
+      'app-logo-edit',
+      'app-ordering-settings-edit'
+    ]) {
+      expect(basics.querySelector(tag)).not.toBeNull()
+    }
+    expect(
+      el().querySelector('[data-edit-slot="settings"] app-settings-edit')
+    ).not.toBeNull()
+    // The read values stay visible next to the forms.
+    const t = text()
+    expect(t).toContain('diner.example.com')
+    expect(t).toContain('A diner')
+    expect(t).toContain('CurrencyEGP')
+    expect(t).toContain('Tax rate14% (fixed)')
+    expect(el().querySelector<HTMLInputElement>('#be-nameEn')?.value).toBe(
+      'Diner'
+    )
+  })
+
   it('gives read-only reasons and no add or delete control', () => {
     expect(text()).toContain('The current plan cannot be changed here.')
     expect(text()).toContain('Menu counts cannot be changed here.')

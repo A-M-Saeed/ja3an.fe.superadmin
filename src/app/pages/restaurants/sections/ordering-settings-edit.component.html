@@ -1,0 +1,85 @@
+<ng-container *transloco="let t">
+  <form class="ef" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h3 class="ef__title">
+      {{ t('RESTAURANTS.edit.sectionTitles.ordering') }}
+    </h3>
+
+    <div class="ef__grid">
+      <div class="ef__field">
+        <div class="ef__switch">
+          <p-toggleswitch
+            inputId="os-offersDelivery"
+            formControlName="offersDelivery" />
+          <label for="os-offersDelivery">{{
+            t('RESTAURANTS.ordering.offersDelivery')
+          }}</label>
+        </div>
+      </div>
+      <div class="ef__field">
+        <div class="ef__switch">
+          <p-toggleswitch
+            inputId="os-offersPickup"
+            formControlName="offersPickup" />
+          <label for="os-offersPickup">{{
+            t('RESTAURANTS.ordering.offersPickup')
+          }}</label>
+        </div>
+      </div>
+      <div class="ef__field">
+        <span class="ef__label" id="os-timing-l">{{
+          t('RESTAURANTS.ordering.paymentTiming.label')
+        }}</span>
+        <p-select
+          [style]="{ inlineSize: '100%' }"
+          [options]="timings"
+          ariaLabelledBy="os-timing-l"
+          formControlName="paymentTiming">
+          <ng-template #selectedItem let-code>
+            {{ t('RESTAURANTS.ordering.paymentTiming.' + code) }}
+          </ng-template>
+          <ng-template #item let-code>
+            {{ t('RESTAURANTS.ordering.paymentTiming.' + code) }}
+          </ng-template>
+        </p-select>
+        @if (clientError('paymentTiming'); as key) {
+          <p class="ef__error" role="alert">{{ t(key) }}</p>
+        } @else if (serverError('paymentTiming'); as msg) {
+          <p class="ef__error" role="alert">{{ msg }}</p>
+        }
+      </div>
+      <div class="ef__field">
+        <label class="ef__label" for="os-hold">{{
+          t('RESTAURANTS.ordering.holdMinutes')
+        }}</label>
+        <input
+          id="os-hold"
+          type="number"
+          pInputText
+          [min]="holdMin"
+          [max]="holdMax"
+          step="1"
+          formControlName="payFirstHoldMinutes"
+          [attr.aria-describedby]="describedBy('payFirstHoldMinutes')" />
+        <p class="ef__hint">
+          {{ t('RESTAURANTS.edit.ordering.holdMinutesHint') }}
+        </p>
+        @if (clientError('payFirstHoldMinutes'); as key) {
+          <p class="ef__error" role="alert" id="os-hold-err">{{ t(key) }}</p>
+        } @else if (serverError('payFirstHoldMinutes'); as msg) {
+          <p class="ef__error" role="alert" id="os-hold-err">{{ msg }}</p>
+        }
+      </div>
+    </div>
+    @if (serverError('confirmMenuOnly'); as msg) {
+      <p class="ef__error" role="alert">{{ msg }}</p>
+    }
+
+    <app-form-save-bar
+      [status]="state().status"
+      [message]="state().message"
+      [canSave]="canSave()"
+      [canReset]="changed()"
+      (save)="save()"
+      (discard)="reset()" />
+  </form>
+</ng-container>

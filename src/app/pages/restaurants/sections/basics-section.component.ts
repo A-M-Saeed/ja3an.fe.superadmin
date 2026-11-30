@@ -27,8 +27,9 @@ const SOCIALS = [
 ] as const
 
 /**
- * Basics of the restaurant. `mode="view"` is read-only; `mode="edit"` shows
- * the projected `[sectionEdit]` content (the P6 forms) instead. Online
+ * Basics of the restaurant. `mode="view"` is read-only; `mode="edit"` keeps
+ * every read-only value visible and adds the projected `[sectionEdit]` forms
+ * (the P6 forms) below them. Online
  * payment, cash on delivery and under construction are in Settings only.
  * Cuisine, price range and business type go through `LookupsStore.label`.
  */

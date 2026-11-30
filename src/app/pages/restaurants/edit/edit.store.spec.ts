@@ -475,4 +475,38 @@ describe('EditStore', () => {
     expect(store.sectionState('basics')().status).toBe('dirty')
     expect(unsaved.hasUnsaved()).toBe(true)
   })
+
+  it('serialises the saves of one branch so an older snapshot cannot arrive last', async () => {
+    const first = new Subject<EditResponse<unknown>>()
+    const second = new Subject<EditResponse<unknown>>()
+    const callSecond = jest.fn(() => second)
+    const p1 = store.save('branch:b1:hours', 'branch', () => first)
+    const p2 = store.save('branch:b1:delivery', 'branch', callSecond)
+    const other = store.save('branch:b2', 'branch', () =>
+      of({ section: {}, expiresAt: 'x' })
+    )
+    expect(store.sectionState('branch:b1:delivery')().status).toBe('saving')
+    await other
+    expect(callSecond).not.toHaveBeenCalled()
+    first.next({ section: { n: 1 }, expiresAt: 'x' })
+    first.complete()
+    await p1
+    await new Promise((r) => setTimeout(r))
+    expect(callSecond).toHaveBeenCalledTimes(1)
+    second.next({ section: { n: 2 }, expiresAt: 'x' })
+    second.complete()
+    expect(await p2).toBe(true)
+    expect(
+      details.patchSection.mock.calls.map((c) => (c[1] as { n?: number }).n)
+    ).toEqual([undefined, 1, 2])
+  })
+
+  it('still starts the next branch save after a failed one', async () => {
+    const p1 = store.save('branch:b1', 'branch', () => fail('Server'))
+    const p2 = store.save('branch:b1:hours', 'branch', () =>
+      of({ section: {}, expiresAt: 'x' })
+    )
+    expect(await p1).toBe(false)
+    expect(await p2).toBe(true)
+  })
 })

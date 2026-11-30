@@ -20,7 +20,8 @@ describe('EditBannerComponent', () => {
       number: 7,
       restaurantName: 'Pizza',
       message: '<b>fix</b> it',
-      expiresAt: new Date(NOW + 3 * 86_400_000).toISOString()
+      // 30 s of slack: the clock keeps running while the test renders
+      expiresAt: new Date(NOW + 3 * 86_400_000 + 30_000).toISOString()
     })
     const t = el().textContent ?? ''
     expect(t).toContain('Request 7')

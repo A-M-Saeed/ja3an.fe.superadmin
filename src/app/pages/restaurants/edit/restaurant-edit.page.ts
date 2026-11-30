@@ -13,13 +13,22 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
 import { SkeletonModule } from 'primeng/skeleton'
 import { displayName } from '@core/restaurant-options/restaurant-name'
+import { BasicsEditComponent } from '../sections/basics-edit.component'
 import { BasicsSectionComponent } from '../sections/basics-section.component'
+import { BranchInfoEditComponent } from '../sections/branch-info-edit.component'
 import { BranchesSectionComponent } from '../sections/branches-section.component'
+import { DeliveryEditComponent } from '../sections/delivery-edit.component'
+import { DeviceEditComponent } from '../sections/device-edit.component'
 import { DevicesSectionComponent } from '../sections/devices-section.component'
 import { FinancialsSectionComponent } from '../sections/financials-section.component'
+import { LocationEditComponent } from '../sections/location-edit.component'
+import { LogoEditComponent } from '../sections/logo-edit.component'
 import { MenuCountsSectionComponent } from '../sections/menu-counts-section.component'
+import { OrderingSettingsEditComponent } from '../sections/ordering-settings-edit.component'
 import { PlanSectionComponent } from '../sections/plan-section.component'
+import { SettingsEditComponent } from '../sections/settings-edit.component'
 import { SettingsSectionComponent } from '../sections/settings-section.component'
+import { WorkingHoursEditComponent } from '../sections/working-hours-edit.component'
 import { RestaurantDetailsStore } from '../restaurant-details.store'
 import { RestaurantFinancialsStore } from '../restaurant-financials.store'
 import { localizedName } from '../restaurants.mappers'
@@ -38,18 +47,27 @@ import { EditStore } from './edit.store'
 @Component({
   selector: 'app-restaurant-edit-page',
   imports: [
+    BasicsEditComponent,
     BasicsSectionComponent,
+    BranchInfoEditComponent,
     BranchesSectionComponent,
     ButtonModule,
+    DeliveryEditComponent,
+    DeviceEditComponent,
     DevicesSectionComponent,
     EditBannerComponent,
     FinancialsSectionComponent,
+    LocationEditComponent,
+    LogoEditComponent,
     MenuCountsSectionComponent,
+    OrderingSettingsEditComponent,
     PlanSectionComponent,
     RouterLink,
+    SettingsEditComponent,
     SettingsSectionComponent,
     SkeletonModule,
-    TranslocoDirective
+    TranslocoDirective,
+    WorkingHoursEditComponent
   ],
   templateUrl: './restaurant-edit.page.html',
   styleUrl: './restaurant-edit.page.scss',

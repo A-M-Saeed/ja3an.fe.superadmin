@@ -72,6 +72,13 @@ const PRISTINE: SectionState = {
   fieldErrors: {}
 }
 
+/** The branch or device a section key belongs to (`branch:1:hours` gives `branch:1`). */
+function laneOf(key: string): string | null {
+  const m = /^(branch|location|device):([^:]+)/.exec(key)
+  if (!m) return null
+  return `${m[1] === 'device' ? 'device' : 'branch'}:${m[2]}`
+}
+
 const lowerFirst = (s: string): string =>
   s ? s.charAt(0).toLowerCase() + s.slice(1) : s
 
@@ -238,7 +245,16 @@ export class EditStore {
     // still unsaved when the response arrives.
     const sent = this.textOf(key)
     this.setState(key, { status: 'saving', message: null, fieldErrors: {} })
+    // Saves of one branch (info, hours, delivery, location) or one device run
+    // one after the other: each response replaces the whole item, so an older
+    // snapshot must not arrive after a newer one.
+    const lane = laneOf(key)
+    const turn = this.enterLane(lane)
     try {
+      if (lane) {
+        await turn.ready
+        if (this._phase() !== 'editing') return false
+      }
       const res = await firstValueFrom(call(this.editApi, grantId))
       if (this._phase() !== 'editing') return false
       this.details.patchSection(target, res.section, res.expiresAt)
@@ -253,6 +269,8 @@ export class EditStore {
     } catch (err) {
       await this.handleSaveError(key, err)
       return false
+    } finally {
+      turn.release()
     }
   }
 
@@ -343,6 +361,25 @@ export class EditStore {
   }
 
   // ---- internals ----
+
+  private readonly lanes = new Map<string, Promise<void>>()
+
+  /** Joins the queue of `lane`: `ready` resolves when earlier saves are done. */
+  private enterLane(lane: string | null): {
+    ready: Promise<void>
+    release: () => void
+  } {
+    if (!lane) return { ready: Promise.resolve(), release: () => undefined }
+    const previous = this.lanes.get(lane) ?? Promise.resolve()
+    let release!: () => void
+    const mine = new Promise<void>((resolve) => (release = resolve))
+    const tail = previous.then(() => mine)
+    this.lanes.set(lane, tail)
+    void tail.then(() => {
+      if (this.lanes.get(lane) === tail) this.lanes.delete(lane)
+    })
+    return { ready: previous, release }
+  }
 
   private async handleSaveError(key: string, err: unknown): Promise<void> {
     const error = toApiError(err)

@@ -1,0 +1,67 @@
+<ng-container *transloco="let t">
+  <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
+    <h4 class="form__title">
+      {{ t('RESTAURANTS.edit.sectionTitles.device') }}
+    </h4>
+    <div class="field">
+      <label [for]="'dv-' + device().id + '-name'">{{
+        t('RESTAURANTS.devices.name')
+      }}</label>
+      <input
+        pInputText
+        type="text"
+        [id]="'dv-' + device().id + '-name'"
+        [value]="name()"
+        [attr.aria-invalid]="nameError() || nameServerError() ? 'true' : null"
+        [attr.aria-describedby]="
+          nameError() || nameServerError()
+            ? 'dv-' + device().id + '-name-err'
+            : null
+        "
+        (input)="onName($event)" />
+      @if (nameError()) {
+        <span
+          class="field__error"
+          role="alert"
+          [id]="'dv-' + device().id + '-name-err'"
+          >{{ t('RESTAURANTS.edit.device.errors.name') }}</span
+        >
+      } @else if (nameServerError(); as s) {
+        <span
+          class="field__error"
+          role="alert"
+          [id]="'dv-' + device().id + '-name-err'"
+          >{{ s }}</span
+        >
+      }
+    </div>
+
+    <app-form-save-bar
+      [status]="state().status"
+      [message]="state().message"
+      [canSave]="canSave()"
+      [canReset]="changed()"
+      (save)="save()"
+      (discard)="reset()" />
+
+    @if (isActive()) {
+      <div>
+        <p-button
+          type="button"
+          severity="danger"
+          [outlined]="true"
+          [label]="t('RESTAURANTS.edit.device.deactivate')"
+          [loading]="deactivateState().status === 'saving'"
+          [disabled]="deactivateState().status === 'saving'"
+          (onClick)="deactivate()" />
+        @if (deactivateState().message; as m) {
+          <p class="field__error" role="alert">{{ m }}</p>
+        }
+      </div>
+    } @else {
+      <p class="form__note" role="status">
+        {{ t('RESTAURANTS.edit.device.nowInactive') }}
+      </p>
+    }
+  </form>
+</ng-container>

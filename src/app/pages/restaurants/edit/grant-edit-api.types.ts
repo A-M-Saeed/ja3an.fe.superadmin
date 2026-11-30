@@ -54,7 +54,8 @@ export interface OrderingSettingsRequest {
   offersDelivery: boolean
   offersPickup: boolean
   paymentTiming: PaymentTiming
-  payFirstHoldMinutes: number
+  /** Null only when the stored value was null and the user left it alone. */
+  payFirstHoldMinutes: number | null
   /** True only when both channels are off and the user confirmed. */
   confirmMenuOnly: boolean
 }

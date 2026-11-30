@@ -1,0 +1,95 @@
+<ng-container *transloco="let t">
+  <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
+    <h4 class="form__title">
+      {{ t('RESTAURANTS.edit.sectionTitles.workingHours') }}
+    </h4>
+    <ul class="days">
+      @for (row of rows(); track row.day; let i = $index) {
+        <li class="days__row">
+          <span class="days__day">{{
+            t('RESTAURANTS.hours.days.' + row.day)
+          }}</span>
+          <div class="field">
+            <label [for]="'wh-' + branch().id + '-' + row.day + '-from'">{{
+              t('RESTAURANTS.hours.from')
+            }}</label>
+            <input
+              pInputText
+              type="text"
+              class="ltr days__time"
+              dir="ltr"
+              inputmode="numeric"
+              maxlength="5"
+              placeholder="HH:mm"
+              [id]="'wh-' + branch().id + '-' + row.day + '-from'"
+              [value]="row.from"
+              [attr.aria-invalid]="errors()[i] ? 'true' : null"
+              [attr.aria-describedby]="
+                errors()[i]
+                  ? 'wh-' + branch().id + '-' + row.day + '-err'
+                  : null
+              "
+              (input)="onTime(i, 'from', $event)" />
+          </div>
+          <div class="field">
+            <label [for]="'wh-' + branch().id + '-' + row.day + '-to'">{{
+              t('RESTAURANTS.hours.to')
+            }}</label>
+            <input
+              pInputText
+              type="text"
+              class="ltr days__time"
+              dir="ltr"
+              inputmode="numeric"
+              maxlength="5"
+              placeholder="HH:mm"
+              [id]="'wh-' + branch().id + '-' + row.day + '-to'"
+              [value]="row.to"
+              [attr.aria-invalid]="errors()[i] ? 'true' : null"
+              [attr.aria-describedby]="
+                errors()[i]
+                  ? 'wh-' + branch().id + '-' + row.day + '-err'
+                  : null
+              "
+              (input)="onTime(i, 'to', $event)" />
+          </div>
+          <div class="field field--check">
+            <p-checkbox
+              [inputId]="'wh-' + branch().id + '-' + row.day + '-24'"
+              [binary]="true"
+              [ngModel]="row.is24Hours"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="setRow(i, { is24Hours: $event })" />
+            <label [for]="'wh-' + branch().id + '-' + row.day + '-24'">{{
+              t('RESTAURANTS.hours.allDay')
+            }}</label>
+          </div>
+          @if (overnight()[i]) {
+            <span class="days__overnight">{{
+              t('RESTAURANTS.edit.hours.overnightNote')
+            }}</span>
+          }
+          @if (errors()[i]; as k) {
+            <span
+              class="field__error days__error"
+              role="alert"
+              [id]="'wh-' + branch().id + '-' + row.day + '-err'"
+              >{{ t('RESTAURANTS.edit.hours.errors.' + k) }}</span
+            >
+          }
+        </li>
+      }
+    </ul>
+    @if (daysError(); as e) {
+      <span class="field__error" role="alert">{{ e }}</span>
+    }
+
+    <app-form-save-bar
+      [status]="state().status"
+      [message]="state().message"
+      [canSave]="canSave()"
+      [canReset]="changed()"
+      (save)="save()"
+      (discard)="reset()" />
+  </form>
+</ng-container>

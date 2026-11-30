@@ -468,6 +468,18 @@
       "settings": {
         "payFirstBlocksOnlineOff": "Online payment cannot be turned off while payment timing is Pay first."
       },
+      "branchInfo": {
+        "nameAr": "Branch name (Arabic)",
+        "nameEn": "Branch name (English)",
+        "addressAr": "Address (Arabic)",
+        "addressEn": "Address (English)",
+        "readOnlyNote": "City, governorate, country, main branch and disabled state are shown above and cannot be changed.",
+        "errors": {
+          "name": "Enter a name of 2 to 100 characters.",
+          "address": "The address can be up to 300 characters.",
+          "phone": "Enter 7 to 16 digits, with an optional + at the start."
+        }
+      },
       "hours": {
         "open": "Open",
         "overnightNote": "Ends the next day",
@@ -475,11 +487,13 @@
           "oneTime": "Enter both times or neither.",
           "equalTimes": "The opening and closing times cannot be the same.",
           "timesOn24h": "A 24-hour day has no opening or closing time.",
-          "timesOnClosed": "A closed day has no opening or closing time."
+          "timesOnClosed": "A closed day has no opening or closing time.",
+          "invalidTime": "Enter the time as HH:mm, for example 09:30."
         }
       },
       "location": {
         "clickMap": "Click the map to set the branch location.",
+        "noPoint": "No location is set yet. Click the map or enter the latitude and longitude.",
         "outsideEgypt": "The location must be inside Egypt. The last valid point was kept.",
         "invalidNumber": "Enter a valid number."
       },
@@ -487,14 +501,22 @@
         "feeOn": "Charge a delivery fee",
         "feeAmount": "Fee amount",
         "feeHint": "Amount in {{currency}}",
-        "distanceHint": "Entered in kilometres."
+        "distanceHint": "Entered in kilometres.",
+        "preview": "Preview",
+        "errors": {
+          "amount": "Enter a fee greater than 0.",
+          "distance": "Enter a distance greater than 0."
+        }
       },
       "device": {
         "rename": "Rename",
         "deactivate": "Deactivate",
         "deactivateTitle": "Deactivate this device?",
         "deactivateWarning": "Sessions on this device end immediately. It can only be used again with a new activation code. This cannot be undone.",
-        "nowInactive": "This device is inactive."
+        "nowInactive": "This device is inactive.",
+        "errors": {
+          "name": "Enter a name of 1 to 60 characters."
+        }
       },
       "readOnly": {
         "plan": "The current plan cannot be changed here.",

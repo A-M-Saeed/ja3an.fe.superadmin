@@ -3,9 +3,7 @@
     <h2 class="section__title" id="basics-title">
       {{ t('RESTAURANTS.sections.basics') }}
     </h2>
-    @if (mode() === 'edit') {
-      <ng-content select="[sectionEdit]" />
-    } @else if (basics(); as b) {
+    @if (basics(); as b) {
       <div class="logo">
         @if (logo(); as url) {
           <img
@@ -132,6 +130,9 @@
       </dl>
     } @else {
       <p class="section__empty">{{ t('COMMON.notAvailable') }}</p>
+    }
+    @if (mode() === 'edit') {
+      <ng-content select="[sectionEdit]" />
     }
   </section>
 </ng-container>

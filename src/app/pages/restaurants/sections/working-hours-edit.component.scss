@@ -1,0 +1,36 @@
+.days {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: end;
+    padding-block-end: 0.5rem;
+    border-block-end: 1px solid var(--line);
+  }
+
+  &__day {
+    flex: 0 0 6rem;
+    padding-block-end: 0.5rem;
+    font-weight: var(--fw-bold);
+  }
+
+  &__time {
+    inline-size: 6rem;
+  }
+
+  &__overnight {
+    padding-block-end: 0.5rem;
+    font-size: var(--fs-xs);
+    color: var(--gray-600);
+  }
+
+  &__error {
+    flex-basis: 100%;
+  }
+}

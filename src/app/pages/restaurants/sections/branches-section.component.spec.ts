@@ -1,4 +1,10 @@
-import { ComponentFixture } from '@angular/core/testing'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  viewChild
+} from '@angular/core'
+import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { Subject } from 'rxjs'
 import {
   MAP_ADAPTER_FACTORY,
@@ -13,7 +19,10 @@ import {
   setupComponent,
   text
 } from '../restaurants-testing'
-import { BranchesSectionComponent } from './branches-section.component'
+import {
+  BranchesSectionComponent,
+  type BranchEditContext
+} from './branches-section.component'
 
 class FakeMapAdapter implements MapAdapter {
   readonly clicked$ = new Subject<MapPoint>().asObservable()
@@ -26,6 +35,25 @@ class FakeMapAdapter implements MapAdapter {
   }
   moveMarker = jest.fn()
   destroy = jest.fn()
+}
+
+@Component({
+  imports: [BranchesSectionComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ng-template #edit let-branch
+      ><span class="edit-slot">edit {{ branch.id }}</span></ng-template
+    >
+    <app-branches-section
+      [branches]="branches"
+      currency="EGP"
+      mode="edit"
+      [branchEditTemplate]="tpl()" />
+  `
+})
+class HostComponent {
+  readonly tpl = viewChild<TemplateRef<BranchEditContext>>('edit')
+  branches = [makeBranch({ workSchedule: [{ day: 'SAT', is24Hours: true }] })]
 }
 
 describe('BranchesSectionComponent', () => {
@@ -119,5 +147,28 @@ describe('BranchesSectionComponent', () => {
   it('has no editing control in view mode', async () => {
     await render(fixture, { branches: [makeBranch()], mode: 'view' })
     expect(hasEditingControl(el())).toBe(false)
+  })
+
+  it('keeps every read-only detail visible in edit mode beside the edit slot', async () => {
+    TestBed.resetTestingModule()
+    const factory: MapAdapterFactory = () => Promise.resolve(adapter)
+    const host = await setupComponent(HostComponent, [
+      { provide: MAP_ADAPTER_FACTORY, useValue: factory }
+    ])
+    await render(host, {})
+    const root: HTMLElement = host.nativeElement
+    expect(root.querySelector('.edit-slot')?.textContent).toBe('edit b1')
+    const t = text(root)
+    expect(t).toContain('Main branch')
+    expect(t).toContain('1 Nile St')
+    expect(t).toContain('Phone number 0100000000')
+    expect(t).toContain('City Cairo')
+    expect(t).toContain('Governorate Cairo Gov')
+    expect(t).toContain('Country Egypt')
+    expect(t).toContain('Pickup disabled Yes')
+    expect(t).toContain('Delivery fee 15.00 EGP')
+    expect(t).toContain('Maximum delivery distance (km) 8 km')
+    expect(root.querySelectorAll('.hours__row')).toHaveLength(7)
+    expect(root.querySelector('app-zones-map')).not.toBeNull()
   })
 })

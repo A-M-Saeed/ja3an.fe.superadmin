@@ -1,0 +1,92 @@
+<ng-container *transloco="let t">
+  <form class="loc" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h4 class="loc__title">
+      {{ t('RESTAURANTS.edit.sectionTitles.location') }}
+    </h4>
+
+    <app-zones-map
+      [zones]="branch().deliveryZones"
+      [latitude]="point()?.latitude ?? null"
+      [longitude]="point()?.longitude ?? null"
+      [pointEditable]="true"
+      (pointClicked)="onMapClick($event)" />
+
+    @if (!point()) {
+      <p class="loc__empty" data-testid="location-empty">
+        {{ t('RESTAURANTS.edit.location.noPoint') }}
+      </p>
+    }
+
+    <div class="loc__fields">
+      <div class="loc__field">
+        <label [for]="'lat-' + branch().id">{{
+          t('RESTAURANTS.branch.latitude')
+        }}</label>
+        <input
+          pInputText
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
+          autocomplete="off"
+          formControlName="latitude"
+          [id]="'lat-' + branch().id"
+          [attr.aria-invalid]="latError() || latServerError() ? 'true' : null"
+          [attr.aria-describedby]="'lat-err-' + branch().id"
+          (blur)="onBlur()" />
+        <small class="loc__error" [id]="'lat-err-' + branch().id">{{
+          latError() || latServerError()
+        }}</small>
+      </div>
+      <div class="loc__field">
+        <label [for]="'lng-' + branch().id">{{
+          t('RESTAURANTS.branch.longitude')
+        }}</label>
+        <input
+          pInputText
+          type="text"
+          inputmode="decimal"
+          dir="ltr"
+          autocomplete="off"
+          formControlName="longitude"
+          [id]="'lng-' + branch().id"
+          [attr.aria-invalid]="lngError() || lngServerError() ? 'true' : null"
+          [attr.aria-describedby]="'lng-err-' + branch().id"
+          (blur)="onBlur()" />
+        <small class="loc__error" [id]="'lng-err-' + branch().id">{{
+          lngError() || lngServerError()
+        }}</small>
+      </div>
+    </div>
+
+    @if (rejected()) {
+      <p class="loc__error" role="alert" data-testid="location-outside">
+        {{ t('RESTAURANTS.edit.location.outsideEgypt') }}
+      </p>
+    }
+    @if (state().message) {
+      <p class="loc__error" role="alert" data-testid="location-server-error">
+        {{ state().message }}
+      </p>
+    }
+
+    <div class="loc__actions">
+      <p-button
+        type="submit"
+        size="small"
+        [label]="t('RESTAURANTS.edit.actions.save')"
+        [loading]="saving()"
+        [disabled]="!canSave()" />
+      <p-button
+        type="button"
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        [label]="t('RESTAURANTS.edit.actions.reset')"
+        [disabled]="!dirty() || saving()"
+        (onClick)="discard()" />
+      <span class="loc__status" role="status">{{
+        t('RESTAURANTS.edit.state.' + state().status)
+      }}</span>
+    </div>
+  </form>
+</ng-container>

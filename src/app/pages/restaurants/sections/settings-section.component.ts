@@ -6,7 +6,7 @@ import type { Settings } from '../restaurant-details.types'
  * Restaurant settings: currency, the fixed 14% tax rate (read-only text) and
  * the tax on/off state, online payment, cash on delivery and under
  * construction (the single placement of these three, FR-060). `mode="edit"`
- * shows the projected `[sectionEdit]` content instead.
+ * keeps these values visible and adds the projected `[sectionEdit]` form below.
  */
 @Component({
   selector: 'app-settings-section',
@@ -17,9 +17,7 @@ import type { Settings } from '../restaurant-details.types'
         <h2 class="section__title" id="settings-title">
           {{ t('RESTAURANTS.sections.settings') }}
         </h2>
-        @if (mode() === 'edit') {
-          <ng-content select="[sectionEdit]" />
-        } @else if (settings(); as s) {
+        @if (settings(); as s) {
           <dl class="kv">
             <div class="kv__item">
               <dt>{{ t('RESTAURANTS.settings.currency') }}</dt>
@@ -76,6 +74,9 @@ import type { Settings } from '../restaurant-details.types'
           </dl>
         } @else {
           <p class="section__empty">{{ t('COMMON.notAvailable') }}</p>
+        }
+        @if (mode() === 'edit') {
+          <ng-content select="[sectionEdit]" />
         }
       </section>
     </ng-container>

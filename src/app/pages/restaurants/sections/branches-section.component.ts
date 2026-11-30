@@ -26,8 +26,8 @@ export interface BranchEditContext {
 
 /**
  * The branches of a restaurant. `mode="view"` is read-only. In `mode="edit"`
- * each branch renders `branchEditTemplate` (the P6 forms) instead of its
- * read-only details.
+ * each branch keeps ALL its read-only details and renders `branchEditTemplate`
+ * (the P6 forms) below them.
  */
 @Component({
   selector: 'app-branches-section',

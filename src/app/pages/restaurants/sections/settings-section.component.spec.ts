@@ -33,6 +33,17 @@ describe('SettingsSectionComponent', () => {
     expect(t).toContain('Under construction On')
   })
 
+  it('keeps the read-only values visible in edit mode', async () => {
+    await render(fixture, { settings: makeSettings(), mode: 'edit' })
+    const t = text(el())
+    expect(t).toContain('Currency EGP')
+    expect(t).toContain('Tax rate 14% (fixed)')
+    expect(t).toContain('Tax enabled On')
+    expect(t).toContain('Online payment On')
+    expect(t).toContain('Cash on delivery Off')
+    expect(t).toContain('Under construction On')
+  })
+
   it('has no editing control in view mode', async () => {
     await render(fixture, { settings: makeSettings(), mode: 'view' })
     expect(hasEditingControl(el())).toBe(false)

@@ -20,111 +20,108 @@
                 <span class="chip">{{ t('RESTAURANTS.branch.disabled') }}</span>
               }
             </h3>
+            <dl class="kv">
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.branch.address') }}</dt>
+                <dd>{{ address(branch) || t('COMMON.notAvailable') }}</dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.branch.phone') }}</dt>
+                <dd>
+                  @if (branch.phoneNumber) {
+                    <bdi dir="ltr">{{ branch.phoneNumber }}</bdi>
+                  } @else {
+                    {{ t('COMMON.notAvailable') }}
+                  }
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.branch.alternativePhone') }}</dt>
+                <dd>
+                  @if (branch.alternativePhoneNumber) {
+                    <bdi dir="ltr">{{ branch.alternativePhoneNumber }}</bdi>
+                  } @else {
+                    {{ t('COMMON.notAvailable') }}
+                  }
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.branch.city') }}</dt>
+                <dd>
+                  {{
+                    place(branch.cityNameAr, branch.cityName) ||
+                      t('COMMON.notAvailable')
+                  }}
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.branch.governorate') }}</dt>
+                <dd>
+                  {{
+                    place(branch.governerateNameAr, branch.governerateName) ||
+                      t('COMMON.notAvailable')
+                  }}
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.branch.country') }}</dt>
+                <dd>
+                  {{
+                    place(branch.countryNameAr, branch.countryName) ||
+                      t('COMMON.notAvailable')
+                  }}
+                </dd>
+              </div>
+            </dl>
+
+            <h4 class="section__subtitle">
+              {{ t('RESTAURANTS.branch.flags.title') }}
+            </h4>
+            <dl class="kv">
+              @for (flag of flags(branch); track flag.key) {
+                <div class="kv__item">
+                  <dt>{{ t('RESTAURANTS.branch.flags.' + flag.key) }}</dt>
+                  <dd>{{ flag.on ? t('COMMON.yes') : t('COMMON.no') }}</dd>
+                </div>
+              }
+            </dl>
+
+            <h4 class="section__subtitle">
+              {{ t('RESTAURANTS.delivery.title') }}
+            </h4>
+            <dl class="kv">
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.delivery.fee') }}</dt>
+                <dd>
+                  <bdi dir="ltr">{{ fee(branch) | money: currency() }}</bdi>
+                  @if (!branch.delivery.enableDeliveryAmountService) {
+                    <span class="muted">
+                      ({{ t('RESTAURANTS.delivery.feeOff') }})</span
+                    >
+                  }
+                </dd>
+              </div>
+              <div class="kv__item">
+                <dt>{{ t('RESTAURANTS.delivery.maxDistance') }}</dt>
+                <dd>
+                  <bdi dir="ltr">{{
+                    branch.delivery.maximumDeliveryDistance | kmFromMetres
+                  }}</bdi>
+                </dd>
+              </div>
+            </dl>
+
+            <app-working-hours-view [schedule]="branch.workSchedule" />
+
+            <app-zones-map
+              [zones]="branch.deliveryZones"
+              [latitude]="branch.latitude ?? null"
+              [longitude]="branch.longitude ?? null"
+              [label]="t('RESTAURANTS.zonesMap.label') + ': ' + name(branch)" />
             @if (mode() === 'edit' && branchEditTemplate(); as tpl) {
               <ng-container
                 [ngTemplateOutlet]="tpl"
                 [ngTemplateOutletContext]="{ $implicit: branch }" />
-            } @else {
-              <dl class="kv">
-                <div class="kv__item">
-                  <dt>{{ t('RESTAURANTS.branch.address') }}</dt>
-                  <dd>{{ address(branch) || t('COMMON.notAvailable') }}</dd>
-                </div>
-                <div class="kv__item">
-                  <dt>{{ t('RESTAURANTS.branch.phone') }}</dt>
-                  <dd>
-                    @if (branch.phoneNumber) {
-                      <bdi dir="ltr">{{ branch.phoneNumber }}</bdi>
-                    } @else {
-                      {{ t('COMMON.notAvailable') }}
-                    }
-                  </dd>
-                </div>
-                <div class="kv__item">
-                  <dt>{{ t('RESTAURANTS.branch.alternativePhone') }}</dt>
-                  <dd>
-                    @if (branch.alternativePhoneNumber) {
-                      <bdi dir="ltr">{{ branch.alternativePhoneNumber }}</bdi>
-                    } @else {
-                      {{ t('COMMON.notAvailable') }}
-                    }
-                  </dd>
-                </div>
-                <div class="kv__item">
-                  <dt>{{ t('RESTAURANTS.branch.city') }}</dt>
-                  <dd>
-                    {{
-                      place(branch.cityNameAr, branch.cityName) ||
-                        t('COMMON.notAvailable')
-                    }}
-                  </dd>
-                </div>
-                <div class="kv__item">
-                  <dt>{{ t('RESTAURANTS.branch.governorate') }}</dt>
-                  <dd>
-                    {{
-                      place(branch.governerateNameAr, branch.governerateName) ||
-                        t('COMMON.notAvailable')
-                    }}
-                  </dd>
-                </div>
-                <div class="kv__item">
-                  <dt>{{ t('RESTAURANTS.branch.country') }}</dt>
-                  <dd>
-                    {{
-                      place(branch.countryNameAr, branch.countryName) ||
-                        t('COMMON.notAvailable')
-                    }}
-                  </dd>
-                </div>
-              </dl>
-
-              <h4 class="section__subtitle">
-                {{ t('RESTAURANTS.branch.flags.title') }}
-              </h4>
-              <dl class="kv">
-                @for (flag of flags(branch); track flag.key) {
-                  <div class="kv__item">
-                    <dt>{{ t('RESTAURANTS.branch.flags.' + flag.key) }}</dt>
-                    <dd>{{ flag.on ? t('COMMON.yes') : t('COMMON.no') }}</dd>
-                  </div>
-                }
-              </dl>
-
-              <h4 class="section__subtitle">
-                {{ t('RESTAURANTS.delivery.title') }}
-              </h4>
-              <dl class="kv">
-                <div class="kv__item">
-                  <dt>{{ t('RESTAURANTS.delivery.fee') }}</dt>
-                  <dd>
-                    <bdi dir="ltr">{{ fee(branch) | money: currency() }}</bdi>
-                    @if (!branch.delivery.enableDeliveryAmountService) {
-                      <span class="muted">
-                        ({{ t('RESTAURANTS.delivery.feeOff') }})</span
-                      >
-                    }
-                  </dd>
-                </div>
-                <div class="kv__item">
-                  <dt>{{ t('RESTAURANTS.delivery.maxDistance') }}</dt>
-                  <dd>
-                    <bdi dir="ltr">{{
-                      branch.delivery.maximumDeliveryDistance | kmFromMetres
-                    }}</bdi>
-                  </dd>
-                </div>
-              </dl>
-
-              <app-working-hours-view [schedule]="branch.workSchedule" />
-
-              <app-zones-map
-                [zones]="branch.deliveryZones"
-                [latitude]="branch.latitude ?? null"
-                [longitude]="branch.longitude ?? null"
-                [label]="
-                  t('RESTAURANTS.zonesMap.label') + ': ' + name(branch)
-                " />
             }
           </li>
         }

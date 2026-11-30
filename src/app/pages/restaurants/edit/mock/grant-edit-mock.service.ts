@@ -418,11 +418,16 @@ export class GrantEditMockService implements GrantEditApi {
       errors.add('paymentTiming')
     }
     const minutes = raw['payFirstHoldMinutes']
+    // A stored null may be re-sent unchanged (legacy value).
+    const storedNull =
+      minutes === null &&
+      (details.basics.orderingSettings.payFirstHoldMinutes as unknown) === null
     if (
-      typeof minutes !== 'number' ||
-      !Number.isInteger(minutes) ||
-      minutes < 5 ||
-      minutes > 240
+      !storedNull &&
+      (typeof minutes !== 'number' ||
+        !Number.isInteger(minutes) ||
+        minutes < 5 ||
+        minutes > 240)
     ) {
       errors.add('payFirstHoldMinutes')
     }
@@ -441,7 +446,8 @@ export class GrantEditMockService implements GrantEditApi {
     ordering.offersDelivery = body.offersDelivery
     ordering.offersPickup = body.offersPickup
     ordering.paymentTiming = body.paymentTiming
-    ordering.payFirstHoldMinutes = body.payFirstHoldMinutes
+    ordering.payFirstHoldMinutes =
+      body.payFirstHoldMinutes ?? ordering.payFirstHoldMinutes
     return {
       section: clone(ordering),
       change: {
