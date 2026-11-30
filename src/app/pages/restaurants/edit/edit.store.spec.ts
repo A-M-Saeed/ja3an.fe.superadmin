@@ -9,6 +9,7 @@ import { ConfirmService } from '@shared/services/confirm.service'
 import { ToasterService } from '@shared/services/toaster.service'
 import { UnsavedChangesService } from '@shared/unsaved-changes/unsaved-changes.service'
 import { UnsavedWorkDialogService } from '@shared/unsaved-changes/unsaved-work-dialog.service'
+import { GrantsChangedService } from '@pages/support-requests/grants-changed.service'
 import { GRANTS_API } from '@pages/support-requests/support-requests-api'
 import type { Grant } from '@pages/support-requests/support-requests-api.types'
 import ar from '../../../../assets/i18n/ar.json'
@@ -64,6 +65,7 @@ describe('EditStore', () => {
     updateBasics: jest.fn(),
     updateBranchLocation: jest.fn()
   }
+  const userId = signal<string | null>('me')
   const confirm = jest.fn()
   const toaster = { warning: jest.fn(), error: jest.fn(), info: jest.fn() }
   const navigate = jest.fn()
@@ -75,6 +77,7 @@ describe('EditStore', () => {
 
   beforeEach(async () => {
     order.length = 0
+    userId.set('me')
     jest.resetAllMocks()
     details.expiresAt.set(null)
     grants.getGrant.mockReturnValue(of(grant()))
@@ -101,6 +104,7 @@ describe('EditStore', () => {
         {
           provide: AuthService,
           useValue: {
+            userId,
             registerSessionEndHook: (h: () => Promise<void>) => {
               hook = h
               return () => undefined
@@ -228,6 +232,34 @@ describe('EditStore', () => {
     expect(store.phase()).toBe('ended')
     expect(store.endReason()).toBe('done')
     expect(unsaved.hasUnsaved()).toBe(false)
+  })
+
+  it('a switch of the signed-in user to a non-holder ends edit mode like NotHolder', async () => {
+    markDirty()
+    TestBed.tick()
+    userId.set('someone-else')
+    TestBed.tick()
+    await Promise.resolve()
+    expect(store.phase()).toBe('ended')
+    expect(store.endReason()).toBe('notHolder')
+    expect(order[0]).toBe('clearAll')
+    expect(order).toContain('dialog')
+  })
+
+  it('a switch of the signed-in user back to the holder keeps edit mode', () => {
+    TestBed.tick()
+    userId.set('me')
+    TestBed.tick()
+    expect(store.phase()).toBe('editing')
+  })
+
+  it('Done announces the grant change so the lists store refetches', async () => {
+    const seen = jest.fn()
+    TestBed.inject(GrantsChangedService).changed$.subscribe(seen)
+    confirm.mockResolvedValue(true)
+    grants.complete.mockReturnValue(of(grant({ status: 'Done', version: 10 })))
+    expect(await store.done()).toBe('completed')
+    expect(seen).toHaveBeenCalledTimes(1)
   })
 
   it('Done with a stale version refetches silently, says why and stays', async () => {

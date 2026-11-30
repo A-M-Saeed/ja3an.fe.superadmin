@@ -18,6 +18,10 @@ import {
   isValidLatitude,
   isValidLongitude
 } from '@core/geo/egypt-bounds'
+import {
+  injectTranslationTick,
+  translateIfLoaded
+} from '@core/transloco/translation-ready'
 import type { MapPoint } from '@shared/components/zones-map/map-adapter'
 import { ZonesMapComponent } from '@shared/components/zones-map/zones-map.component'
 import { EditStore } from '../edit/edit.store'
@@ -57,6 +61,7 @@ const format = (n: number | null | undefined): string =>
 export class LocationEditComponent {
   private readonly edit = inject(EditStore)
   private readonly transloco = inject(TranslocoService)
+  private readonly tick = injectTranslationTick()
 
   readonly branch = input.required<Branch>()
 
@@ -232,18 +237,19 @@ export class LocationEditComponent {
   }
 
   private numberError(field: 'latitude' | 'longitude'): string | null {
+    this.tick()
+    const t = (key: string): string =>
+      translateIfLoaded(this.transloco, key) ?? ''
     const text = this.typed()[field].trim()
     // An emptied field is invalid while a point is set (Save would send it).
     if (text === '') {
-      return this.point()
-        ? this.transloco.translate('RESTAURANTS.edit.location.invalidNumber')
-        : null
+      return this.point() ? t('RESTAURANTS.edit.location.invalidNumber') : null
     }
     const n = parse(text)
     if (!Number.isFinite(n)) {
-      return this.transloco.translate('RESTAURANTS.edit.location.invalidNumber')
+      return t('RESTAURANTS.edit.location.invalidNumber')
     }
     const ok = field === 'latitude' ? isValidLatitude(n) : isValidLongitude(n)
-    return ok ? null : this.transloco.translate(`ERRORS.${field}`)
+    return ok ? null : t(`ERRORS.${field}`)
   }
 }

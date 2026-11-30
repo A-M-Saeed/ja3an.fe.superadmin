@@ -30,10 +30,11 @@ export function injectTranslationTick(): Signal<string> {
  */
 export function translateIfLoaded(
   transloco: TranslocoService,
-  key: string
+  key: string,
+  params?: Record<string, unknown>
 ): string | null {
   const dictionary = transloco.getTranslation(transloco.getActiveLang())
   if (!dictionary || Object.keys(dictionary).length === 0) return null
-  const text: unknown = transloco.translate(key)
+  const text: unknown = transloco.translate(key, params)
   return typeof text === 'string' && text !== '' && text !== key ? text : null
 }

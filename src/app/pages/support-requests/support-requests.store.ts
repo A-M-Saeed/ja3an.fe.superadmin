@@ -19,6 +19,7 @@ import {
   isReloading
 } from '@shared/models/resource'
 import { TABLE_ONE_WINDOW_MS, URGENT_WINDOW_MS } from './grant-rules'
+import { GrantsChangedService } from './grants-changed.service'
 import { GRANTS_API } from './support-requests-api'
 import {
   GrantListItem,
@@ -84,6 +85,7 @@ export class SupportRequestsStore {
   private readonly clock = inject(ServerClock)
   private readonly realtime = inject(NOTIFICATIONS_REALTIME)
   private readonly auth = inject(AuthService)
+  private readonly changed = inject(GrantsChangedService)
   private readonly doc = inject(DOCUMENT)
   private readonly destroyRef = inject(DestroyRef)
 
@@ -104,6 +106,7 @@ export class SupportRequestsStore {
   private newFailed = false
   private allFailed = false
   private destroyed = false
+  private entered = false
   private boundaryTimer: ReturnType<typeof setTimeout> | null = null
   private newSub: Subscription | null = null
   private allSub: Subscription | null = null
@@ -154,6 +157,11 @@ export class SupportRequestsStore {
       reconnects.unsubscribe()
     })
 
+    // The route provider keeps this store alive while the user is on another
+    // page: a grant changed there (the edit page's Done) must still reload it.
+    const changes = this.changed.changed$.subscribe(() => this.refresh())
+    this.destroyRef.onDestroy(() => changes.unsubscribe())
+
     const view = this.doc.defaultView
     const onVisible = () => {
       if (this.doc.visibilityState !== 'hidden') this.refreshOnView()
@@ -188,6 +196,19 @@ export class SupportRequestsStore {
    */
   refresh(): void {
     this.run(false)
+  }
+
+  /**
+   * The list page was opened again while this store stayed alive: reload so no
+   * row shows an old state. A load that is already running is fresh enough
+   * (the first visit is served by the load the store starts itself).
+   */
+  refreshOnEnter(): void {
+    if (!this.entered) {
+      this.entered = true
+      return
+    }
+    if (!this.busy) this.run(false)
   }
 
   /**

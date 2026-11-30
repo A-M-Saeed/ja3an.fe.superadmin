@@ -12,6 +12,10 @@ import { RouterLink } from '@angular/router'
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
 import { SkeletonModule } from 'primeng/skeleton'
+import {
+  injectTranslationTick,
+  translateIfLoaded
+} from '@core/transloco/translation-ready'
 import { displayName } from '@core/restaurant-options/restaurant-name'
 import { BasicsEditComponent } from '../sections/basics-edit.component'
 import { BasicsSectionComponent } from '../sections/basics-section.component'
@@ -97,10 +101,14 @@ export class RestaurantEditPageComponent {
     const r = this.edit.grant()?.restaurant
     return r ? displayName(r, this.lang()) : this.name()
   })
+  private readonly tick = injectTranslationTick()
   protected readonly readOnlyReasons = computed(() => {
     this.lang()
+    this.tick()
+    // Empty until the language file is loaded: never the raw key.
     const t = (key: string): string =>
-      this.transloco.translate(`RESTAURANTS.edit.readOnly.${key}`)
+      translateIfLoaded(this.transloco, `RESTAURANTS.edit.readOnly.${key}`) ??
+      ''
     return {
       plan: t('plan'),
       menuCounts: t('menuCounts'),

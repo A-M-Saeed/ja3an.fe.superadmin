@@ -38,6 +38,11 @@ export class SupportRequestsPageComponent {
   private readonly injector = inject(Injector)
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
 
+  constructor() {
+    // The store outlives the page (route provider): reload on every visit.
+    this.store.refreshOnEnter()
+  }
+
   protected open(grantId: string): void {
     void this.router.navigate(['/support-requests', grantId], {
       state: { fromList: true }

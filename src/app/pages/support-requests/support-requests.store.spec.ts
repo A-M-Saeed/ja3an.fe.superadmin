@@ -6,6 +6,7 @@ import { ApiError } from '@core/http/api-error'
 import { NOTIFICATIONS_REALTIME } from '@core/notifications/notifications-realtime'
 import { ServerClock } from '@core/time/server-clock.service'
 import { HOUR_MS } from './grant-rules'
+import { GrantsChangedService } from './grants-changed.service'
 import { GRANTS_API } from './support-requests-api'
 import {
   GrantListItem,
@@ -318,6 +319,20 @@ describe('SupportRequestsStore', () => {
     expect(calls()).toEqual({ news: 2, alls: 2 })
     store.onOwnAction()
     expect(calls()).toEqual({ news: 3, alls: 3 })
+  })
+
+  it('a grant change announced elsewhere (edit page Done) refetches once', () => {
+    create()
+    TestBed.inject(GrantsChangedService).notify()
+    expect(calls()).toEqual({ news: 2, alls: 2 })
+  })
+
+  it('the stale list is reloaded when the list page is entered again', () => {
+    const store = create()
+    store.refreshOnEnter() // first visit: served by the creation load
+    expect(calls()).toEqual({ news: 1, alls: 1 })
+    store.refreshOnEnter() // back from another page, store still alive
+    expect(calls()).toEqual({ news: 2, alls: 2 })
   })
 
   it('triggers during a running refresh cause exactly ONE follow-up', async () => {

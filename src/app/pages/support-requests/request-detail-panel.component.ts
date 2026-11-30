@@ -23,6 +23,7 @@ import { toApiError } from '@core/http/api-error'
 import { translateApiError } from '@core/http/translate-api-error'
 import { ToasterService } from '@shared/services/toaster.service'
 import { GrantDetailStore, GrantErrorReaction } from './grant-detail.store'
+import { GrantsChangedService } from './grants-changed.service'
 import { RequestDetailComponent } from './request-detail/request-detail.component'
 import { GRANTS_API } from './support-requests-api'
 import {
@@ -32,6 +33,9 @@ import {
 } from './support-requests-api.types'
 import { SupportRequestsStore } from './support-requests.store'
 import { TakeoverDialogService } from './takeover-dialog/takeover-dialog.service'
+
+/** Dialogs stacked above the panel (confirm, unsaved work): they own focus. */
+const OVERLAY_DIALOG = '.p-dialog, .p-confirmdialog, .p-dialog-mask'
 
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -97,6 +101,7 @@ const FALLBACK_HEADING = 'sr-new-title'
 export class RequestDetailPanelComponent {
   protected readonly store = inject(GrantDetailStore)
   private readonly list = inject(SupportRequestsStore)
+  private readonly grantsChanged = inject(GrantsChangedService)
   private readonly router = inject(Router)
   private readonly doc = inject(DOCUMENT)
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
@@ -160,6 +165,8 @@ export class RequestDetailPanelComponent {
       if (this.closing || !target || this.host.nativeElement.contains(target)) {
         return
       }
+      // Focus went into a dialog above the panel: let it keep it.
+      if (this.inOverlayDialog(target)) return
       this.focusFirst()
     }
     this.doc.addEventListener('focusin', onDocFocusIn)
@@ -236,7 +243,7 @@ export class RequestDetailPanelComponent {
   private async run(call: Observable<Grant>): Promise<void> {
     const grant = await firstValueFrom(call)
     this.store.applyGrant(grant)
-    this.list.refreshAfterOwnAction()
+    this.grantsChanged.notify()
     this.openEdit(grant)
   }
 
@@ -305,6 +312,8 @@ export class RequestDetailPanelComponent {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    // A dialog above the panel handles its own keys.
+    if (this.overlayDialogOpen()) return
     if (event.key === 'Escape') {
       event.preventDefault()
       this.close()
@@ -365,8 +374,22 @@ export class RequestDetailPanelComponent {
     )
   }
 
+  /** True when `node` is inside a dialog other than the panel itself. */
+  private inOverlayDialog(node: Node | null): boolean {
+    const el = node instanceof Element ? node : (node?.parentElement ?? null)
+    const dialog = el?.closest(OVERLAY_DIALOG)
+    return !!dialog && !this.host.nativeElement.contains(dialog)
+  }
+
+  /** True while a confirm or other dialog is open above the panel. */
+  private overlayDialogOpen(): boolean {
+    return Array.from(this.doc.querySelectorAll(OVERLAY_DIALOG)).some(
+      (d) => !this.host.nativeElement.contains(d)
+    )
+  }
+
   private ensureFocus(): void {
-    if (this.closing) return
+    if (this.closing || this.overlayDialogOpen()) return
     if (!this.initialFocusDone) {
       const close = this.closeButton()
       if (close) {

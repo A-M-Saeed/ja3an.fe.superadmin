@@ -13,6 +13,7 @@ import { NOTIFICATIONS_API } from '../notifications-api'
 import { NOTIFICATIONS_REALTIME } from '../notifications-realtime'
 import {
   DEMO_NOTIFY_DELAY_MS,
+  demoRestaurantNames,
   resetDemoNotificationForTests
 } from './notifications-mock-realtime'
 import {
@@ -147,5 +148,31 @@ describe('mock notifications realtime', () => {
       expect(mockStore<number>('demoNotifiedAt').get()).toBe(stamp)
       expect(loadGrants().filter((g) => g.id === created.id)).toHaveLength(1)
     })
+  })
+})
+
+describe('demoRestaurantNames', () => {
+  it('uses each language own name', () => {
+    expect(demoRestaurantNames({ nameAr: 'أ', nameEn: 'A' })).toEqual({
+      ar: 'أ',
+      en: 'A'
+    })
+  })
+
+  it('falls back to the other language, never null', () => {
+    expect(demoRestaurantNames({ nameAr: null, nameEn: 'Pasta' })).toEqual({
+      ar: 'Pasta',
+      en: 'Pasta'
+    })
+    expect(demoRestaurantNames({ nameAr: 'حلويات', nameEn: null })).toEqual({
+      ar: 'حلويات',
+      en: 'حلويات'
+    })
+  })
+
+  it('uses a generic label when both are missing', () => {
+    const n = demoRestaurantNames({ nameAr: null, nameEn: ' ' })
+    expect(n.ar).not.toContain('null')
+    expect(n.en).toBe('A restaurant')
   })
 })

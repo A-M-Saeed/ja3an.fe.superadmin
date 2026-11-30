@@ -8,6 +8,10 @@ import {
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
 import { DialogModule } from 'primeng/dialog'
+import {
+  injectTranslationTick,
+  translateIfLoaded
+} from '@core/transloco/translation-ready'
 import { UnsavedWorkDialogService } from './unsaved-work-dialog.service'
 
 type CopyResult = 'copied' | 'failed' | null
@@ -126,6 +130,7 @@ export class UnsavedWorkDialogComponent {
   private readonly dialog = inject(UnsavedWorkDialogService)
   private readonly transloco = inject(TranslocoService)
 
+  private readonly tick = injectTranslationTick()
   protected readonly state = this.dialog.state
   protected readonly result = signal<CopyResult>(null)
 
@@ -138,9 +143,14 @@ export class UnsavedWorkDialogComponent {
     const s = this.state()
     if (!s) return ''
     if (s.message) return s.message
-    return s.messageKey
-      ? this.transloco.translate(s.messageKey, s.params)
-      : this.transloco.translate('COMMON.unsaved.defaultMessage')
+    this.tick()
+    return (
+      translateIfLoaded(
+        this.transloco,
+        s.messageKey ?? 'COMMON.unsaved.defaultMessage',
+        s.params
+      ) ?? ''
+    )
   })
 
   protected async copy(): Promise<void> {

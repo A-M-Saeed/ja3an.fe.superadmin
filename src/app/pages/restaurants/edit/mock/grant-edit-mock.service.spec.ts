@@ -508,6 +508,9 @@ describe('GrantEditMockService', () => {
         expect(url).not.toContain('?v=')
       }
       expect(details('Falafel House').basics.logoUrl).toBe(second)
+      // Derived from the file name and a counter: it shows in the image.
+      expect(decodeURIComponent(first)).toContain('>L<')
+      expect(decodeURIComponent(first)).toMatch(/>#\d+</)
     })
   })
 

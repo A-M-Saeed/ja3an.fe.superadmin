@@ -444,6 +444,25 @@ describe('SupportRequestsPageComponent', () => {
       expect(panel().contains(document.activeElement)).toBe(true)
     })
 
+    it('does not pull focus back while a confirm dialog is open above it', async () => {
+      await openFromRow()
+      const confirm = document.createElement('div')
+      confirm.className = 'p-dialog p-confirmdialog'
+      const cancel = document.createElement('button')
+      confirm.appendChild(cancel)
+      document.body.appendChild(confirm)
+      cancel.focus()
+      expect(document.activeElement).toBe(cancel)
+      // A reload of the panel's resources must not move focus either.
+      await settle()
+      expect(document.activeElement).toBe(cancel)
+      // Escape belongs to the dialog, the panel stays open.
+      key(cancel, 'Escape')
+      await settle()
+      expect(TestBed.inject(Router).url).toContain('/support-requests/n1')
+      confirm.remove()
+    })
+
     it('opens scrolled to the top', async () => {
       await openFromRow()
       expect(panel().querySelector<HTMLElement>('.panel')!.scrollTop).toBe(0)

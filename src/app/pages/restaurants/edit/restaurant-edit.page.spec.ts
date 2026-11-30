@@ -1,7 +1,8 @@
+import { signal } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { provideRouter } from '@angular/router'
-import { TranslocoTestingModule } from '@jsverse/transloco'
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco'
 import { Subject, of } from 'rxjs'
 import { AuthService } from '@core/auth/auth.service'
 import { LOOKUPS_API } from '@core/lookups/lookups-api'
@@ -125,7 +126,10 @@ describe('RestaurantEditPageComponent', () => {
         { provide: ToasterService, useValue: { warning: jest.fn() } },
         {
           provide: AuthService,
-          useValue: { registerSessionEndHook: () => () => undefined }
+          useValue: {
+            userId: signal<string | null>('me'),
+            registerSessionEndHook: () => () => undefined
+          }
         },
         {
           provide: MAP_ADAPTER_FACTORY,
@@ -202,5 +206,18 @@ describe('RestaurantEditPageComponent', () => {
       (b.textContent ?? '').toLowerCase()
     )
     expect(labels.some((l) => /add|delete|remove/.test(l))).toBe(false)
+  })
+
+  it('shows text, never raw keys, after a runtime language switch', async () => {
+    TestBed.inject(TranslocoService).setActiveLang('ar')
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(text()).toContain('لا يمكن تغيير الباقة الحالية من هنا.')
+    expect(text()).not.toContain('RESTAURANTS.edit.readOnly')
+    TestBed.inject(TranslocoService).setActiveLang('en')
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(text()).toContain('The current plan cannot be changed here.')
+    expect(text()).not.toContain('RESTAURANTS.edit.readOnly')
   })
 })

@@ -24,6 +24,19 @@ export function resetDemoNotificationForTests(): void {
 }
 
 /**
+ * The restaurant name for the demo text in each language: the language's own
+ * name, else the other language's, else a generic label (never `null`).
+ */
+export function demoRestaurantNames(r: {
+  nameAr: string | null
+  nameEn: string | null
+}): { ar: string; en: string } {
+  const ar = r.nameAr?.trim() || r.nameEn?.trim() || 'مطعم'
+  const en = r.nameEn?.trim() || r.nameAr?.trim() || 'A restaurant'
+  return { ar, en }
+}
+
+/**
  * Mock realtime source. Mock actions call `ping()` after adding to the inbox;
  * a local demo timer adds a "new support request" notification to EVERY mock
  * admin inbox about 30 s after the first `start()` and pings (FR-041). The
@@ -68,13 +81,14 @@ export class NotificationsMockRealtime implements NotificationsRealtime {
       restaurant.id,
       'Demo request: please update our restaurant data.'
     )
+    const names = demoRestaurantNames(restaurant)
     // FR-041: every admin's inbox gets the row BEFORE the ping.
     this.inbox.addForAll({
       categoryCode: NOTIFICATION_CATEGORY.supportRequestNew,
       titleAr: 'طلب دعم جديد',
       titleEn: 'New support request',
-      bodyAr: `${restaurant.nameAr} يطلب مساعدتك في تعديل بيانات المطعم.`,
-      bodyEn: `${restaurant.nameEn} asked for your help editing the restaurant data.`,
+      bodyAr: `${names.ar} يطلب مساعدتك في تعديل بيانات المطعم.`,
+      bodyEn: `${names.en} asked for your help editing the restaurant data.`,
       actionLink: grantLink(grant.id)
     })
     mockStore<number>('demoNotifiedAt').set(Date.now())

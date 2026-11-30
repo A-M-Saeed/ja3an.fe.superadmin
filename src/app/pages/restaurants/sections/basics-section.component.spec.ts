@@ -121,6 +121,19 @@ describe('BasicsSectionComponent', () => {
     expect(text(el())).toContain('No logo')
   })
 
+  it('shows a new logo URL after an upload even when the old one failed', async () => {
+    await render(fixture, { basics: makeBasics() })
+    el().querySelector('img')!.dispatchEvent(new Event('error'))
+    fixture.detectChanges()
+    expect(el().querySelector('img')).toBeNull()
+    await render(fixture, {
+      basics: makeBasics({ logoUrl: 'data:image/svg+xml;charset=utf-8,new' })
+    })
+    expect(el().querySelector('img')!.getAttribute('src')).toBe(
+      'data:image/svg+xml;charset=utf-8,new'
+    )
+  })
+
   it('renders http links as is with rel=noopener and unsafe values as text', async () => {
     await render(fixture, {
       basics: makeBasics({ x: 'javascript:alert(1)' })

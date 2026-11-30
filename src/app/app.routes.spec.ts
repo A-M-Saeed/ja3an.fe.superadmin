@@ -1,4 +1,5 @@
 import { Route } from '@angular/router'
+import { NAV_ITEMS } from '@core/layout/nav-items'
 import { sanitizeReturnUrl } from '@core/auth/safe-return-url'
 import { resolveNotificationTarget } from '@core/notifications/notification-target'
 import { routes } from './app.routes'
@@ -21,5 +22,17 @@ describe('app routes', () => {
     )
     expect(target).toBe('/support-requests/abc-123')
     expect(sanitizeReturnUrl(target)).toBe(target)
+  })
+})
+
+describe('sidebar navigation', () => {
+  it('maps every nav item to a real lazy route (no stub)', () => {
+    const children = shellChildren()
+    for (const item of NAV_ITEMS) {
+      const path = item.route.replace(/^\//, '')
+      const route = children.find((r) => r.path === path)
+      expect(route?.loadChildren).toBeDefined()
+      expect(route?.component).toBeUndefined()
+    }
   })
 })

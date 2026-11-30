@@ -477,10 +477,9 @@ export class GrantEditMockService implements GrantEditApi {
     if (file.size > MAX_LOGO_BYTES) {
       throw fail('Error.Restaurant.Logo.TooLarge', 400)
     }
-    const logoUrl = newLogoUrl(
-      details.basics.nameEn ?? details.basics.nameAr ?? '',
-      details.basics.logoUrl ?? null
-    )
+    // Derived from the uploaded file (its name) and a counter, so the new
+    // logo is visibly not the old one.
+    const logoUrl = newLogoUrl(file.name ?? '', details.basics.logoUrl ?? null)
     details.basics.logoUrl = logoUrl
     return {
       section: { logoUrl },
@@ -797,7 +796,8 @@ function newLogoUrl(name: string, previous: string | null): string {
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-upload="${n}">` +
       `<rect width="96" height="96" rx="16" fill="hsl(${hue},55%,35%)"/>` +
-      `<text x="48" y="48" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="48" fill="#ffffff">${initial}</text></svg>`
+      `<text x="48" y="44" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="44" fill="#ffffff">${initial}</text>` +
+      `<text x="48" y="80" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" fill="#ffffff">#${n}</text></svg>`
     url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   }
   return url

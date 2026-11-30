@@ -3,12 +3,15 @@ import {
   Injectable,
   Signal,
   computed,
+  effect,
   inject,
-  signal
+  signal,
+  untracked
 } from '@angular/core'
 import { Router } from '@angular/router'
 import { TranslocoService } from '@jsverse/transloco'
 import { Observable, firstValueFrom } from 'rxjs'
+import { AuthService } from '@core/auth/auth.service'
 import { ApiError, toApiError } from '@core/http/api-error'
 import { translateApiError } from '@core/http/translate-api-error'
 import { ServerClock } from '@core/time/server-clock.service'
@@ -16,6 +19,7 @@ import { ConfirmService } from '@shared/services/confirm.service'
 import { ToasterService } from '@shared/services/toaster.service'
 import { UnsavedChangesService } from '@shared/unsaved-changes/unsaved-changes.service'
 import { UnsavedWorkDialogService } from '@shared/unsaved-changes/unsaved-work-dialog.service'
+import { GrantsChangedService } from '@pages/support-requests/grants-changed.service'
 import { GRANTS_API } from '@pages/support-requests/support-requests-api'
 import {
   GRANT_ERROR,
@@ -112,6 +116,8 @@ export class EditStore {
   private readonly transloco = inject(TranslocoService)
   private readonly router = inject(Router)
   private readonly clock = inject(ServerClock)
+  private readonly grantsChanged = inject(GrantsChangedService)
+  private readonly auth = inject(AuthService)
 
   private readonly _phase = signal<EditPhase>('idle')
   private readonly _endReason = signal<EditEndReason | null>(null)
@@ -157,6 +163,26 @@ export class EditStore {
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       if (this._phase() === 'editing') this.finish('left')
+    })
+
+    // The signed-in user changed (the mock admin switch) to someone who is not
+    // the holder: the same path as the server's Grant.NotHolder.
+    let firstUser = true
+    effect(() => {
+      const userId = this.auth.userId()
+      if (firstUser) {
+        firstUser = false
+        return
+      }
+      untracked(() => {
+        const holder = this._holder()
+        if (this._phase() !== 'editing' || !holder || holder.id === userId) {
+          return
+        }
+        void this.endByServer(
+          new ApiError({ status: 403, code: GRANT_ERROR.notHolder, holder })
+        )
+      })
     })
   }
 
@@ -322,6 +348,7 @@ export class EditStore {
         this.grantsApi.complete(grantId, current.version)
       )
       this.applyGrant(completed)
+      this.grantsChanged.notify()
       // Registrations first, so the leave guard cannot fire.
       this.unsaved.clearAll()
       this.finish('done')
@@ -421,6 +448,7 @@ export class EditStore {
       return 'ended'
     }
     if (error.code === GRANT_ERROR.alreadyDone) {
+      this.grantsChanged.notify()
       this.unsaved.clearAll()
       this.finish('done')
       this.toaster.info(translateApiError(error, this.transloco))

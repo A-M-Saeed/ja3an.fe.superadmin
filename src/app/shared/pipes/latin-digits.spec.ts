@@ -4,6 +4,7 @@ import ar from '../../../assets/i18n/ar.json'
 import en from '../../../assets/i18n/en.json'
 import { AppDatePipe } from './app-date.pipe'
 import { CompactNumberPipe } from './compact-number.pipe'
+import { KmFromMetresPipe } from './km-from-metres.pipe'
 import { MoneyPipe } from './money.pipe'
 
 const ARABIC_INDIC = /[٠-٩۰-۹]/
@@ -13,7 +14,7 @@ describe('Latin digits in every language (SC-018)', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [MoneyPipe, CompactNumberPipe, AppDatePipe]
+      providers: [MoneyPipe, CompactNumberPipe, AppDatePipe, KmFromMetresPipe]
     })
     transloco = TestBed.inject(TranslocoService)
     transloco.setTranslation(en, 'en')
@@ -87,5 +88,27 @@ describe('Latin digits in every language (SC-018)', () => {
     const pipe = TestBed.inject(AppDatePipe)
     expect(pipe.transform(null)).toBe('')
     expect(pipe.transform('2026-11-28T10:00:00')).toBe('')
+  })
+
+  it('kmFromMetres: Latin digits, Arabic km word in Arabic', () => {
+    const pipe = TestBed.inject(KmFromMetresPipe)
+    const out = run(() => pipe.transform(12500))
+    expect(out.en).toBe('12.5 km')
+    expect(out.ar).toBe(`12.5 ${ar.COMMON.km}`)
+    expect(ARABIC_INDIC.test(out.ar)).toBe(false)
+  })
+
+  it('period labels: Arabic words, no digits of any script', () => {
+    const labels = [
+      ar.PERIOD.today,
+      ar.PERIOD.last7,
+      ar.PERIOD.last30,
+      ar.PERIOD.thisMonth,
+      ar.PERIOD.custom
+    ]
+    for (const label of labels) {
+      expect(/[؀-ۿ]/.test(label)).toBe(true)
+      expect(ARABIC_INDIC.test(label)).toBe(false)
+    }
   })
 })

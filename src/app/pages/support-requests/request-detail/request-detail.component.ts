@@ -203,7 +203,7 @@ export class RequestDetailComponent {
 
   private describe(entry: ChangeEntry, lang: string): string {
     const t = (key: string, params: Record<string, unknown>): string =>
-      this.transloco.translate(key, params)
+      translateIfLoaded(this.transloco, key, params) ?? ''
     const name = entry.actor.name
     switch (entry.kind) {
       case 'Start':

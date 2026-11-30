@@ -29,13 +29,30 @@ Super-admin portal for the Ja3an platform. Angular 20, standalone, zoneless. Pac
 
 ```
 src/app/
-  core/      app-wide singletons: theme, transloco, storage keys, later auth, interceptors, layout
-  shared/    reusable components, directives, pipes
-  pages/     one folder per feature (routes, components, models, services)
+  core/
+    auth/                 session, token + refresh, guards (auth, guest, platform), login helpers, auth API
+    http/                 interceptors, Result envelope + paging + error mapping, loading service
+    layout/               shell, sidebar, header, profile menu, notification bell, nav-items.ts (the five pages)
+    notifications/        inbox store, MQTT realtime (lazy mqtt chunk), notification targets
+    restaurant-options/   shared restaurant-options domain (picker data, Arabic-normalised search)
+    lookups/              shared lookups domain and store (lookup labels)
+    geo/                  Egypt bounds for the map and coordinate checks
+    time/                 Cairo-time helpers, ServerClock
+    mocks/                mock infrastructure: registry, store, clock, latency, seeds, dev tools, testing helpers
+    storage/              sa_* localStorage keys
+    theme/, transloco/    PrimeNG preset; language service, locale, i18n guard specs
+  shared/
+    components/           stat-tile, viz-card, charts, period-filter, paginator, zones-map (Leaflet), restaurant-picker, ...
+    models/, pipes/       period model; money, compactNumber, appDate, kmFromMetres pipes (Latin digits)
+    services/             toaster, confirm
+    unsaved-changes/      leave-page and unsaved-work guard
+  pages/                  revenue, restaurants-sales, users, restaurants (list, details, edit), support-requests, login, not-found
+                          each page owns its API domain: <page>-api.types.ts, -http.service.ts, mock/, -api.ts (token), -mock-active.ts, store, routes
 src/assets/i18n/{ar,en}.json
 src/environments/   environment.ts (local), .dev.ts, .prod.ts, app-version.ts
 src/styles/         SCSS tokens, base, PrimeNG and viz styles
-specs/              Spec Kit specs (committed)
+scripts/            release-version.mjs, verify-no-mocks.mjs
+specs/              Spec Kit specs (committed); mock scenarios in specs/001-superadmin-portal/quickstart.md
 ```
 
 Aliases: `@core/*`, `@shared/*`, `@pages/*` (all under `src/app/`) and `@environment/*` (`src/environments/*`).
@@ -68,8 +85,19 @@ Each piece gets a spec; the reference also tests the token wiring (`menu-import-
 
 ## Other rules
 
-- Storage keys are all prefixed `sa_` and defined in `src/app/core/storage/storage-keys.ts` (`sa_token`, `sa_refresh`, `sa_user`, `sa_lang`, `sa_theme`, `sa_refresh_failed`). Token refresh is serialised across tabs with the Web Lock `ja3an-superadmin-token-refresh`.
+- Storage keys are all prefixed `sa_` and defined in `src/app/core/storage/storage-keys.ts` (`sa_token`, `sa_refresh`, `sa_user`, `sa_lang`, `sa_theme`, `sa_refresh_failed`, `sa_view`; `sa_view` remembers the restaurants list view mode). Token refresh is serialised across tabs with the Web Lock `ja3an-superadmin-token-refresh`.
 - Dashboards show time in the **Africa/Cairo** time zone.
 - No Firebase push. Real-time notifications are the bell plus MQTT (`mqtt` package, `wsUrl` in the environment).
 - Client-side permission checks only hide UI; the backend enforces access.
 - Public environment values only (`APIUrl`, `wsUrl`, `reCaptchaSiteKey`); never commit secrets.
+
+## Mock registry and the no-mocks gate
+
+- `src/app/core/mocks/mock-registry.ts` loads the mock dev tools (mock admin switch, `saMockClock`, `saMockLog`) and the mock API implementations. The `dev` and `production` build configurations swap it for `mock-registry.noop.ts` through `fileReplacements` in `angular.json`, so those builds contain no mock code.
+- `scripts/verify-no-mocks.mjs <dir>` scans a build output and exits non-zero on any mock marker (`sa.mock.`, `MOCK_LOGIN`, `saMockClock`, ...). `npm run build` and `npm run build:dev` run it on `dist/ja3an-fe-superadmin`. Its fixtures spec is `src/app/core/mocks/testing/verify-no-mocks.spec.ts`; the import boundary is checked by `mock-import-boundary.spec.ts`.
+- Mock state lives in `localStorage` under `sa.mock.*` (clear them to reset). Failure flags such as `sa.mock.dashboardFail`, `grantsFail`, `editFail`, `planSummaryFail`, `forceStale`, `unauthenticated` and `forbidden` trigger error paths. Console helpers: `saMockClock.advance('2m')` / `.reset()` and `saMockLog`. The mock admin switch has a "Simulate takeover by another admin" action. Test accounts and every scenario: `specs/001-superadmin-portal/quickstart.md`.
+- Guards: `i18n-keys-used.spec.ts` (every literal key exists in both language files) and `core/storage/forbidden-data.spec.ts` (no forbidden fields, no `console.*`, only `sa_` storage keys).
+
+## Switching to real data
+
+Set `useMocks` to `false` in `src/environments/environment.ts` (the dev and production environments already have `false`) and point `APIUrl` and `wsUrl` at the backend. Each feature token then resolves to its HTTP service. Do not commit local API values.
