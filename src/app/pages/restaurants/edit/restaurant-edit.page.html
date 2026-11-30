@@ -1,0 +1,99 @@
+<div class="re" *transloco="let t">
+  <app-edit-banner
+    [number]="edit.grant()?.number ?? null"
+    [restaurantName]="bannerRestaurant()"
+    [message]="edit.grant()?.message ?? ''"
+    [expiresAt]="edit.expiresAt()"
+    [doneDisabled]="edit.doneDisabled()"
+    (done)="done()" />
+
+  <header class="re__header">
+    <a class="re__back" [routerLink]="['/restaurants', restaurantId()]">{{
+      t('RESTAURANTS.edit.backToDetails')
+    }}</a>
+    @if (details.data()) {
+      <h1 class="re__title">{{ name() || t('RESTAURANTS.unnamed') }}</h1>
+    } @else {
+      <h1 class="re__title">{{ t('RESTAURANTS.title') }}</h1>
+    }
+  </header>
+
+  @if (details.notFound()) {
+    <p class="re__not-found" role="alert">
+      {{ t('RESTAURANTS.restaurantNotFound') }}
+    </p>
+  } @else {
+    <p class="re__note">{{ t('RESTAURANTS.edit.readOnly.fixedFields') }}</p>
+
+    @if (details.failed() && !details.data()) {
+      <div class="re__error" role="alert">
+        <span>{{ t('RESTAURANTS.section.error.details') }}</span>
+        <p-button
+          [label]="t('RESTAURANTS.section.retry')"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="details.refresh()" />
+      </div>
+    } @else if (details.loading() || !details.data()) {
+      <div class="re__loading" role="status">
+        <p-skeleton height="8rem" />
+        <p-skeleton height="8rem" />
+        <span class="sa-visually-hidden">{{ t('COMMON.loading') }}</span>
+      </div>
+    } @else {
+      <div id="basics" class="re__section">
+        <app-basics-section
+          [basics]="details.basics()"
+          mode="edit"
+          (logoError)="details.refreshOnLogoError()">
+          <!-- Part C: app-basics-edit, app-logo-edit, app-ordering-settings-edit -->
+          <div sectionEdit data-edit-slot="basics"></div>
+        </app-basics-section>
+      </div>
+      <div id="branches" class="re__section">
+        <app-branches-section
+          [branches]="details.branches()"
+          [currency]="currency()"
+          mode="edit"
+          [branchEditTemplate]="branchEdit" />
+      </div>
+      <div id="settings" class="re__section">
+        <app-settings-section [settings]="details.settings()" mode="edit">
+          <!-- Part C: app-settings-edit -->
+          <div sectionEdit data-edit-slot="settings"></div>
+        </app-settings-section>
+      </div>
+      <div id="plan" class="re__section">
+        <app-plan-section
+          [plan]="details.currentPlan()"
+          [readOnlyReason]="readOnlyReasons().plan" />
+      </div>
+      <div id="menu-counts" class="re__section">
+        <app-menu-counts-section
+          [counts]="details.menuCounts()"
+          [readOnlyReason]="readOnlyReasons().menuCounts" />
+      </div>
+      <div id="devices" class="re__section">
+        <app-devices-section
+          [devices]="details.devices()"
+          mode="edit"
+          [deviceEditTemplate]="deviceEdit" />
+      </div>
+    }
+
+    <div id="financials" class="re__section">
+      <app-financials-section [readOnlyReason]="readOnlyReasons().financials" />
+    </div>
+  }
+
+  <!-- Part C: app-branch-info-edit, app-working-hours-edit, app-location-edit, app-delivery-edit -->
+  <ng-template #branchEdit let-branch>
+    <div [attr.data-edit-slot]="'branch:' + branch.id"></div>
+  </ng-template>
+  <!-- Part C: app-device-edit -->
+  <ng-template #deviceEdit let-device>
+    <div [attr.data-edit-slot]="'device:' + device.id"></div>
+  </ng-template>
+</div>

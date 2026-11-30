@@ -16,6 +16,7 @@ describe('AppComponent', () => {
     expect(el.querySelector('router-outlet')).not.toBeNull()
     expect(el.querySelectorAll('p-toast').length).toBe(2)
     expect(el.querySelector('app-session-expired-dialog')).not.toBeNull()
+    expect(el.querySelector('app-unsaved-work-dialog')).not.toBeNull()
   })
 
   it('sets <html lang dir> at startup (Arabic default)', async () => {

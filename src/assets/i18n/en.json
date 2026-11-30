@@ -60,7 +60,20 @@
       "label": "Pagination",
       "summary": "{{range}} of {{total}}"
     },
-    "km": "km"
+    "km": "km",
+    "unsaved": {
+      "leaveTitle": "Leave this page?",
+      "leaveMessage": "You have changes that are not saved. If you leave now, they will be lost.",
+      "stay": "Stay",
+      "leave": "Leave",
+      "workTitle": "Unsaved work",
+      "workIntro": "Copy your text now. It will be lost when you close this window.",
+      "copy": "Copy text",
+      "copied": "The text was copied.",
+      "copyFailed": "The text could not be copied. Select it above and copy it manually.",
+      "sessionEnd": "Your session has ended and could not be renewed. Changes you have not saved will be lost.",
+      "defaultMessage": "Some of your changes were not saved."
+    }
   },
   "AUTH": {
     "title": "Sign in to the super admin portal",
@@ -395,6 +408,109 @@
   },
   "RESTAURANTS": {
     "title": "Restaurants",
+    "edit": {
+      "guard": {
+        "notInProgress": "This request is not in progress, so it cannot be edited.",
+        "notHolder": "You are not handling this request, so you cannot edit it.",
+        "expired": "This request has expired, so it cannot be edited.",
+        "restaurantMismatch": "This request belongs to a different restaurant.",
+        "unavailable": "The request could not be opened for editing."
+      },
+      "backToDetails": "Back to restaurant details",
+      "doneBlocked": "Wait for the save in progress to finish, then press Done.",
+      "banner": {
+        "showMore": "Show more",
+        "showLess": "Show less"
+      },
+      "state": {
+        "pristine": "No changes",
+        "dirty": "Unsaved changes",
+        "saving": "Saving...",
+        "saved": "Saved",
+        "error": "Could not save"
+      },
+      "actions": {
+        "save": "Save",
+        "reset": "Discard changes",
+        "retry": "Try again"
+      },
+      "sectionTitles": {
+        "basics": "Basic information",
+        "logo": "Logo",
+        "ordering": "Ordering settings",
+        "settings": "Settings",
+        "branchInfo": "Branch information",
+        "workingHours": "Working hours",
+        "location": "Location",
+        "delivery": "Delivery",
+        "device": "Device"
+      },
+      "fields": {
+        "domainReadOnly": "Domain, subdomain and business type cannot be changed.",
+        "taxRateReadOnly": "The tax rate is fixed at 14%.",
+        "taxEnabled": "Apply tax"
+      },
+      "logo": {
+        "choose": "Choose an image",
+        "rules": "One image only, JPG or PNG, up to 2 MB.",
+        "errorType": "The logo must be a JPG or PNG image.",
+        "errorSize": "The logo must not be larger than 2 MB.",
+        "uploading": "Uploading the logo...",
+        "current": "Current logo"
+      },
+      "ordering": {
+        "menuOnlyTitle": "Turn off both ordering channels?",
+        "menuOnlyMessage": "With delivery and pickup both off, the restaurant shows its menu only and takes no orders. Continue?",
+        "menuOnlyConfirm": "Yes, menu only",
+        "payFirstNeedsOnline": "Pay first needs online payment to be on.",
+        "holdMinutesHint": "Used only with Pay first."
+      },
+      "settings": {
+        "payFirstBlocksOnlineOff": "Online payment cannot be turned off while payment timing is Pay first."
+      },
+      "hours": {
+        "open": "Open",
+        "overnightNote": "Ends the next day",
+        "errors": {
+          "oneTime": "Enter both times or neither.",
+          "equalTimes": "The opening and closing times cannot be the same.",
+          "timesOn24h": "A 24-hour day has no opening or closing time.",
+          "timesOnClosed": "A closed day has no opening or closing time."
+        }
+      },
+      "location": {
+        "clickMap": "Click the map to set the branch location.",
+        "outsideEgypt": "The location must be inside Egypt. The last valid point was kept.",
+        "invalidNumber": "Enter a valid number."
+      },
+      "delivery": {
+        "feeOn": "Charge a delivery fee",
+        "feeAmount": "Fee amount",
+        "feeHint": "Amount in {{currency}}",
+        "distanceHint": "Entered in kilometres."
+      },
+      "device": {
+        "rename": "Rename",
+        "deactivate": "Deactivate",
+        "deactivateTitle": "Deactivate this device?",
+        "deactivateWarning": "Sessions on this device end immediately. It can only be used again with a new activation code. This cannot be undone.",
+        "nowInactive": "This device is inactive."
+      },
+      "readOnly": {
+        "plan": "The current plan cannot be changed here.",
+        "menuCounts": "Menu counts cannot be changed here.",
+        "financials": "Shifts and expenses cannot be changed.",
+        "fixedFields": "Domain, business type, tax rate, branch city, governorate and country, the main and disabled branch state, and delivery zones cannot be changed. Branches, devices and zones cannot be added or deleted.",
+        "branchPlace": "City, governorate and country cannot be changed.",
+        "zones": "Delivery zones cannot be changed."
+      },
+      "doneUnsaved": {
+        "title": "Unsaved changes",
+        "message": "You have unsaved changes in {{count}} section(s). Finish anyway and discard them?",
+        "confirm": "Finish and discard",
+        "cancel": "Keep editing"
+      }
+    },
     "listLabel": "Restaurants list",
     "view": {
       "label": "View",
@@ -770,6 +886,10 @@
       "holder": "Someone else already acted on this request; the list was refreshed.",
       "version": "Someone else already acted on this request; the list was refreshed."
     },
-    "highlighted": "Opened from a notification"
+    "highlighted": "Opened from a notification",
+    "edit": {
+      "requestFor": "Request {{number}} for {{restaurant}}",
+      "doneFailed": "The request could not be completed."
+    }
   }
 }

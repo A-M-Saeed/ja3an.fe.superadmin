@@ -4,7 +4,7 @@ import { mockGuard } from '@core/mocks/mock-failure-guard'
 import { SA_MOCK_LATENCY, respond } from '@core/mocks/mock-latency'
 import { assertValidRange } from '@core/mocks/mock-range'
 import { fail, serverError } from '@core/mocks/mock-responses'
-import { getRestaurantDetailsSeed } from '@core/mocks/seed/restaurant-details-seed'
+import { loadRestaurantDetails } from '@core/mocks/seed/restaurant-details-store'
 import { getFinancialsSeed } from '@core/mocks/seed/restaurant-financials-seed'
 import {
   RESTAURANTS_SEED,
@@ -216,7 +216,7 @@ export class RestaurantsMockService implements RestaurantsApi {
     return respond(() => {
       mockGuard('dashboard', 'Restaurants.getDetails')
       const seed = findSeedRestaurant(id)
-      const details = getRestaurantDetailsSeed(id)
+      const details = loadRestaurantDetails(id)
       if (!seed || !details) throw fail('Restaurant.NotFound', 404)
       // One call: the six sections succeed or fail together.
       if (isFailing(seed)) throw serverError()
@@ -261,7 +261,7 @@ export class RestaurantsMockService implements RestaurantsApi {
 
   /** Derived from the details seed so the list and the details agree. */
   private toItem(r: SeedRestaurant): RestaurantListItem {
-    const d = getRestaurantDetailsSeed(r.id)
+    const d = loadRestaurantDetails(r.id)
     return {
       id: r.id,
       nameAr: r.nameAr,

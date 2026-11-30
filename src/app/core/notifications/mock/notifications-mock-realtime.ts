@@ -3,7 +3,11 @@ import { Observable, Subject } from 'rxjs'
 import { mockStore } from '../../mocks/mock-store'
 import { NOTIFICATION_CATEGORY } from '../notifications-api.types'
 import type { NotificationsRealtime } from '../notifications-realtime'
-import { MOCK_GRANT_IDS, grantLink } from './notifications-mock.data'
+import {
+  createNewGrant,
+  pickRestaurantWithoutOpenGrant
+} from '../../../pages/support-requests/mock/grants-mock.data'
+import { grantLink } from './notifications-mock.data'
 import { NotificationsMockService } from './notifications-mock.service'
 
 /** Mock-only. Reached through the mock registry, never by production code. */
@@ -57,14 +61,21 @@ export class NotificationsMockRealtime implements NotificationsRealtime {
   }
 
   private fireDemo(): void {
+    // FR-039: only a restaurant with no open grant gets the demo request.
+    const restaurant = pickRestaurantWithoutOpenGrant()
+    if (!restaurant) return
+    const grant = createNewGrant(
+      restaurant.id,
+      'Demo request: please update our restaurant data.'
+    )
+    // FR-041: every admin's inbox gets the row BEFORE the ping.
     this.inbox.addForAll({
       categoryCode: NOTIFICATION_CATEGORY.supportRequestNew,
       titleAr: 'طلب دعم جديد',
       titleEn: 'New support request',
-      bodyAr: 'مطعم تجريبي يطلب مساعدتك في تعديل بيانات المطعم.',
-      bodyEn: 'A demo restaurant asked for your help editing its data.',
-      // FE-T230/T327 later pick the real restaurant.
-      actionLink: grantLink(MOCK_GRANT_IDS.new2Hours)
+      bodyAr: `${restaurant.nameAr} يطلب مساعدتك في تعديل بيانات المطعم.`,
+      bodyEn: `${restaurant.nameEn} asked for your help editing the restaurant data.`,
+      actionLink: grantLink(grant.id)
     })
     mockStore<number>('demoNotifiedAt').set(Date.now())
     this.ping()

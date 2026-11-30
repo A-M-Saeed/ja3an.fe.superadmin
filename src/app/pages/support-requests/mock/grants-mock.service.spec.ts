@@ -1,14 +1,28 @@
 import { signal } from '@angular/core'
+import { Router } from '@angular/router'
 import { TestBed } from '@angular/core/testing'
 import { firstValueFrom } from 'rxjs'
+import { AuthService } from '@core/auth/auth.service'
+import { MOCK_ADMINS } from '@core/auth/mock/auth-mock.data'
 import { ApiError } from '@core/http/api-error'
 import { MockAdminService } from '@core/mocks/dev/mock-admin.service'
+import {
+  mockDevActions,
+  resetMockDevActions
+} from '@core/mocks/dev/mock-dev-actions'
 import { mockNow, shiftMockClock } from '@core/mocks/mock-clock'
 import { mockStore } from '@core/mocks/mock-store'
 import { RESTAURANTS_SEED } from '@core/mocks/seed/restaurants-seed'
 import { provideZeroLatencyMocks } from '@core/mocks/testing/mock-test-providers'
 import { installMockStateReset } from '@core/mocks/testing/reset-mock-state'
-import { SEEDED_EXPIRING_NOTIFIED_GRANT_IDS } from '@core/notifications/mock/notifications-mock.data'
+import { NotificationsMockRealtime } from '@core/notifications/mock/notifications-mock-realtime'
+import {
+  SEEDED_EXPIRING_NOTIFIED_GRANT_IDS,
+  StoredNotification,
+  seedInboxFor
+} from '@core/notifications/mock/notifications-mock.data'
+import { NOTIFICATION_CATEGORY } from '@core/notifications/notifications-api.types'
+import { LanguageService } from '@core/transloco/language.service'
 import { HOUR_MS, VALIDITY_MS, tabCounts, tableOf } from '../grant-rules'
 import {
   CHANGES_PAGE_SIZE,
@@ -24,10 +38,12 @@ import {
   MOCK_ADMIN_C,
   assertAtMostOneOpenGrantPerRestaurant,
   buildGrantsSeed,
+  loadChanges,
   loadGrants,
   pickRestaurantWithoutOpenGrant
 } from './grants-mock.data'
 import { GrantsMockService } from './grants-mock.service'
+import { SIMULATE_TAKEOVER_ACTION_ID } from './grants-mock.simulate-takeover'
 
 const DAY = 24 * HOUR_MS
 const MIN = 60_000
@@ -583,21 +599,372 @@ describe('GrantsMockService (reads)', () => {
       await expect(getNew()).resolves.toBeDefined()
     })
   })
+})
 
-  describe('Part B placeholders', () => {
-    it('start, takeOver and complete are not implemented yet', async () => {
-      const e1 = await errorOf(
-        firstValueFrom(svc.start(GRANT_IDS.new2Hours, 1))
+describe('GrantsMockService (actions)', () => {
+  installMockStateReset()
+  let svc: GrantsMockService
+  const caller = signal<string | null>(MOCK_ADMIN_A.id)
+  const router = { url: '/' }
+
+  beforeEach(() => {
+    caller.set(MOCK_ADMIN_A.id)
+    router.url = '/'
+    resetMockDevActions()
+    TestBed.configureTestingModule({
+      providers: [
+        provideZeroLatencyMocks(),
+        { provide: MockAdminService, useValue: { currentAdminId: caller } },
+        { provide: AuthService, useValue: { userId: caller } },
+        { provide: LanguageService, useValue: { lang: signal('en') } },
+        { provide: Router, useValue: router }
+      ]
+    })
+    svc = TestBed.inject(GrantsMockService)
+  })
+
+  afterEach(() => resetMockDevActions())
+
+  const as = (admin: { id: string }) => caller.set(admin.id)
+  const start = (id: string, v: number) => firstValueFrom(svc.start(id, v))
+  const takeOver = (id: string, v: number, from: string) =>
+    firstValueFrom(svc.takeOver(id, v, from))
+  const complete = (id: string, v: number) =>
+    firstValueFrom(svc.complete(id, v))
+  const stored = (id: string) => loadGrants().find((g) => g.id === id)!
+  const kinds = (id: string) => loadChanges(id).map((c) => c.kind)
+  const inboxOf = (id: string): StoredNotification[] =>
+    mockStore<StoredNotification[]>(`notifications.${id}`).get() ??
+    seedInboxFor(id)
+  const takenOverRows = (id: string) =>
+    inboxOf(id).filter(
+      (n) => n.categoryCode === NOTIFICATION_CATEGORY.supportRequestTakenOver
+    ).length
+  const deltas = (before: Map<string, number>) =>
+    MOCK_ADMINS.map((a) => [a.id, takenOverRows(a.id) - before.get(a.id)!])
+  const snapshot = () =>
+    new Map(MOCK_ADMINS.map((a) => [a.id, takenOverRows(a.id)]))
+
+  describe('start', () => {
+    it('starts a New grant: InProgress, holder, version + 1, Start entry', async () => {
+      const g = await start(GRANT_IDS.new2Hours, 1)
+      expect(g.status).toBe('InProgress')
+      expect(g.holder).toEqual({ id: MOCK_ADMIN_A.id, name: MOCK_ADMIN_A.name })
+      expect(g.version).toBe(2)
+      expect(g.startedAt).not.toBeNull()
+      const entries = loadChanges(GRANT_IDS.new2Hours)
+      expect(entries).toHaveLength(1)
+      expect(entries[0].kind).toBe('Start')
+      expect(entries[0].actor.id).toBe(MOCK_ADMIN_A.id)
+    })
+
+    it('Start race by version: one winner, the loser gets AlreadyStarted with the holder', async () => {
+      const first = await start(GRANT_IDS.new2Hours, 1)
+      as(MOCK_ADMIN_B)
+      const e = await errorOf(start(GRANT_IDS.new2Hours, 1))
+      expect(first.holder?.id).toBe(MOCK_ADMIN_A.id)
+      expect(e.status).toBe(409)
+      expect(e.code).toBe('Grant.AlreadyStarted')
+      expect(e.holder).toEqual({
+        id: MOCK_ADMIN_A.id,
+        name: MOCK_ADMIN_A.name
+      })
+      expect(kinds(GRANT_IDS.new2Hours)).toEqual(['Start'])
+    })
+
+    it('a replay by the holder returns the detail and adds no entry', async () => {
+      const first = await start(GRANT_IDS.new2Hours, 1)
+      const again = await start(GRANT_IDS.new2Hours, 1)
+      expect(again.version).toBe(first.version)
+      expect(kinds(GRANT_IDS.new2Hours)).toEqual(['Start'])
+    })
+
+    it('Done is AlreadyDone, expired is Expired', async () => {
+      expect((await errorOf(start(GRANT_IDS.done, 3))).code).toBe(
+        'Grant.AlreadyDone'
       )
-      expect(e1.code).toBe('NotImplemented')
-      const e2 = await errorOf(
-        firstValueFrom(svc.takeOver(GRANT_IDS.inProgressB, 2, MOCK_ADMIN_B.id))
+      expect((await errorOf(start(GRANT_IDS.expired, 2))).code).toBe(
+        'Grant.Expired'
       )
-      expect(e2.code).toBe('NotImplemented')
-      const e3 = await errorOf(
-        firstValueFrom(svc.complete(GRANT_IDS.inProgressA, 2))
+    })
+
+    it('a New grant with a different version is StaleVersion', async () => {
+      const e = await errorOf(start(GRANT_IDS.new2Hours, 7))
+      expect(e.status).toBe(409)
+      expect(e.code).toBe('Grant.StaleVersion')
+      expect(stored(GRANT_IDS.new2Hours).status).toBe('New')
+    })
+
+    it('forceStale gives StaleVersion only when the call would succeed', async () => {
+      mockStore('forceStale').set(true)
+      expect((await errorOf(start(GRANT_IDS.new2Hours, 1))).code).toBe(
+        'Grant.StaleVersion'
       )
-      expect(e3.code).toBe('NotImplemented')
+      expect((await errorOf(start(GRANT_IDS.done, 3))).code).toBe(
+        'Grant.AlreadyDone'
+      )
+      expect((await errorOf(start(GRANT_IDS.expired, 2))).code).toBe(
+        'Grant.Expired'
+      )
+      as(MOCK_ADMIN_B)
+      expect((await errorOf(start(GRANT_IDS.inProgressA, 2))).code).toBe(
+        'Grant.AlreadyStarted'
+      )
+      as(MOCK_ADMIN_A)
+      await expect(start(GRANT_IDS.inProgressA, 2)).resolves.toBeDefined()
+    })
+
+    it('NotFound is 404 and grantsFail is 500', async () => {
+      expect((await errorOf(start('nope', 1))).code).toBe('Grant.NotFound')
+      mockStore('grantsFail').set(true)
+      expect((await errorOf(start(GRANT_IDS.new2Hours, 1))).status).toBe(500)
+    })
+  })
+
+  describe('takeOver', () => {
+    it('stale holder: the first confirm is HolderChanged, the second succeeds', async () => {
+      const first = await errorOf(
+        takeOver(GRANT_IDS.inProgressB, 2, MOCK_ADMIN_B.id)
+      )
+      expect(first.status).toBe(409)
+      expect(first.code).toBe('Grant.HolderChanged')
+      expect(first.holder).toEqual({
+        id: MOCK_ADMIN_B.id,
+        name: MOCK_ADMIN_B.name
+      })
+      expect(stored(GRANT_IDS.inProgressB).version).toBe(2)
+
+      const g = await takeOver(GRANT_IDS.inProgressB, 2, MOCK_ADMIN_B.id)
+      expect(g.holder?.id).toBe(MOCK_ADMIN_A.id)
+      expect(g.version).toBe(3)
+      expect(g.status).toBe('InProgress')
+    })
+
+    it('an unexpected expectedHolderId is HolderChanged with the real holder', async () => {
+      as(MOCK_ADMIN_B)
+      const err = await errorOf(
+        takeOver(GRANT_IDS.inProgressA, 2, MOCK_ADMIN_C.id)
+      )
+      expect(err.code).toBe('Grant.HolderChanged')
+      expect(err.holder?.id).toBe(MOCK_ADMIN_A.id)
+    })
+
+    it('writes a TakeOver entry and does not extend validity', async () => {
+      const before = stored(GRANT_IDS.inProgressA)
+      as(MOCK_ADMIN_B)
+      const g = await takeOver(GRANT_IDS.inProgressA, 2, MOCK_ADMIN_A.id)
+      expect(stored(GRANT_IDS.inProgressA).expiresAtMs).toBe(before.expiresAtMs)
+      expect(Date.parse(g.expiresAt)).toBe(before.expiresAtMs)
+      expect(g.startedAt).not.toBeNull()
+      const entry = loadChanges(GRANT_IDS.inProgressA).at(-1)!
+      expect(entry.kind).toBe('TakeOver')
+      expect(entry.takeOver).toEqual({
+        fromId: MOCK_ADMIN_A.id,
+        fromName: MOCK_ADMIN_A.name,
+        toId: MOCK_ADMIN_B.id,
+        toName: MOCK_ADMIN_B.name
+      })
+      const page = await firstValueFrom(svc.getChanges(GRANT_IDS.inProgressA))
+      expect(page.number).toBe(before.number)
+      expect(page.items.at(-1)?.takeOver?.toId).toBe(MOCK_ADMIN_B.id)
+      expect(page.items.at(-1)?.at).toBeTruthy()
+    })
+
+    it('notifies the PREVIOUS holder only (assert on every admin inbox)', async () => {
+      const before = snapshot()
+      as(MOCK_ADMIN_B)
+      await takeOver(GRANT_IDS.inProgressA, 2, MOCK_ADMIN_A.id)
+      expect(deltas(before)).toEqual(
+        MOCK_ADMINS.map((a) => [a.id, a.id === MOCK_ADMIN_A.id ? 1 : 0])
+      )
+      const row = inboxOf(MOCK_ADMIN_A.id).at(-1)!
+      expect(row.categoryCode).toBe(
+        NOTIFICATION_CATEGORY.supportRequestTakenOver
+      )
+      expect(row.actionLink).toContain(GRANT_IDS.inProgressA)
+    })
+
+    it('pings the realtime source', async () => {
+      const pings = jest.fn()
+      TestBed.inject(NotificationsMockRealtime).ping$.subscribe(pings)
+      as(MOCK_ADMIN_B)
+      await takeOver(GRANT_IDS.inProgressA, 2, MOCK_ADMIN_A.id)
+      expect(pings).toHaveBeenCalledTimes(1)
+    })
+
+    it('AlreadyHolder, NotInProgress, Expired', async () => {
+      expect(
+        (await errorOf(takeOver(GRANT_IDS.inProgressA, 2, MOCK_ADMIN_A.id)))
+          .code
+      ).toBe('Grant.AlreadyHolder')
+      expect(
+        (await errorOf(takeOver(GRANT_IDS.new2Hours, 1, MOCK_ADMIN_B.id))).code
+      ).toBe('Grant.NotInProgress')
+      expect(
+        (await errorOf(takeOver(GRANT_IDS.done, 3, MOCK_ADMIN_A.id))).code
+      ).toBe('Grant.NotInProgress')
+      as(MOCK_ADMIN_B)
+      expect(
+        (await errorOf(takeOver(GRANT_IDS.expired, 2, MOCK_ADMIN_A.id))).code
+      ).toBe('Grant.Expired')
+    })
+
+    it('a wrong version is StaleVersion; forceStale only after specific checks', async () => {
+      as(MOCK_ADMIN_B)
+      expect(
+        (await errorOf(takeOver(GRANT_IDS.inProgressA, 9, MOCK_ADMIN_A.id)))
+          .code
+      ).toBe('Grant.StaleVersion')
+      mockStore('forceStale').set(true)
+      expect(
+        (await errorOf(takeOver(GRANT_IDS.inProgressA, 2, MOCK_ADMIN_A.id)))
+          .code
+      ).toBe('Grant.StaleVersion')
+      expect(
+        (await errorOf(takeOver(GRANT_IDS.new2Hours, 1, MOCK_ADMIN_A.id))).code
+      ).toBe('Grant.NotInProgress')
+      as(MOCK_ADMIN_A)
+      expect(
+        (await errorOf(takeOver(GRANT_IDS.inProgressA, 2, MOCK_ADMIN_A.id)))
+          .code
+      ).toBe('Grant.AlreadyHolder')
+    })
+  })
+
+  describe('complete', () => {
+    it('the holder closes the grant: Done, Complete entry, permissions all false', async () => {
+      const g = await complete(GRANT_IDS.inProgressA, 2)
+      expect(g.status).toBe('Done')
+      expect(g.completedAt).not.toBeNull()
+      expect(g.holder?.id).toBe(MOCK_ADMIN_A.id)
+      expect(g.version).toBe(3)
+      expect(g.permissions).toEqual({
+        canStart: false,
+        canContinue: false,
+        canTakeOver: false,
+        canComplete: false
+      })
+      expect(kinds(GRANT_IDS.inProgressA).at(-1)).toBe('Complete')
+    })
+
+    it('a replay by the holder returns Done with no new entry', async () => {
+      await complete(GRANT_IDS.inProgressA, 2)
+      const count = loadChanges(GRANT_IDS.inProgressA).length
+      const again = await complete(GRANT_IDS.inProgressA, 2)
+      expect(again.status).toBe('Done')
+      expect(loadChanges(GRANT_IDS.inProgressA)).toHaveLength(count)
+    })
+
+    it('a non-holder gets 403 NotHolder with a Result body and value.holder', async () => {
+      as(MOCK_ADMIN_B)
+      const e = await errorOf(complete(GRANT_IDS.inProgressA, 2))
+      expect(e.status).toBe(403)
+      expect(e.code).toBe('Grant.NotHolder')
+      expect(e.holder).toEqual({
+        id: MOCK_ADMIN_A.id,
+        name: MOCK_ADMIN_A.name
+      })
+      const done = await errorOf(complete(GRANT_IDS.done, 3))
+      expect(done.status).toBe(403)
+      expect(done.code).toBe('Grant.NotHolder')
+      expect(stored(GRANT_IDS.inProgressA).status).toBe('InProgress')
+    })
+
+    it('New is NotInProgress, expired is Expired, wrong version is StaleVersion', async () => {
+      expect((await errorOf(complete(GRANT_IDS.new2Hours, 1))).code).toBe(
+        'Grant.NotInProgress'
+      )
+      expect((await errorOf(complete(GRANT_IDS.expired, 2))).code).toBe(
+        'Grant.Expired'
+      )
+      expect((await errorOf(complete(GRANT_IDS.inProgressA, 9))).code).toBe(
+        'Grant.StaleVersion'
+      )
+    })
+
+    it('expiry mid-edit: passing the expiry makes Complete fail with Expired', async () => {
+      stored(GRANT_IDS.inProgressA) // seed before the clock moves
+      shiftMockClock(10 * DAY)
+      expect((await errorOf(complete(GRANT_IDS.inProgressA, 2))).code).toBe(
+        'Grant.Expired'
+      )
+    })
+
+    it('forceStale applies only when the call would succeed', async () => {
+      mockStore('forceStale').set(true)
+      expect((await errorOf(complete(GRANT_IDS.inProgressA, 2))).code).toBe(
+        'Grant.StaleVersion'
+      )
+      as(MOCK_ADMIN_B)
+      expect((await errorOf(complete(GRANT_IDS.inProgressA, 2))).code).toBe(
+        'Grant.NotHolder'
+      )
+    })
+
+    it('Done frees the restaurant: no open grant is left for it', async () => {
+      const restaurantId = stored(GRANT_IDS.inProgressA).restaurantId
+      await complete(GRANT_IDS.inProgressA, 2)
+      expect(
+        loadGrants().filter(
+          (g) => g.restaurantId === restaurantId && g.status !== 'Done'
+        )
+      ).toHaveLength(0)
+    })
+  })
+
+  describe('Simulate takeover by another admin (FE-T324)', () => {
+    const action = () =>
+      mockDevActions().find((a) => a.id === SIMULATE_TAKEOVER_ACTION_ID)!
+
+    it('is disabled with no in-progress grant held and enabled once held', async () => {
+      as(MOCK_ADMIN_C)
+      expect(action().enabled()).toBe(false)
+      as(MOCK_ADMIN_A)
+      expect(action().enabled()).toBe(true)
+      await complete(GRANT_IDS.inProgressA, 2)
+      expect(action().enabled()).toBe(false)
+      await start(GRANT_IDS.new2Hours, 1)
+      expect(action().enabled()).toBe(true)
+    })
+
+    it('makes C the holder, bumps the version, appends the entry, notifies only A, and A then gets NotHolder', async () => {
+      await start(GRANT_IDS.new2Hours, 1)
+      const before = snapshot()
+      await action().run()
+
+      const g = stored(GRANT_IDS.new2Hours)
+      expect(g.holder?.id).toBe(MOCK_ADMIN_C.id)
+      expect(g.version).toBe(3)
+      const entry = loadChanges(GRANT_IDS.new2Hours).at(-1)!
+      expect(entry.kind).toBe('TakeOver')
+      expect(entry.takeOver).toEqual({
+        fromId: MOCK_ADMIN_A.id,
+        fromName: MOCK_ADMIN_A.name,
+        toId: MOCK_ADMIN_C.id,
+        toName: MOCK_ADMIN_C.name
+      })
+      expect(deltas(before)).toEqual(
+        MOCK_ADMINS.map((a) => [a.id, a.id === MOCK_ADMIN_A.id ? 1 : 0])
+      )
+      const e = await errorOf(complete(GRANT_IDS.new2Hours, 3))
+      expect(e.status).toBe(403)
+      expect(e.code).toBe('Grant.NotHolder')
+      expect(e.holder?.id).toBe(MOCK_ADMIN_C.id)
+    })
+
+    it('makes mock admin A the holder when the signed-in admin is C', async () => {
+      as(MOCK_ADMIN_C)
+      await start(GRANT_IDS.new2Hours, 1)
+      await action().run()
+      expect(stored(GRANT_IDS.new2Hours).holder?.id).toBe(MOCK_ADMIN_A.id)
+    })
+
+    it('prefers the grant open in the route', async () => {
+      await start(GRANT_IDS.new2Hours, 1)
+      router.url = `/support-requests/${GRANT_IDS.inProgressA}`
+      await action().run()
+      expect(stored(GRANT_IDS.inProgressA).holder?.id).toBe(MOCK_ADMIN_C.id)
+      expect(stored(GRANT_IDS.new2Hours).holder?.id).toBe(MOCK_ADMIN_A.id)
     })
   })
 })

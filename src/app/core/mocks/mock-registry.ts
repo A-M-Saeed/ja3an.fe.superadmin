@@ -6,6 +6,7 @@ import type { LookupsApi } from '../lookups/lookups-api.types'
 import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
 import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
+import type { GrantEditApi } from '../../pages/restaurants/edit/grant-edit-api.types'
 import type { RestaurantsApi } from '../../pages/restaurants/restaurants-api.types'
 import type { GrantsApi } from '../../pages/support-requests/support-requests-api.types'
 import type { UsersApi } from '../../pages/users/users-api.types'
@@ -119,4 +120,13 @@ export async function loadMockGrantsApi(
   const { GrantsMockService } =
     await import('../../pages/support-requests/mock/grants-mock.service')
   return injector.get(GrantsMockService)
+}
+
+/** Resolves the mock grant edit service, or `null` when mocks are not built in. */
+export async function loadMockGrantEditApi(
+  injector: Injector
+): Promise<GrantEditApi | null> {
+  const { GrantEditMockService } =
+    await import('../../pages/restaurants/edit/mock/grant-edit-mock.service')
+  return injector.get(GrantEditMockService)
 }

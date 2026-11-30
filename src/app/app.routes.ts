@@ -9,6 +9,10 @@ import {
   createRestaurantOptionsApi
 } from '@core/restaurant-options/restaurant-options-api'
 import {
+  GRANT_EDIT_API,
+  createGrantEditApi
+} from '@pages/restaurants/edit/grant-edit-api'
+import {
   GRANTS_API,
   createGrantsApi
 } from '@pages/support-requests/support-requests-api'
@@ -37,6 +41,7 @@ export const routes: Routes = [
       },
       { provide: LOOKUPS_API, useFactory: createLookupsApi },
       { provide: GRANTS_API, useFactory: createGrantsApi },
+      { provide: GRANT_EDIT_API, useFactory: createGrantEditApi },
       LookupsStore
     ],
     children: [

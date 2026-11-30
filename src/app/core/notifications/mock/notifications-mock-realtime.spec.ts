@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing'
 import { firstValueFrom } from 'rxjs'
 import { AuthService } from '../../auth/auth.service'
 import { MOCK_ADMINS } from '../../auth/mock/auth-mock.data'
+import { mockNow } from '../../mocks/mock-clock'
 import { mockStore } from '../../mocks/mock-store'
 import { provideZeroLatencyMocks } from '../../mocks/testing/mock-test-providers'
 import { installMockStateReset } from '../../mocks/testing/reset-mock-state'
@@ -14,7 +15,18 @@ import {
   DEMO_NOTIFY_DELAY_MS,
   resetDemoNotificationForTests
 } from './notifications-mock-realtime'
-import { grantLink, MOCK_GRANT_IDS } from './notifications-mock.data'
+import {
+  assertAtMostOneOpenGrantPerRestaurant,
+  loadGrants,
+  pickRestaurantWithoutOpenGrant
+} from '../../../pages/support-requests/mock/grants-mock.data'
+import { GrantsMockService } from '../../../pages/support-requests/mock/grants-mock.service'
+import { NOTIFICATION_CATEGORY } from '../notifications-api.types'
+import {
+  grantLink,
+  seedInboxFor,
+  StoredNotification
+} from './notifications-mock.data'
 
 describe('mock notifications realtime', () => {
   installMockStateReset()
@@ -71,16 +83,69 @@ describe('mock notifications realtime', () => {
     expect(pings).toHaveBeenCalledTimes(1)
   })
 
-  it('gives the demo notification a seeded grant action link', async () => {
-    const realtime = TestBed.inject(NOTIFICATIONS_REALTIME)
-    const api = TestBed.inject(NOTIFICATIONS_API)
-    jest.useFakeTimers()
-    realtime.start()
-    await jest.advanceTimersByTimeAsync(DEMO_NOTIFY_DELAY_MS)
-    jest.useRealTimers()
-    const page = await firstValueFrom(api.getMyLatest())
-    expect(
-      page.some((n) => n.actionLink === grantLink(MOCK_GRANT_IDS.new2Hours))
-    ).toBe(true)
+  describe('demo grant (FR-039, FR-041)', () => {
+    const inboxOf = (id: string): StoredNotification[] =>
+      mockStore<StoredNotification[]>(`notifications.${id}`).get() ??
+      seedInboxFor(id)
+
+    it('picks a restaurant with NO open grant and creates a New grant in Table 1', async () => {
+      const realtime = TestBed.inject(NOTIFICATIONS_REALTIME)
+      const picked = pickRestaurantWithoutOpenGrant()!
+      const countBefore = loadGrants().length
+      jest.useFakeTimers()
+      realtime.start()
+      await jest.advanceTimersByTimeAsync(DEMO_NOTIFY_DELAY_MS)
+      jest.useRealTimers()
+
+      const grants = loadGrants()
+      expect(grants).toHaveLength(countBefore + 1)
+      const created = grants.at(-1)!
+      expect(created.restaurantId).toBe(picked.id)
+      expect(created.status).toBe('New')
+      expect(created.holder).toBeNull()
+      // Never a restaurant that already had an open grant.
+      expect(
+        grants.filter(
+          (g) => g.restaurantId === picked.id && g.status !== 'Done'
+        )
+      ).toHaveLength(1)
+      expect(() =>
+        assertAtMostOneOpenGrantPerRestaurant(grants, mockNow())
+      ).not.toThrow()
+
+      const api = TestBed.inject(GrantsMockService)
+      const table1 = await firstValueFrom(api.getNew())
+      expect(table1.items.map((i) => i.id)).toContain(created.id)
+    })
+
+    it('adds the new-request notification to EVERY mock admin inbox before the ping, links the new grant, stamps once', async () => {
+      const realtime = TestBed.inject(NOTIFICATIONS_REALTIME)
+      const before = MOCK_ADMINS.map((a) => inboxOf(a.id).length)
+      let atPing: number[] = []
+      realtime.ping$.subscribe(() => {
+        atPing = MOCK_ADMINS.map((a) => inboxOf(a.id).length)
+      })
+      jest.useFakeTimers()
+      realtime.start()
+      await jest.advanceTimersByTimeAsync(DEMO_NOTIFY_DELAY_MS)
+      jest.useRealTimers()
+
+      expect(atPing).toEqual(before.map((n) => n + 1))
+      const created = loadGrants().at(-1)!
+      for (const a of MOCK_ADMINS) {
+        const row = inboxOf(a.id).at(-1)!
+        expect(row.categoryCode).toBe(NOTIFICATION_CATEGORY.supportRequestNew)
+        expect(row.actionLink).toBe(grantLink(created.id))
+      }
+      const stamp = mockStore<number>('demoNotifiedAt').get()
+      expect(typeof stamp).toBe('number')
+      // Once: a restart does not stamp or create again.
+      jest.useFakeTimers()
+      realtime.stop()
+      realtime.start()
+      await jest.advanceTimersByTimeAsync(DEMO_NOTIFY_DELAY_MS * 2)
+      expect(mockStore<number>('demoNotifiedAt').get()).toBe(stamp)
+      expect(loadGrants().filter((g) => g.id === created.id)).toHaveLength(1)
+    })
   })
 })

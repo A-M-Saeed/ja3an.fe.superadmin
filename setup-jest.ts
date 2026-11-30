@@ -6,7 +6,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
 import { provideRouter } from '@angular/router'
 import { TranslocoTestingModule } from '@jsverse/transloco'
-import { MessageService } from 'primeng/api'
+import { ConfirmationService, MessageService } from 'primeng/api'
 
 setupZonelessTestEnv({
   errorOnUnknownElements: true,
@@ -33,7 +33,8 @@ setupZonelessTestEnv({
     provideHttpClient(),
     provideHttpClientTesting(),
     provideRouter([]),
-    MessageService
+    MessageService,
+    ConfirmationService
   ]
 })
 class AppRootTestingModule {}

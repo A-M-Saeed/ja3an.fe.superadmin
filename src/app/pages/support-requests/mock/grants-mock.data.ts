@@ -467,3 +467,43 @@ export function nextGrantNumber(
 ): number {
   return grants.reduce((max, g) => Math.max(max, g.number), 1000) + 1
 }
+
+let grantCounter = 0
+
+/** A fresh unique grant id (GUID shaped, never a seeded one). */
+export function newGrantId(): string {
+  grantCounter += 1
+  const tail = (Date.now().toString(16) + grantCounter.toString(16))
+    .padStart(12, '0')
+    .slice(-12)
+  return `a1000000-0000-4000-8000-${tail}`
+}
+
+/**
+ * Creates and stores a real New grant (FR-039 callers pass a restaurant with
+ * no open grant). It starts at `version` 1, valid for 168 h from `now`.
+ */
+export function createNewGrant(
+  restaurantId: string,
+  message: string,
+  now: number = mockNow()
+): StoredGrant {
+  const grants = loadGrants()
+  const grant: StoredGrant = {
+    id: newGrantId(),
+    number: nextGrantNumber(grants),
+    restaurantId,
+    message,
+    createdAtMs: now,
+    expiresAtMs: now + VALIDITY_MS,
+    status: 'New',
+    holder: null,
+    startedAtMs: null,
+    completedAtMs: null,
+    version: 1,
+    expiringNotified: false,
+    holderChangedOnce: false
+  }
+  saveGrants([...grants, grant])
+  return grant
+}

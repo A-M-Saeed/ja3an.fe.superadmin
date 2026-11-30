@@ -7,16 +7,31 @@ import {
   Injector,
   afterNextRender,
   effect,
-  inject
+  inject,
+  signal
 } from '@angular/core'
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop'
+import {
+  takeUntilDestroyed,
+  toObservable,
+  toSignal
+} from '@angular/core/rxjs-interop'
 import { ActivatedRoute, Router } from '@angular/router'
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
-import { GrantDetailStore } from './grant-detail.store'
+import { Observable, filter, firstValueFrom, take } from 'rxjs'
+import { toApiError } from '@core/http/api-error'
+import { translateApiError } from '@core/http/translate-api-error'
+import { ToasterService } from '@shared/services/toaster.service'
+import { GrantDetailStore, GrantErrorReaction } from './grant-detail.store'
 import { RequestDetailComponent } from './request-detail/request-detail.component'
-import { CHANGES_PAGE_SIZE } from './support-requests-api.types'
+import { GRANTS_API } from './support-requests-api'
+import {
+  CHANGES_PAGE_SIZE,
+  GRANT_ERROR,
+  Grant
+} from './support-requests-api.types'
 import { SupportRequestsStore } from './support-requests.store'
+import { TakeoverDialogService } from './takeover-dialog/takeover-dialog.service'
 
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -66,6 +81,10 @@ const FALLBACK_HEADING = 'sr-new-title'
         (pageNumberChange)="store.setChangesPage($event)"
         [pageSize]="changesPageSize"
         [notice]="store.notice()"
+        [busy]="busy()"
+        (start)="onStart()"
+        (continueEditing)="onContinue()"
+        (takeOver)="onTakeOver()"
         [highlightChangeId]="store.highlightChangeId()"
         (retryGrant)="store.retryGrant()"
         (retryChanges)="store.retryChanges()"
@@ -83,6 +102,10 @@ export class RequestDetailPanelComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
   private readonly injector = inject(Injector)
   private readonly transloco = inject(TranslocoService)
+  private readonly api = inject(GRANTS_API)
+  private readonly takeoverDialog = inject(TakeoverDialogService)
+  /** True while an action (or its dialog) runs: buttons off, one request. */
+  protected readonly busy = signal(false)
   protected readonly changesPageSize = CHANGES_PAGE_SIZE
   /** Name of the dialog while its title is not drawn (loading, not found). */
   protected readonly label = toSignal(
@@ -143,6 +166,114 @@ export class RequestDetailPanelComponent {
     destroyRef.onDestroy(() =>
       this.doc.removeEventListener('focusin', onDocFocusIn)
     )
+  }
+
+  // ---- own actions (FR-043..FR-046a) ----
+
+  /** Start: on success the edit page opens; the lists refresh once. */
+  protected async onStart(): Promise<void> {
+    const grant = this.store.grant().data
+    if (!grant || this.busy()) return
+    this.busy.set(true)
+    try {
+      await this.run(this.api.start(grant.id, grant.version))
+    } catch (err) {
+      this.onActionError(err)
+    } finally {
+      this.busy.set(false)
+    }
+  }
+
+  /** Continue editing (holder only): the edit page's guard validates. */
+  protected onContinue(): void {
+    const grant = this.store.grant().data
+    if (!grant || this.busy()) return
+    this.openEdit(grant)
+  }
+
+  /**
+   * Take over: ask with the CURRENT holder name; when the server says the
+   * holder changed, refetch and ask again with the new name. Cancel changes
+   * nothing. No notification is created here (the server tells the previous
+   * holder).
+   */
+  protected async onTakeOver(): Promise<void> {
+    if (this.busy()) return
+    this.busy.set(true)
+    try {
+      let grant = this.store.grant().data
+      let holderName = grant?.holder?.name ?? null
+      while (grant?.holder && holderName !== null) {
+        const holder = grant.holder
+        if (!(await this.takeoverDialog.confirm(holderName))) return
+        try {
+          await this.run(this.api.takeOver(grant.id, grant.version, holder.id))
+          return
+        } catch (err) {
+          const reaction = this.onActionError(err)
+          if (reaction.code !== GRANT_ERROR.holderChanged) return
+          // Wait for the silent refetch, then ask again with the new name.
+          grant = await this.settledGrant()
+          // The refetched grant may no longer be takeable: the caller now
+          // holds it (open edit), or it left InProgress (the refreshed
+          // detail shows why). Do not ask again.
+          if (!grant) return
+          if (grant.status === 'InProgress' && grant.permissions.canContinue) {
+            this.openEdit(grant)
+            return
+          }
+          if (grant.status !== 'InProgress' || !grant.permissions.canTakeOver) {
+            return
+          }
+          holderName = reaction.holder?.name ?? grant?.holder?.name ?? null
+        }
+      }
+    } finally {
+      this.busy.set(false)
+    }
+  }
+
+  private async run(call: Observable<Grant>): Promise<void> {
+    const grant = await firstValueFrom(call)
+    this.store.applyGrant(grant)
+    this.list.refreshAfterOwnAction()
+    this.openEdit(grant)
+  }
+
+  private openEdit(grant: Grant): void {
+    void this.router.navigate([
+      '/restaurants',
+      grant.restaurant.id,
+      'edit',
+      grant.id
+    ])
+  }
+
+  /** The reaction of the store (silent refetch + notice) or a generic toast. */
+  private onActionError(err: unknown): GrantErrorReaction {
+    const reaction = this.store.handleActionError(err)
+    if (reaction.openEdit) {
+      const grant = this.store.grant().data
+      if (grant) this.openEdit(grant)
+    } else if (!reaction.handled) {
+      this.injector
+        .get(ToasterService)
+        .error(translateApiError(toApiError(err), this.transloco))
+    }
+    return reaction
+  }
+
+  /** The grant once the refetch started by an error answer has finished. */
+  private async settledGrant(): Promise<Grant | null> {
+    const now = this.store.grant()
+    if (now.status !== 'loading') return now.data
+    const res = await firstValueFrom(
+      toObservable(this.store.grant, { injector: this.injector }).pipe(
+        filter((r) => r.status !== 'loading'),
+        take(1)
+      )
+    )
+    return res.data
   }
 
   protected close(): void {

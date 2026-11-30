@@ -11,7 +11,7 @@ import {
   withComponentInputBinding,
   withViewTransitions
 } from '@angular/router'
-import { MessageService } from 'primeng/api'
+import { ConfirmationService, MessageService } from 'primeng/api'
 import { providePrimeNG } from 'primeng/config'
 import { provideAuth } from '@core/auth/provide-auth'
 import { authInterceptor } from '@core/http/interceptors/auth.interceptor'
@@ -53,6 +53,7 @@ export const appConfig: ApplicationConfig = {
     provideAuth(),
     // A no-op in the dev and production builds (mock registry replacement).
     provideAppInitializer(() => installMockDevTools()),
-    MessageService
+    MessageService,
+    ConfirmationService
   ]
 }

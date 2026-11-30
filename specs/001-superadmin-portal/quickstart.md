@@ -18,7 +18,7 @@ npm run build              # production build, must contain no mock code
 npm run build:dev          # dev build, must contain no mock code
 ```
 
-Reset the mock server state at any time by clearing every `sa.mock.*` key in the browser's local storage, or with `resetSuperAdminMockState()` in a spec. `saMockClock.reset()` in the browser console resets only the mock clock. The dev and production builds replace `mock-registry.ts` with a no-op file, so none of these helpers exist there.
+Reset the mock server state at any time by clearing every `sa.mock.*` key in the browser's local storage, or with `resetSuperAdminMockState()` in a spec. `saMockClock.reset()` in the browser console resets only the mock clock (also `saMockClock.advance('2m')`, `'1d'`, `'3h'`, `'90s'`; each move also re-aligns the portal's server clock and runs the mock sweeper). The dev and production builds replace `mock-registry.ts` with a no-op file, so none of these helpers exist there.
 
 ## Mock test accounts
 

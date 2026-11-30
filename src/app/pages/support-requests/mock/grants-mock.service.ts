@@ -1,12 +1,14 @@
 import { Injectable, inject } from '@angular/core'
 import { Observable } from 'rxjs'
-import { ApiError } from '@core/http/api-error'
 import { MockAdminService } from '@core/mocks/dev/mock-admin.service'
 import { mockNow } from '@core/mocks/mock-clock'
-import { mockGuard } from '@core/mocks/mock-failure-guard'
+import { isForceStale, mockGuard } from '@core/mocks/mock-failure-guard'
 import { SA_MOCK_LATENCY, respond } from '@core/mocks/mock-latency'
-import { fail, instant } from '@core/mocks/mock-responses'
+import { fail, instant, unauthenticated } from '@core/mocks/mock-responses'
 import { findSeedRestaurant } from '@core/mocks/seed/restaurants-seed'
+import { NotificationsMockRealtime } from '@core/notifications/mock/notifications-mock-realtime'
+import { NotificationsMockService } from '@core/notifications/mock/notifications-mock.service'
+import { Router } from '@angular/router'
 import {
   compareForAllTable,
   deriveStatus,
@@ -19,9 +21,12 @@ import {
 import {
   CHANGES_PAGE_SIZE,
   ChangeEntry,
+  ChangeKind,
   ChangesPage,
+  GRANT_ERROR,
   GRANT_TABS,
   Grant,
+  GrantHolder,
   GrantListItem,
   GrantPermissions,
   GrantsAllPage,
@@ -32,10 +37,18 @@ import {
 import {
   StoredChange,
   StoredGrant,
+  appendChange,
   findStoredGrant,
   loadChanges,
-  loadGrants
+  loadGrants,
+  mockHolderOf,
+  saveGrant
 } from './grants-mock.data'
+import {
+  notifyGrantsChanged,
+  registerSimulateTakeover
+} from './grants-mock.simulate-takeover'
+import { applyTakeOver } from './grants-mock.takeover'
 
 export const MAX_GRANTS_PAGE_SIZE = 50
 export const DEFAULT_GRANTS_PAGE_SIZE = 20
@@ -46,12 +59,31 @@ function invalidField(field: string): never {
   ])
 }
 
-function notImplemented(): never {
-  throw new ApiError({
-    status: 501,
-    code: 'NotImplemented',
-    message: 'not implemented'
-  })
+/** A failed call whose Result body carries `value.holder`. */
+function holderConflict(
+  code: string,
+  holder: GrantHolder | null,
+  status = 409
+): ReturnType<typeof fail> {
+  return fail(code, status, [], { holder: holder ? { ...holder } : null })
+}
+
+function changeOf(
+  kind: ChangeKind,
+  actor: GrantHolder,
+  atMs: number
+): Omit<StoredChange, 'id'> {
+  return {
+    kind,
+    area: null,
+    subArea: null,
+    action: null,
+    targetNameAr: null,
+    targetNameEn: null,
+    actor: { ...actor },
+    atMs,
+    takeOver: null
+  }
 }
 
 /** `Grants/New`, `All`, `{id}` and `{id}/Changes` of the mock. */
@@ -59,6 +91,25 @@ function notImplemented(): never {
 export class GrantsMockService implements GrantsApi {
   private readonly latency = inject(SA_MOCK_LATENCY)
   private readonly admin = inject(MockAdminService)
+  private readonly inbox = inject(NotificationsMockService)
+  private readonly realtime = inject(NotificationsMockRealtime)
+
+  constructor() {
+    registerSimulateTakeover({
+      currentAdminId: this.admin.currentAdminId,
+      router: inject(Router),
+      inbox: this.inbox,
+      realtime: this.realtime
+    })
+    this.realtime.ping$.subscribe(() => notifyGrantsChanged())
+  }
+
+  /** The signed-in mock admin as `{id, name}`; 401 without a session. */
+  private callerHolder(): GrantHolder {
+    const id = this.admin.currentAdminId()
+    if (!id) throw unauthenticated()
+    return mockHolderOf(id) ?? { id, name: id }
+  }
 
   getNew(): Observable<GrantsNew> {
     return respond(() => {
@@ -126,38 +177,97 @@ export class GrantsMockService implements GrantsApi {
     }, this.latency)
   }
 
-  /** Part B (FE-T228) replaces this placeholder. */
   start(id: string, version: number): Observable<Grant> {
-    void id
-    void version
     return respond(() => {
       mockGuard('grants', 'Grants.start')
-      return notImplemented()
+      const caller = this.callerHolder()
+      const g = this.requireGrant(id)
+      const now = mockNow()
+      if (g.status === 'Done') throw fail(GRANT_ERROR.alreadyDone, 409)
+      if (isExpired(this.times(g), now)) throw fail(GRANT_ERROR.expired, 409)
+      if (g.status === 'InProgress') {
+        // Replay by the holder: the current detail, no entry, no version check.
+        if (g.holder?.id === caller.id) return this.toDetail(g, now)
+        throw holderConflict(GRANT_ERROR.alreadyStarted, g.holder)
+      }
+      if (g.version !== version || isForceStale()) {
+        throw fail(GRANT_ERROR.staleVersion, 409)
+      }
+      const next: StoredGrant = {
+        ...g,
+        status: 'InProgress',
+        holder: caller,
+        startedAtMs: now,
+        version: g.version + 1
+      }
+      saveGrant(next)
+      appendChange(g.id, changeOf('Start', caller, now))
+      notifyGrantsChanged()
+      return this.toDetail(next, now)
     }, this.latency)
   }
 
-  /** Part B (FE-T229) replaces this placeholder. */
   takeOver(
     id: string,
     version: number,
     expectedHolderId: string
   ): Observable<Grant> {
-    void id
-    void version
-    void expectedHolderId
     return respond(() => {
       mockGuard('grants', 'Grants.takeOver')
-      return notImplemented()
+      const caller = this.callerHolder()
+      const g = this.requireGrant(id)
+      const now = mockNow()
+      if (isExpired(this.times(g), now)) throw fail(GRANT_ERROR.expired, 409)
+      if (g.status !== 'InProgress') {
+        throw fail(GRANT_ERROR.notInProgress, 409)
+      }
+      if (g.holder?.id === caller.id) {
+        throw fail(GRANT_ERROR.alreadyHolder, 409)
+      }
+      if (g.holderChangedOnce) {
+        // The seeded "held by someone else" request: report once, then work.
+        saveGrant({ ...g, holderChangedOnce: false })
+        throw holderConflict(GRANT_ERROR.holderChanged, g.holder)
+      }
+      if (g.holder?.id !== expectedHolderId) {
+        throw holderConflict(GRANT_ERROR.holderChanged, g.holder)
+      }
+      if (g.version !== version || isForceStale()) {
+        throw fail(GRANT_ERROR.staleVersion, 409)
+      }
+      const next = applyTakeOver(g, caller, now, this.inbox, this.realtime)
+      notifyGrantsChanged()
+      return this.toDetail(next, now)
     }, this.latency)
   }
 
-  /** Part B (FE-T230) replaces this placeholder. */
   complete(id: string, version: number): Observable<Grant> {
-    void id
-    void version
     return respond(() => {
       mockGuard('grants', 'Grants.complete')
-      return notImplemented()
+      const caller = this.callerHolder()
+      const g = this.requireGrant(id)
+      const now = mockNow()
+      const isHolder = g.holder?.id === caller.id
+      if (g.status === 'Done') {
+        if (isHolder) return this.toDetail(g, now)
+        throw holderConflict(GRANT_ERROR.notHolder, g.holder, 403)
+      }
+      if (isExpired(this.times(g), now)) throw fail(GRANT_ERROR.expired, 409)
+      if (g.status === 'New') throw fail(GRANT_ERROR.notInProgress, 409)
+      if (!isHolder) throw holderConflict(GRANT_ERROR.notHolder, g.holder, 403)
+      if (g.version !== version || isForceStale()) {
+        throw fail(GRANT_ERROR.staleVersion, 409)
+      }
+      const next: StoredGrant = {
+        ...g,
+        status: 'Done',
+        completedAtMs: now,
+        version: g.version + 1
+      }
+      saveGrant(next)
+      appendChange(g.id, changeOf('Complete', caller, now))
+      notifyGrantsChanged()
+      return this.toDetail(next, now)
     }, this.latency)
   }
 

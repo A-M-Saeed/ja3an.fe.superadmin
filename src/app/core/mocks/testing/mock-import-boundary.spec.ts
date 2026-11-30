@@ -28,6 +28,7 @@ const REGISTRY_IMPORTERS = new Set([
   'core/lookups/lookups-api.ts',
   'core/restaurant-options/restaurant-options-api.ts',
   'pages/restaurants-sales/restaurants-sales-api.ts',
+  'pages/restaurants/edit/grant-edit-api.ts',
   'pages/restaurants/restaurants-api.ts',
   'pages/revenue/revenue-api.ts',
   'pages/support-requests/support-requests-api.ts',
