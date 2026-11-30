@@ -75,6 +75,7 @@ describe('RequestsTableComponent', () => {
     )
     expect(headers).toEqual([
       'Restaurant',
+      'Type',
       'Message',
       'Sent at',
       'Time remaining',
@@ -85,6 +86,29 @@ describe('RequestsTableComponent', () => {
     expect(text).toContain('Please change the logo')
     expect(text).toContain('6 days left')
     expect(text).toMatch(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/)
+  })
+
+  it.each([
+    ['suggestion', 'Suggestion'],
+    ['complaint', 'Complaint'],
+    ['support', 'Support']
+  ])('shows the %s tag', async (type, label) => {
+    await render({
+      rows: [grant('t', 10, { complainType: type })],
+      status: 'ready'
+    })
+    expect(el().querySelector('.rt__tag')?.textContent?.trim()).toBe(label)
+  })
+
+  it.each([
+    ['unknown value', { complainType: 'refund-please' }],
+    ['missing', {}],
+    ['null', { complainType: null }]
+  ])('shows the neutral label for %s, never raw text', async (_n, over) => {
+    await render({ rows: [grant('t', 10, over)], status: 'ready' })
+    const text = trs()[0].textContent ?? ''
+    expect(el().querySelector('.rt__tag')?.textContent?.trim()).toBe('Other')
+    expect(text).not.toContain('refund-please')
   })
 
   it('always shows a status text and marks urgent rows red with Expiring soon', async () => {

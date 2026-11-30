@@ -6,11 +6,12 @@ import type { NotificationsRealtime } from '../notifications/notifications-realt
 import type { LookupsApi } from '../lookups/lookups-api.types'
 import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
-import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
+import type { RestaurantsRevenueApi } from '../../pages/restaurants-revenue/restaurants-revenue-api.types'
 import type { GrantEditApi } from '../../pages/restaurants/edit/grant-edit-api.types'
 import type { RestaurantsApi } from '../../pages/restaurants/restaurants-api.types'
 import type { GrantsApi } from '../../pages/support-requests/support-requests-api.types'
 import type { UsersApi } from '../../pages/users/users-api.types'
+import type { UserAccountsApi } from '../../pages/users/user-accounts-api.types'
 
 export async function installMockDevTools(): Promise<void> {
   // intentionally empty
@@ -48,9 +49,9 @@ export async function loadMockRevenueApi(
   return null
 }
 
-export async function loadMockRestaurantsSalesApi(
+export async function loadMockRestaurantsRevenueApi(
   injector: Injector
-): Promise<RestaurantsSalesApi | null> {
+): Promise<RestaurantsRevenueApi | null> {
   void injector
   return null
 }
@@ -65,6 +66,13 @@ export async function loadMockRestaurantOptionsApi(
 export async function loadMockUsersApi(
   injector: Injector
 ): Promise<UsersApi | null> {
+  void injector
+  return null
+}
+
+export async function loadMockUserAccountsApi(
+  injector: Injector
+): Promise<UserAccountsApi | null> {
   void injector
   return null
 }

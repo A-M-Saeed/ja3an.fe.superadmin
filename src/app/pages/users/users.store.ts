@@ -30,14 +30,12 @@ import {
   PlanSummary,
   SignUpSeries,
   UserPlan,
-  UserType,
   UsersPage,
   UsersQuery,
   UsersSummary
 } from './users-api.types'
 
 const RANGE_CODE = /^SuperAdmin\.Range\./
-const INVALID_USER_TYPE = 'SuperAdmin.Users.InvalidUserType'
 const NOT_FOUND = 'Restaurant.NotFound'
 
 /** `maxlength` of the search box and the server limit of `q`. */
@@ -52,7 +50,8 @@ interface DateFilter {
 const NO_DATES: DateFilter = { from: null, to: null }
 
 /**
- * Page-scoped state of the users page (provided in the route).
+ * Page-scoped state of the restaurant owners page (provided in the route).
+ * The table lists restaurant owners only (`userType` is fixed).
  *
  * Four independent loads: the figures (`summary`), the sign-ups chart
  * (`signUps`), the paid/free card (`planSummary`: no period, started at
@@ -77,8 +76,6 @@ export class UsersStore {
   // ---- table ----
   private readonly _searchText = signal('')
   private readonly _q = signal('')
-  private readonly _userType = signal<UserType | null>(null)
-  private readonly _roles = signal<string[]>([])
   private readonly _restaurantId = signal<string | null>(null)
   private readonly _plan = signal<UserPlan | null>(null)
   private readonly _dates = signal<DateFilter>(NO_DATES)
@@ -111,8 +108,6 @@ export class UsersStore {
 
   /** Raw text of the search box (at most 100 characters, not yet applied). */
   readonly searchText = this._searchText.asReadonly()
-  readonly userType = this._userType.asReadonly()
-  readonly roles = this._roles.asReadonly()
   readonly restaurantId = this._restaurantId.asReadonly()
   readonly plan = this._plan.asReadonly()
   readonly signedUpFrom = computed(() => this._dates().from)
@@ -130,13 +125,11 @@ export class UsersStore {
   readonly query = computed<UsersQuery>(() => {
     const dates = this._dates()
     const query: UsersQuery = {
+      userType: 'RestaurantOwner',
       pageNumber: this._pageNumber(),
       pageSize: this._pageSize()
     }
     if (this._q()) query.q = this._q()
-    const userType = this._userType()
-    if (userType) query.userType = userType
-    if (this._roles().length > 0) query.roles = [...this._roles()]
     const restaurantId = this._restaurantId()
     if (restaurantId) query.restaurantId = restaurantId
     const plan = this._plan()
@@ -155,8 +148,6 @@ export class UsersStore {
     return (
       this._searchText().trim() !== '' ||
       q.q !== undefined ||
-      q.userType !== undefined ||
-      q.roles !== undefined ||
       q.restaurantId !== undefined ||
       q.plan !== undefined ||
       q.signedUpFrom !== undefined ||
@@ -239,16 +230,6 @@ export class UsersStore {
     }, SEARCH_DEBOUNCE_MS)
   }
 
-  setUserType(value: UserType | null): void {
-    this._userType.set(value || null)
-    this.changed()
-  }
-
-  setRoles(roles: readonly string[]): void {
-    this._roles.set([...new Set(roles)])
-    this.changed()
-  }
-
   setRestaurantId(id: string | null): void {
     this._restaurantId.set(id || null)
     this.changed()
@@ -295,8 +276,6 @@ export class UsersStore {
     this.clearDebounce()
     this._searchText.set('')
     this._q.set('')
-    this._userType.set(null)
-    this._roles.set([])
     this._restaurantId.set(null)
     this._plan.set(null)
     this._dates.set(NO_DATES)
@@ -439,11 +418,6 @@ export class UsersStore {
         const stale = this.destroyed || generation !== this.tableGeneration
         const code = toApiError(err).code
         if (stale) return NEVER
-        if (code === INVALID_USER_TYPE && this._userType() !== null) {
-          this._userType.set(null)
-          this.reloadLater()
-          return NEVER
-        }
         if (code === NOT_FOUND && this._restaurantId() !== null) {
           this._restaurantId.set(null)
           this.reloadLater()

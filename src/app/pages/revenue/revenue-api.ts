@@ -3,7 +3,11 @@ import { Observable, defer, from, shareReplay, switchMap } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
 import { loadMockRevenueApi } from '@core/mocks/mock-registry'
 import {
+  DataQualityCode,
+  DataQualityItemsPage,
+  DataQualityItemsQuery,
   RevenueApi,
+  RevenueDataQuality,
   RevenueQuery,
   RevenueSeries,
   RevenueSummary
@@ -35,6 +39,19 @@ class LazyRevenueApi implements RevenueApi {
 
   getSeries(query: RevenueQuery): Observable<RevenueSeries> {
     return this.api$.pipe(switchMap((api) => api.getSeries(query)))
+  }
+
+  getDataQuality(query: RevenueQuery): Observable<RevenueDataQuality> {
+    return this.api$.pipe(switchMap((api) => api.getDataQuality(query)))
+  }
+
+  getDataQualityItems(
+    code: DataQualityCode,
+    query: DataQualityItemsQuery
+  ): Observable<DataQualityItemsPage> {
+    return this.api$.pipe(
+      switchMap((api) => api.getDataQualityItems(code, query))
+    )
   }
 }
 

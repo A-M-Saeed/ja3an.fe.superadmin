@@ -96,6 +96,19 @@ describe('RequestDetailComponent', () => {
     expect(text).toContain('6 days left')
   })
 
+  it.each([
+    ['suggestion', 'Suggestion'],
+    ['complaint', 'Complaint'],
+    ['support', 'Support'],
+    ['something-new', 'Other'],
+    [undefined, 'Other'],
+    [null, 'Other']
+  ])('shows the complaint type %p as %s', async (type, label) => {
+    await render({ grant: grant(10, { complainType: type }) })
+    expect(el().querySelector('.rd__tag')?.textContent?.trim()).toBe(label)
+    expect(el().textContent).not.toContain('something-new')
+  })
+
   it('shows Start for a New grant the server allows', async () => {
     await render({ grant: grant(10) })
     expect(buttons()).toEqual(['Start'])

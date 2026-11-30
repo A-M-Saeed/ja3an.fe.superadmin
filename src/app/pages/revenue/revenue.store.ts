@@ -18,13 +18,17 @@ import {
 } from '@shared/models/period'
 import { connectResource, createResource } from '@shared/models/resource'
 import { REVENUE_API } from './revenue-api'
-import { RevenueSeries, RevenueSummary } from './revenue-api.types'
+import {
+  RevenueDataQuality,
+  RevenueSeries,
+  RevenueSummary
+} from './revenue-api.types'
 
 const RANGE_CODE = /^SuperAdmin\.Range\./
 
 /**
  * Page-scoped state of the revenue page (provided in the route). The summary
- * and the series are two independent requests: a summary failure fails only
+ * and the series are two independent requests (plus the data quality card): a summary failure fails only
  * the figures; a series failure fails BOTH charts, which share one call and
  * one Retry. A new load cancels the one in flight.
  */
@@ -47,18 +51,25 @@ export class RevenueStore {
   private destroyed = false
   private summarySub: Subscription | null = null
   private seriesSub: Subscription | null = null
+  private dataQualitySub: Subscription | null = null
 
   readonly period = this._period.asReadonly()
   /** A `SuperAdmin.Range.*` code (client or server) for the period filter. */
   readonly serverErrorCode = this._serverErrorCode.asReadonly()
   readonly summary = createResource<RevenueSummary>()
   readonly series = createResource<RevenueSeries>()
+  /**
+   * Own request, own error and Retry: its failure never touches the figures,
+   * the failed-attempts breakdown or the charts.
+   */
+  readonly dataQuality = createResource<RevenueDataQuality>()
 
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true
       this.summarySub?.unsubscribe()
       this.seriesSub?.unsubscribe()
+      this.dataQualitySub?.unsubscribe()
     })
     this.loadAll()
   }
@@ -91,6 +102,11 @@ export class RevenueStore {
     this.loadSeries(this.current())
   }
 
+  /** Reloads the data quality card only. */
+  retryDataQuality(): void {
+    this.loadDataQuality(this.current())
+  }
+
   /** Re-reads Cairo "today" for a preset period, at the start of a load. */
   private current(): Period {
     const resolved = resolvePeriod(this._period())
@@ -102,6 +118,18 @@ export class RevenueStore {
     const period = this.current()
     this.loadSummary(period)
     this.loadSeries(period)
+    this.loadDataQuality(period)
+  }
+
+  /**
+   * Not guarded: a `SuperAdmin.Range.*` failure is handled by the summary and
+   * series, whose revert reloads this card too.
+   */
+  private loadDataQuality(period: Period): void {
+    this.dataQualitySub = connectResource(
+      this.dataQuality,
+      this.api.getDataQuality({ ...period.range })
+    )
   }
 
   private loadSummary(period: Period): void {

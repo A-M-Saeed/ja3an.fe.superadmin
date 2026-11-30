@@ -21,6 +21,15 @@ export interface RestaurantListItem {
   branchCount: number
 }
 
+/** Sortable columns of the list (PROPOSED, see contracts/proposed). */
+export const RESTAURANT_SORT_COLUMNS = [
+  'name',
+  'branchCount',
+  'isActive'
+] as const
+export type RestaurantSortBy = (typeof RESTAURANT_SORT_COLUMNS)[number]
+export type SortDir = 'asc' | 'desc'
+
 /** Query of `GET SuperAdmin/Restaurants/List`. */
 export interface RestaurantsQuery {
   /** Trimmed, at most 100 characters; whitespace-only means no filter. */
@@ -29,6 +38,13 @@ export interface RestaurantsQuery {
   pageNumber: number
   /** 10, 20 or 50. Always sent. */
   pageSize: number
+  /**
+   * PROPOSED (not backend-approved): name, branchCount or isActive. Omitted
+   * means the default order (name, then id). Never plan or isPaid.
+   */
+  sortBy?: RestaurantSortBy
+  /** Only sent with `sortBy`; default `asc`. */
+  sortDir?: SortDir
 }
 
 export type RestaurantsPage = Paged<RestaurantListItem>

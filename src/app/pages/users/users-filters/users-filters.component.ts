@@ -15,7 +15,6 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
 import { DatePickerModule } from 'primeng/datepicker'
 import { InputTextModule } from 'primeng/inputtext'
-import { MultiSelectModule } from 'primeng/multiselect'
 import { SelectModule } from 'primeng/select'
 import { displayName } from '@core/restaurant-options/restaurant-name'
 import type { RestaurantOption } from '@core/restaurant-options/restaurant-options-api.types'
@@ -25,14 +24,7 @@ import {
   translateIfLoaded
 } from '@core/transloco/translation-ready'
 import type { ResourceStatus } from '@shared/models/resource'
-import {
-  USER_PLANS,
-  USER_ROLE_CODES,
-  USER_TYPES,
-  type UserPlan,
-  type UserType,
-  type UsersQuery
-} from '../users-api.types'
+import { USER_PLANS, type UserPlan, type UsersQuery } from '../users-api.types'
 
 /**
  * The filters of the users table: a `UsersQuery` without paging and sort.
@@ -41,7 +33,13 @@ import {
  */
 export type UsersFilters = Omit<
   UsersQuery,
-  'pageNumber' | 'pageSize' | 'sortBy' | 'sortDir'
+  | 'pageNumber'
+  | 'pageSize'
+  | 'sortBy'
+  | 'sortDir'
+  | 'userType'
+  | 'roles'
+  | 'ownerId'
 >
 
 export const USER_SEARCH_MAX_LENGTH = 100
@@ -71,8 +69,6 @@ function clean(filters: UsersFilters): UsersFilters {
   const out: UsersFilters = {}
   const q = filters.q?.trim()
   if (q) out.q = q.slice(0, USER_SEARCH_MAX_LENGTH)
-  if (filters.userType) out.userType = filters.userType
-  if (filters.roles && filters.roles.length > 0) out.roles = filters.roles
   if (filters.restaurantId) out.restaurantId = filters.restaurantId
   if (filters.plan) out.plan = filters.plan
   if (filters.signedUpFrom && filters.signedUpTo) {
@@ -98,7 +94,6 @@ function clean(filters: UsersFilters): UsersFilters {
     DatePickerModule,
     FormsModule,
     InputTextModule,
-    MultiSelectModule,
     SelectModule,
     TranslocoDirective
   ],
@@ -164,18 +159,6 @@ export class UsersFiltersComponent {
     return translateIfLoaded(this.transloco, key) ?? ''
   }
 
-  protected readonly userTypes = computed<Choice<UserType>[]>(() =>
-    USER_TYPES.map((value) => ({
-      value,
-      label: this.text(`USERS.userType.${value}`)
-    }))
-  )
-  protected readonly roleChoices = computed<Choice<string>[]>(() =>
-    USER_ROLE_CODES.map((value) => ({
-      value,
-      label: this.text(`USERS.roles.${value}`)
-    }))
-  )
   protected readonly plans = computed<Choice<UserPlan>[]>(() =>
     USER_PLANS.map((value) => ({
       value,

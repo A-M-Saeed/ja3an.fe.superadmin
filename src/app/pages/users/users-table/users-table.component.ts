@@ -8,13 +8,10 @@ import {
   output
 } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
+import { RouterLink } from '@angular/router'
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco'
 import { TableModule } from 'primeng/table'
 import { displayName } from '@core/restaurant-options/restaurant-name'
-import {
-  injectTranslationTick,
-  translateIfLoaded
-} from '@core/transloco/translation-ready'
 import { ListStateComponent } from '@shared/components/list-state/list-state.component'
 import {
   DEFAULT_PAGE_SIZE,
@@ -22,12 +19,10 @@ import {
 } from '@shared/components/paginator/paginator.component'
 import type { ResourceStatus } from '@shared/models/resource'
 import { AppDatePipe } from '@shared/pipes/app-date.pipe'
-import { USER_ROLE_CODES, type UserRow } from '../users-api.types'
-
-const KNOWN_ROLES: readonly string[] = USER_ROLE_CODES
+import type { UserRow } from '../users-api.types'
 
 /**
- * Owners, staff and platform users (never customers) in a lazy PrimeNG table
+ * Restaurant owners (never customers) in a lazy PrimeNG table
  * with server paging. No sort control: the order is fixed by the server. The
  * page owns the data; this component only draws it.
  */
@@ -37,6 +32,7 @@ const KNOWN_ROLES: readonly string[] = USER_ROLE_CODES
     AppDatePipe,
     ListStateComponent,
     PaginatorComponent,
+    RouterLink,
     TableModule,
     TranslocoDirective
   ],
@@ -49,8 +45,6 @@ export class UsersTableComponent {
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang()
   })
-  /** Changes when the language or its loaded text changes. */
-  private readonly tick = injectTranslationTick()
 
   /** `null` until a first page arrived; kept (dimmed) while the next loads. */
   readonly rows = input<readonly UserRow[] | null>(null)
@@ -81,18 +75,5 @@ export class UsersTableComponent {
 
   protected hasRestaurant(row: UserRow): boolean {
     return !!(row.restaurantId || row.restaurantNameAr || row.restaurantNameEn)
-  }
-
-  /** The translated role, or the raw code of an unknown or legacy one. */
-  protected roleLabel(code: string): string {
-    this.tick()
-    return KNOWN_ROLES.includes(code)
-      ? (translateIfLoaded(this.transloco, `USERS.roles.${code}`) ?? code)
-      : code
-  }
-
-  /** A real server may send `null` or no roles at all. */
-  protected rolesOf(row: UserRow): readonly string[] {
-    return row.roles ?? []
   }
 }

@@ -6,6 +6,8 @@
 
 Covers user stories P2 (platform revenue), P3 (restaurants sales), P4 (users) and P5 (restaurants directory, read-only). The support-request / edit-grant endpoints are in [superadmin-grants-api.md](superadmin-grants-api.md).
 
+> **Note**: endpoint 9 (`RestaurantsSales`) is no longer used by the portal. The page became "Restaurants revenue" (`/restaurants-revenue`) and proposes five `GET SuperAdmin/Dashboard/*` endpoints instead; see [proposed/dashboard-platform.md](proposed/dashboard-platform.md) (PROPOSED - needs backend team decision). "Net sales" is no longer shown.
+
 All 13 endpoints below (12 reads plus the read-only `RestaurantsSales` POST; `Restaurants/Search` was removed and `SuperAdmin/Lookups` added) are **new** on `origin/main` (only `SuperAdmin/GetAllRestaurants` exists today and is not used). Anything marked "backend work implied" has no counterpart in the backend yet. The full list is in the [Endpoints](#endpoints) table below.
 
 ## Conventions

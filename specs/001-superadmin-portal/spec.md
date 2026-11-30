@@ -161,11 +161,11 @@ A super admin opens page 4 to browse and search all restaurants, and opens one t
 
 **Why this priority**: Required background for P6 (the edit mode reuses these detail screens) and valuable on its own as a support reference.
 
-**Independent Test**: Browse the sample restaurant list in both views, search, page, open a restaurant, and review every section; confirm no forbidden data appears anywhere.
+**Independent Test**: Browse the sample restaurant list, sort, search, page, open a restaurant, and review every section; confirm no forbidden data appears anywhere.
 
 **Acceptance Scenarios**:
 
-1. **Given** page 4, **Then** restaurants appear as cards or as full-width rows, with a toggle between the two; the choice is remembered across visits (default: cards).
+1. **Given** page 4, **Then** restaurants appear in one table (logo, name, plan, status, branch count); there is no view toggle. The name, status and branches headers are clickable to sort (proposed server sort); the plan header is not.
 2. **Given** each card/row, **Then** it shows logo (with a placeholder if missing), name (in the current language), current plan (the product name, Ja3an or Ja3an Connect, plus paid or free), active status, and number of branches.
 3. **Given** the search box, **When** the user types, **Then** the list filters by restaurant name (Arabic or English; up to 100 characters, leading and trailing spaces ignored, whitespace-only means no filter); the list is paged (20 per page by default, with 10, 20 or 50 available) and the page count/total is shown.
 4. **Given** a restaurant is opened, **Then** its details are shown read-only in sections:
@@ -206,7 +206,8 @@ _Statuses and colours_
 4. **Given** a request 7 days old (from creation) and not done, **Then** it is Expired, shown in red with an "Expired" label.
 5. **Given** a Gray or Yellow request with less than 1 day remaining, **Then** it is highlighted red; the "1 day left" notification is sent exactly once to all platform users; it stays red until it becomes Green or Expired.
 6. **Given** a Green request, **Then** it never turns red, regardless of age.
-7. **Given** a restaurant with an open (Gray/Yellow, not expired) grant, **Then** a second open grant cannot exist for it at the same time.
+7. **Given** a restaurant that sent several requests, **Then** each is its own grant and several may be open at the same time (created by the existing restaurant-side `ContactUs/CreateSupport` endpoint with a message and a complaint type).
+8. **Given** any request in either table or in its detail view, **Then** it shows its complaint type (Suggestion, Complaint or Support) as a small tag or column; an unknown or missing type shows a neutral label.
 
 _Tables_
 
@@ -338,13 +339,13 @@ _History and notifications_
 
 **Restaurants directory (P5)**
 
-- **FR-036**: Page 4 MUST list restaurants as cards or full-width rows with a toggle (choice remembered), search, and paging (20 per page by default, with 10, 20 or 50 available); each shows logo, name, current plan (product name plus paid/free), active status, and number of branches.
-- **FR-037**: Opening a restaurant MUST show read-only sections: Basics, Branches, Settings, Current plan, Menu counts, Devices, Shifts and expenses (with its own period filter), with the fields listed in User Story 5 (view-only delivery-zones map, per-day working hours, ordering settings, branch flags, call-center number, six social links, devices, shifts and expenses fields).
+- **FR-036**: Page 4 MUST list restaurants in one table (no cards, no view toggle), with search and paging (20 per page by default, with 10, 20 or 50 available); columns are logo, name, current plan (product name plus paid/free), active status, and number of branches. The name, active and branch-count headers sort on the server (PROPOSED, not yet backend-approved: see `contracts/proposed/restaurants-list-sort.md`); the plan column is not sortable because the plan comes from Kill Bill for the visible page only. The default order is name, then id.
+- **FR-037**: Opening a restaurant MUST show read-only sections: Basics, Branches, Settings, Current plan, Menu counts, Devices, Shifts and expenses (with its own period filter), with the fields listed in User Story 5 (view-only delivery-zones map, per-day working hours, ordering settings, branch flags, call-center number, six social links, devices, shifts and expenses fields). Each section is its own page: Basics at `/restaurants/:id`, then `/branches`, `/settings`, `/plan`, `/menu`, `/devices`, `/shifts`, with a section navigation under the restaurant name; edit mode uses the same sections under `/restaurants/:id/edit/:grantId`, opens on Basics, and warns before leaving a section with unsaved changes.
 - **FR-038**: The portal MUST NEVER show payment provider credentials, KYC data, device tokens, IP/MAC addresses, custom script content, raw payment provider payloads, PIN codes, or customers' personal data, anywhere.
 
 **Support requests and edit grants (P6)**
 
-- **FR-039**: Each support request MUST act as an edit grant valid for 7 days from creation; a restaurant MUST have at most one open grant at a time.
+- **FR-039**: Each support request MUST act as an edit grant valid for 7 days from creation; a restaurant MAY have several open grants at the same time. Each request carries a complaint type (`suggestion`, `complaint` or `support`) that MUST be shown in the New requests table, the All requests table and the request detail view, with a neutral label for an unknown or missing value.
 - **FR-040**: Request statuses MUST be Gray (new), Yellow (in progress), Green (done), Expired (7 days passed, not done; red with "Expired" label); a Gray/Yellow request with under 1 day remaining MUST be highlighted red until it becomes Green or Expired; Green MUST never turn red.
 - **FR-041**: A "support grant expires in 1 day" notification MUST be sent exactly once per request, and a "new support request" notification MUST be sent on creation, both to all platform users.
 - **FR-042**: Page 5 MUST show Table 1 "New requests" (created < 3 days ago, Gray or Yellow) and Table 2 "All requests" (turned Green, or older than 3 days regardless of status), ordered red, expired, gray, yellow, green, with tabs and counts for All, Red, Expired, Gray, Yellow, Green. Membership, order and tab counts come from the server and are never recomputed by the browser alone.
@@ -423,7 +424,7 @@ _History and notifications_
 - **Sample-data notifications**: until server support exists, sample support-request notifications can be generated locally so P1 and P6 notification behaviour is demonstrable.
 - **Default period**: Last 30 days is preselected on pages 1–3 and on the shifts section; this is not specified in the request and is a reasonable default.
 - **Page size**: tables and card lists show 20 items per page by default, with 10, 20 and 50 available.
-- **One open grant**: sample data holds at most one open request per restaurant, and the demonstration timer creates its request for a restaurant that has none.
+- **Several open grants**: sample data holds at least one restaurant with two open requests and requests of every complaint type; the demonstration timer may pick any active restaurant.
 - **Default restaurant view**: cards are the default view on page 4 on first visit.
 - **Currency**: platform revenue on page 1 is in EGP (the currency of subscription payments); page 2 amounts are in the selected restaurant currency (default EGP) with no conversion; a restaurant's own currency is shown wherever its data is displayed.
 - **Request numbering**: each support request has a human-readable sequential number shown in tables, the edit banner and the audit log.

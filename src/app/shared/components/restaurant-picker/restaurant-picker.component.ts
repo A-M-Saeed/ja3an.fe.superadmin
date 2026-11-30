@@ -83,7 +83,7 @@ export class RestaurantPickerComponent {
   }
 
   private readonly texts = toSignal(
-    this.transloco.selectTranslateObject('SALES'),
+    this.transloco.selectTranslateObject('RESTAURANTS_REVENUE'),
     { initialValue: {} as Record<string, unknown> }
   )
 

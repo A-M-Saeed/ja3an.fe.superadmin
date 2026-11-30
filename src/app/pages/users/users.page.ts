@@ -71,9 +71,6 @@ export class UsersPageComponent {
     const out: UsersFilters = {}
     const q = this.store.searchText().trim()
     if (q) out.q = q
-    const userType = this.store.userType()
-    if (userType) out.userType = userType
-    if (this.store.roles().length > 0) out.roles = [...this.store.roles()]
     const restaurantId = this.store.restaurantId()
     if (restaurantId) out.restaurantId = restaurantId
     const plan = this.store.plan()
@@ -99,10 +96,6 @@ export class UsersPageComponent {
     const s = this.store
     const cur = this.filters()
     if ((next.q ?? '') !== (cur.q ?? '')) s.setSearchText(next.q ?? '')
-    if (next.userType !== cur.userType) s.setUserType(next.userType ?? null)
-    if ((next.roles ?? []).join('|') !== (cur.roles ?? []).join('|')) {
-      s.setRoles(next.roles ?? [])
-    }
     if (next.restaurantId !== cur.restaurantId) {
       s.setRestaurantId(next.restaurantId ?? null)
     }

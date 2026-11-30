@@ -1,0 +1,281 @@
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--dash-ink);
+  // The page takes the width of its column and never the other way round: no
+  // card content (a canvas, a table, a long number) can widen the shell's
+  // content column.
+  contain: inline-size;
+  overflow-x: clip;
+}
+
+.dash {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding-block: 8px 32px;
+}
+
+.dash__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dash__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dash__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  color: var(--dash-ink);
+}
+
+.dash__subtitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dash-muted);
+}
+
+.dash__updated {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dash-muted);
+  white-space: nowrap;
+}
+
+.dash__refresh {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--dash-line);
+  border-radius: 10px;
+  background: var(--dash-surface);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--dash-muted);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--viz-series-1);
+    outline-offset: 2px;
+  }
+}
+
+.dash__refresh--spin svg {
+  animation: dash-spin 900ms linear infinite;
+}
+
+@keyframes dash-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Filters: currency, restaurant picker, branches (one restaurant only), period.
+.dash__filters {
+  // Above the cards below: those animate in with a transform, which gives each
+  // its own stacking context, so a floating panel would paint under them.
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+}
+
+.dash__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  &--branches {
+    @media (min-width: 48rem) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &--period {
+    @media (min-width: 48rem) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.dash__label {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--dash-muted);
+}
+
+.dash__caption {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dash-muted);
+}
+
+.dash__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--dash-ink);
+}
+
+.dash__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.dash__row > *,
+.dash__kpis > * {
+  min-width: 0;
+}
+
+.dash__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.dash__row--wide {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.dash__row--half {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+app-kpi-tile.stale {
+  opacity: 0.55;
+  transition: opacity 150ms ease-out;
+}
+
+// Cards enter once, in reading order: fade + rise 12 px, 300 ms ease-out,
+// 40 ms apart. They stay mounted through filter changes and refreshes, so the
+// entrance never replays.
+.enter {
+  animation: viz-rise 300ms cubic-bezier(0, 0, 0.58, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+// Skeleton: blocks pulse between the skeleton and subtle tones.
+.dash__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.bone-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--dash-line);
+  border-radius: 16px;
+  background: var(--dash-surface);
+  box-shadow: var(--dash-shadow);
+}
+
+.bone-card--tall {
+  min-height: 430px;
+}
+
+.bone-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.bone {
+  display: block;
+  height: 14px;
+  border-radius: 8px;
+  background: var(--viz-skeleton);
+  animation: viz-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.bone--pill {
+  width: 56px;
+  height: 18px;
+  border-radius: 999px;
+}
+
+.bone--chart {
+  flex: 1 1 auto;
+  min-height: 160px;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .bone,
+  .dash__refresh--spin svg {
+    animation: none;
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .dash__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 991.98px) {
+  .dash__row--wide,
+  .dash__row--half {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .dash {
+    gap: 16px;
+  }
+
+  .dash__kpis {
+    gap: 12px;
+  }
+
+  .dash__row {
+    gap: 16px;
+  }
+
+  .dash__title {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .bone-card {
+    padding: 16px;
+  }
+}

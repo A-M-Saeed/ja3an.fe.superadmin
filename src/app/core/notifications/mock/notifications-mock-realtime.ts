@@ -5,7 +5,7 @@ import { NOTIFICATION_CATEGORY } from '../notifications-api.types'
 import type { NotificationsRealtime } from '../notifications-realtime'
 import {
   createNewGrant,
-  pickRestaurantWithoutOpenGrant
+  pickDemoRestaurant
 } from '../../../pages/support-requests/mock/grants-mock.data'
 import { grantLink } from './notifications-mock.data'
 import { NotificationsMockService } from './notifications-mock.service'
@@ -74,8 +74,8 @@ export class NotificationsMockRealtime implements NotificationsRealtime {
   }
 
   private fireDemo(): void {
-    // FR-039: only a restaurant with no open grant gets the demo request.
-    const restaurant = pickRestaurantWithoutOpenGrant()
+    // Several open grants per restaurant are allowed.
+    const restaurant = pickDemoRestaurant()
     if (!restaurant) return
     const grant = createNewGrant(
       restaurant.id,

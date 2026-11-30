@@ -97,8 +97,9 @@
   "SHELL": {
     "nav": {
       "revenue": "Revenue",
-      "restaurantsSales": "Restaurants sales",
-      "users": "Users",
+      "restaurantsRevenue": "Restaurants revenue",
+      "users": "Restaurant owners",
+      "platformStaff": "Platform staff",
       "restaurants": "Restaurants",
       "supportRequests": "Support requests"
     },
@@ -146,14 +147,24 @@
         "TooLong": "The date range cannot exceed 366 days.",
         "FutureDate": "The end date cannot be in the future."
       },
+      "Revenue": {
+        "InvalidCheckCode": "This data check is not known."
+      },
       "Dashboard": {
         "BranchesRequireSingleRestaurant": "Branches can be selected only for a single restaurant.",
         "BranchNotInRestaurant": "A selected branch does not belong to this restaurant.",
         "TooManyIds": "Too many items are selected.",
-        "CurrencyMismatch": "A selected restaurant uses a different currency."
+        "CurrencyMismatch": "A selected restaurant uses a different currency.",
+        "TopItemsRequireSingleRestaurant": "Top items need exactly one selected restaurant."
       },
       "Users": {
-        "InvalidUserType": "The user type is not valid."
+        "InvalidUserType": "The user type is not valid.",
+        "NotFound": "User not found.",
+        "InvalidRole": "The role is not valid.",
+        "CannotChangeOwnRole": "You cannot change your own role.",
+        "LastSystemOwner": "The last system owner cannot be demoted. Make another user a system owner first.",
+        "CannotResetOwnPassword": "You cannot reset your own password here.",
+        "ResetNotAllowed": "You are not allowed to reset this user's password."
       }
     },
     "Restaurant": {
@@ -293,6 +304,106 @@
     "amount": "Revenue excluding VAT",
     "chartsLabel": "Revenue charts",
     "emptyPeriod": "No payments in this period",
+    "failures": {
+      "title": "Why payments failed",
+      "total": "{{count}} failed attempts in this period",
+      "retried": "{{count}} invoices retried (2 or more failed tries)",
+      "byReason": "By reason",
+      "byRail": "By payment method",
+      "topRestaurants": "Restaurants with most failures",
+      "noRestaurantName": "Restaurant not found",
+      "unknownReason": "Unknown reason",
+      "empty": "No failed payment attempts in this period",
+      "rails": {
+        "card": "Card",
+        "fawry": "Fawry",
+        "mobileWallets": "Mobile wallets",
+        "unknown": "Unknown"
+      }
+    },
+    "dataQuality": {
+      "title": "Data quality",
+      "allClear": "All checks passed. No data issues found.",
+      "issues": "{{count}} data issues found",
+      "allTime": "All time, not limited to the selected period",
+      "scopePeriod": "Only payments paid inside the selected period are checked.",
+      "scopeAllTime": "All payments ever recorded are checked, whatever period is selected.",
+      "viewItems": "View affected payments",
+      "explain": {
+        "what": "What it means",
+        "why": "Why it matters",
+        "scope": "What is checked",
+        "todo": "What to do"
+      },
+      "items": {
+        "title": "Affected payments: {{check}}",
+        "paymentId": "Payment",
+        "restaurant": "Restaurant",
+        "amount": "Amount",
+        "subtotal": "Subtotal",
+        "tax": "Tax",
+        "status": "Status",
+        "paidAt": "Paid on",
+        "createdAt": "Created on",
+        "detail": "Detail",
+        "noPaidDate": "No paid date",
+        "noCurrency": "No currency",
+        "invoice": "Invoice",
+        "noInvoice": "No invoice",
+        "empty": "No affected payments were found for this check.",
+        "statuses": {
+          "paid": "Paid",
+          "pending": "Pending",
+          "failed": "Failed",
+          "cancelled": "Cancelled",
+          "refunded": "Refunded"
+        }
+      },
+      "checks": {
+        "taxMismatch": {
+          "title": "Amounts that do not add up",
+          "hint": "Subtotal plus tax differs from the payment amount.",
+          "what": "A payment where the subtotal plus the tax is not equal to the payment amount (compared to 2 decimals).",
+          "why": "Revenue excluding VAT and VAT are sums of the stored subtotal and tax of each payment. When they do not add up to the amount charged, those two figures can be wrong for these payments.",
+          "todo": "Ask the backend team to review these payments and correct the stored values."
+        },
+        "taxRateNot14": {
+          "title": "Tax rate is not 14%",
+          "hint": "Payments whose stored tax rate differs from 14%.",
+          "what": "A payment whose stored tax rate is not 14%, or, when no rate is stored, whose tax is not the standard 14% share of the amount.",
+          "why": "Revenue excluding VAT and VAT are taken from the stored values, so a different rate can distort them for these payments.",
+          "todo": "Ask the backend team to review these payments and confirm the right tax rate."
+        },
+        "restaurantMissing": {
+          "title": "Restaurant not found",
+          "hint": "Payments linked to a restaurant that no longer exists.",
+          "what": "A payment that belongs to a restaurant that was deleted or is unknown to the system.",
+          "why": "The payment still counts in the revenue totals, but it cannot be shown under a restaurant name, so restaurant views may not account for it.",
+          "todo": "Ask the backend team to review these payments and link them to the right restaurant or confirm they can be ignored."
+        },
+        "paidWithoutPaidAt": {
+          "title": "Paid with no payment date",
+          "hint": "Paid payments without a paid date. Legacy data only.",
+          "what": "A payment marked as paid that has no paid date.",
+          "why": "Revenue is grouped by the paid date, so period totals and charts may leave this payment out or place it in the wrong period.",
+          "todo": "Ask the backend team to review these payments and fill in the missing paid dates."
+        },
+        "nonEgpOrEmptyCurrency": {
+          "title": "Currency is not EGP",
+          "hint": "Payments with another currency or no currency.",
+          "what": "A payment whose currency is empty or anything other than EGP.",
+          "why": "The revenue figures are in EGP, so these payments may be left out of the EGP totals or counted at the wrong value.",
+          "todo": "Ask the backend team to review these payments and correct the currency."
+        },
+        "duplicateInvoiceRows": {
+          "title": "Duplicate invoice rows",
+          "hint": "More than one row exists for the same invoice.",
+          "what": "The same invoice is recorded in more than one payment row. The count is the number of extra rows.",
+          "why": "Revenue may be counted twice for the same invoice, so the totals can be too high.",
+          "todo": "Ask the backend team to review these payments and remove the duplicated rows."
+        }
+      }
+    },
     "paymentTypes": {
       "newSubscription": "New subscription",
       "renewal": "Renewal",
@@ -300,8 +411,25 @@
       "addOn": "Add-on"
     }
   },
-  "SALES": {
-    "title": "Restaurants sales",
+  "VIZ": {
+    "delta": {
+      "new": "New",
+      "points": "pt",
+      "ariaUp": "Up {{value}} on the previous period",
+      "ariaDown": "Down {{value}} on the previous period",
+      "ariaFlat": "No change on the previous period",
+      "ariaNew": "New: nothing to compare with in the previous period"
+    },
+    "card": {
+      "retry": "Try again"
+    }
+  },
+  "RESTAURANTS_REVENUE": {
+    "title": "Restaurants revenue",
+    "subtitle": "How online orders are doing across restaurants",
+    "updatedJustNow": "Updated just now",
+    "updatedMinutes": "Updated {{count}} min ago",
+    "refresh": "Refresh",
     "filters": "Filters",
     "currency": "Currency",
     "restaurants": "Restaurants",
@@ -313,26 +441,179 @@
     "noResults": "No results",
     "removeRestaurant": "Remove restaurant",
     "branchFilter": "Branches",
-    "salesChart": "Sales",
-    "netSalesChart": "Net sales",
-    "salesChartAria": "Line chart of sales by restaurant",
-    "netSalesChartAria": "Line chart of net sales by restaurant",
-    "totalSales": "Total sales",
-    "totalNetSales": "Total net sales",
-    "totalsLabel": "Totals for the current selection",
-    "chartsLabel": "Sales charts",
-    "totalOfRestaurants": {
-      "one": "total of 1 restaurant",
-      "two": "total of {{count}} restaurants",
-      "few": "total of {{count}} restaurants",
-      "other": "total of {{count}} restaurants"
+    "loading": "Loading the dashboard",
+    "compare": {
+      "yesterdayUntil": "Compared with yesterday until {{time}}",
+      "previousDay": "Compared with the day before",
+      "previousDays": "Compared with the previous {{count}} days"
     },
-    "average": "Average of the other restaurants",
-    "emptyPeriod": "No sales in this period",
-    "hourlyAxis": "Hourly, Cairo time"
+    "periodPhrase": {
+      "today": "today",
+      "thisMonth": "this month",
+      "oneDay": "that day",
+      "days": "last {{count}} days"
+    },
+    "previousPhrase": {
+      "yesterday": "the day before",
+      "days": "the previous {{count}} days"
+    },
+    "kpi": {
+      "aria": "Key figures",
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "averageOrder": "Average order",
+      "conversion": "Conversion",
+      "vsPrevious": "vs {{value}} {{period}}",
+      "viewsUnavailable": "Menu views aren't available yet",
+      "noOrders": "No orders in this period",
+      "averagePerRestaurant": "Average per restaurant: {{value}}",
+      "averageShort": "Average: {{value}}",
+      "averageCaption": "Average per restaurant",
+      "selectedCount": "{{count}} restaurants selected"
+    },
+    "revenue": {
+      "title": "Revenue over time",
+      "subtitleDaily": "Daily revenue in {{currency}}",
+      "subtitleHourly": "Revenue by hour in {{currency}}",
+      "thisPeriod": "This period",
+      "previousDay": "Day before",
+      "previousDays": "Previous {{count}} days",
+      "average": "Average per restaurant",
+      "tooltipOrders": "Orders",
+      "tooltipPrevious": "Previous period",
+      "tooltipAverage": "Average per restaurant",
+      "tooltipVs": "vs previous",
+      "aria": "Revenue over time, this period, the previous period and the average per restaurant. Use the arrow keys to read each point.",
+      "hint": "Tap a day to see its revenue, orders and the previous period.",
+      "linesTruncated": "Showing top {{shown}} of {{total}}"
+    },
+    "sources": {
+      "title": "Where orders come from",
+      "subtitle": "Share of {{count}} orders",
+      "orderType": "Order type",
+      "orderTypeSub": "Ranked by number of orders"
+    },
+    "channel": {
+      "website": "Website",
+      "app": "App",
+      "qrTable": "QR table",
+      "pos": "In-store (POS)"
+    },
+    "orderType": {
+      "delivery": "Delivery",
+      "pickup": "Pickup",
+      "dineIn": "Dine-in",
+      "takeaway": "Takeaway",
+      "other": "Other"
+    },
+    "handling": {
+      "title": "Order handling",
+      "subtitle": "How restaurant staff respond to online orders",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "good": "Good",
+      "acceptedCaption": "{{accepted}} of {{decided}} orders accepted by staff",
+      "topReasons": "Top reasons: {{reasons}}",
+      "noRejections": "No rejected orders",
+      "nothingDecided": "No orders were accepted or rejected in this period.",
+      "medianAccept": "Median time to accept",
+      "target": "Target: under 5 minutes",
+      "medianComplete": "Median time to complete",
+      "completeCaption": "From accepted to completed",
+      "rightNow": "Right now",
+      "live": "Live",
+      "pending": "Pending now",
+      "pendingSub": "Waiting to be accepted",
+      "awaiting": "Awaiting completion",
+      "awaitingSub": "Accepted, not completed yet",
+      "refunds": "Refunds needing attention",
+      "refundsSub": "A refund failed and needs a manual follow-up.",
+      "refundsNone": "No refund problems"
+    },
+    "busiest": {
+      "title": "Busiest times",
+      "subtitle": "Orders by day and hour, {{period}}",
+      "fewer": "Fewer",
+      "more": "More",
+      "cell": "{{day}} {{hour}} · {{count}} orders",
+      "peakLine": "Busiest: {{peak}}",
+      "empty": "No orders in this period yet."
+    },
+    "topItems": {
+      "title": "Top items",
+      "subtitle": "Best sellers by orders, {{period}}",
+      "item": "Item",
+      "orders": "Orders",
+      "revenue": "Revenue",
+      "trend": "Trend",
+      "ordersCount": "{{count}} orders",
+      "empty": "No items sold in this period."
+    },
+    "payments": {
+      "title": "Payments",
+      "subtitle": "How customers paid for {{count}} orders",
+      "online": "Online (card & wallets)",
+      "cash": "Cash on delivery or pickup",
+      "other": "Other",
+      "refunded": "Refunded",
+      "refundedSub": "{{count}} refunded orders in this period, not taken off revenue",
+      "refundAlertOne": "1 refund failed and needs attention",
+      "refundAlertMany": "{{count}} refunds failed and need attention"
+    },
+    "ranking": {
+      "title": "Restaurants",
+      "subtitle": "Ranked by revenue for the selected period",
+      "restaurant": "Restaurant",
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "averageOrder": "Average order",
+      "medianAccept": "Median accept",
+      "change": "Change",
+      "rowSummary": "{{orders}} orders · average {{average}} · accepts in {{accept}}"
+    },
+    "empty": {
+      "title": "No orders yet",
+      "text": "There are no online orders for this selection in the chosen period or the one before it. Orders, revenue and busiest times will show up here."
+    },
+    "units": {
+      "h": "h",
+      "m": "m",
+      "s": "s"
+    }
   },
   "USERS": {
-    "title": "Users",
+    "title": "Restaurant owners",
+    "owners": {
+      "title": "Restaurant owners",
+      "unnamed": "Unnamed owner",
+      "moreRestaurants": "+{{count}} more"
+    },
+    "owner": {
+      "backToList": "Back to restaurant owners",
+      "notFound": "This owner was not found.",
+      "info": "Owner details",
+      "restaurants": "Restaurants owned",
+      "noRestaurants": "This owner has no restaurants.",
+      "staff": "Staff working under this owner",
+      "noStaff": "This owner has no staff."
+    },
+    "resetPassword": {
+      "title": "Reset password",
+      "action": "Reset password",
+      "confirm": "Send {{name}} an email with a link to reset the password?",
+      "hint": "An email with a reset link is sent to the user.",
+      "success": "A password reset link was sent by email."
+    },
+    "platformStaff": {
+      "title": "Platform staff",
+      "empty": "No platform staff found.",
+      "actions": "Actions",
+      "you": "You",
+      "changeRole": "Change role",
+      "changeRoleTitle": "Change role",
+      "changeRoleConfirm": "Change the role of {{name}} to {{role}}?",
+      "roleChanged": "The role was changed."
+    },
     "figures": {
       "label": "User figures",
       "customerAccounts": "Customer accounts",
@@ -361,9 +642,11 @@
         "name": "Name",
         "email": "Email",
         "roles": "Roles",
+        "role": "Role",
         "restaurant": "Restaurant",
         "signUpDate": "Sign-up date",
-        "status": "Status"
+        "status": "Status",
+        "actions": "Actions"
       },
       "noMatchingUsers": "No matching users"
     },
@@ -417,6 +700,10 @@
         "unavailable": "The request could not be opened for editing."
       },
       "backToDetails": "Back to restaurant details",
+      "nav": {
+        "editable": "Editable",
+        "readOnly": "Read only"
+      },
       "doneBlocked": "Wait for the save in progress to finish, then press Done.",
       "banner": {
         "showMore": "Show more",
@@ -534,10 +821,12 @@
       }
     },
     "listLabel": "Restaurants list",
-    "view": {
-      "label": "View",
-      "cards": "Cards",
-      "rows": "Rows"
+    "columns": {
+      "logo": "Logo",
+      "name": "Name",
+      "plan": "Plan",
+      "status": "Status",
+      "branches": "Branches"
     },
     "search": {
       "placeholder": "Search by restaurant name",
@@ -567,7 +856,8 @@
       "plan": "Current plan",
       "menuCounts": "Menu counts",
       "devices": "Devices",
-      "financials": "Shifts and expenses"
+      "financials": "Shifts and expenses",
+      "navLabel": "Restaurant sections"
     },
     "section": {
       "retry": "Retry",
@@ -786,6 +1076,7 @@
     },
     "columns": {
       "restaurant": "Restaurant",
+      "type": "Type",
       "message": "Message",
       "sentAt": "Sent at",
       "timeRemaining": "Time remaining",
@@ -844,9 +1135,16 @@
     "requestNotFound": "Request not found.",
     "backToList": "Back to support requests",
     "requestNumber": "Request {{number}}",
+    "complainType": {
+      "suggestion": "Suggestion",
+      "complaint": "Complaint",
+      "support": "Support",
+      "unknown": "Other"
+    },
     "detail": {
       "panel": "Request details",
       "restaurant": "Restaurant",
+      "type": "Type",
       "message": "Message",
       "sentAt": "Sent at",
       "status": "Status",

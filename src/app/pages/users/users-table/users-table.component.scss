@@ -31,6 +31,23 @@
     border-radius: 999px;
   }
 
+  &__link {
+    color: var(--primary);
+    font-weight: var(--fw-medium);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+
+  &__more {
+    margin-inline-start: 0.25rem;
+    font-size: var(--fs-xs);
+    color: var(--gray-600);
+  }
+
   &__status {
     font-weight: var(--fw-medium);
 

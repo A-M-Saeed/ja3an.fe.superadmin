@@ -43,7 +43,7 @@ describe('UsersFiguresComponent', () => {
     fixture = TestBed.createComponent(UsersFiguresComponent)
   })
 
-  it('shows the five figures with the customer accounts label and note', async () => {
+  it('shows the four figures with the customer accounts label and note', async () => {
     await render({ summary: SUMMARY, status: 'ready' })
     const labels = Array.from(el().querySelectorAll('.tile__label')).map((n) =>
       n.textContent?.trim()
@@ -52,13 +52,12 @@ describe('UsersFiguresComponent', () => {
       'Customer accounts',
       'Restaurant owners',
       'Restaurant staff',
-      'Platform users',
       'New sign-ups'
     ])
     const values = Array.from(el().querySelectorAll('.tile__value')).map((n) =>
       n.textContent?.trim()
     )
-    expect(values).toEqual(['1,200', '40', '150', '6', '17'])
+    expect(values).toEqual(['1,200', '40', '150', '17'])
     expect(el().querySelector('.tile__hint')?.textContent).toContain(
       'per restaurant'
     )
@@ -71,8 +70,8 @@ describe('UsersFiguresComponent', () => {
 
   it('shows skeleton tiles while loading', async () => {
     await render({ summary: null, status: 'loading' })
-    expect(el().querySelectorAll('app-stat-tile')).toHaveLength(5)
-    expect(el().querySelectorAll('p-skeleton')).toHaveLength(5)
+    expect(el().querySelectorAll('app-stat-tile')).toHaveLength(4)
+    expect(el().querySelectorAll('p-skeleton')).toHaveLength(4)
   })
 
   it('shows one error with Retry and emits retry', async () => {

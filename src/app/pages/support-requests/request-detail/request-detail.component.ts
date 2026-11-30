@@ -25,6 +25,7 @@ import { StatusChipComponent } from '@shared/components/status-chip/status-chip.
 import type { ResourceStatus } from '@shared/models/resource'
 import { AppDatePipe } from '@shared/pipes/app-date.pipe'
 import { deriveStatus, isExpired, isUrgent, remaining } from '../grant-rules'
+import { complainTypeKey } from '../complain-type'
 import { remainingLabel } from '../remaining-text'
 import {
   CHANGE_ACTIONS,
@@ -118,6 +119,10 @@ export class RequestDetailComponent {
       )
     }
   })
+
+  protected readonly complainTypeLabelKey = computed(() =>
+    complainTypeKey(this.grant()?.complainType)
+  )
 
   protected readonly restaurantName = computed(() => {
     const r = this.grant()?.restaurant

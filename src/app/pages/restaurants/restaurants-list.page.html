@@ -21,19 +21,6 @@
           (onClick)="store.clearSearch()" />
       }
     </div>
-    <p-selectbutton
-      [options]="modes"
-      [allowEmpty]="false"
-      [ngModel]="store.viewMode()"
-      ariaLabelledBy="rl-view-label"
-      (onChange)="store.setViewMode($event.value)">
-      <ng-template #item let-mode>
-        {{ t('RESTAURANTS.view.' + mode) }}
-      </ng-template>
-    </p-selectbutton>
-    <span id="rl-view-label" class="sa-visually-hidden">{{
-      t('RESTAURANTS.view.label')
-    }}</span>
   </div>
 
   <app-list-state
@@ -43,33 +30,13 @@
     [errorCode]="store.list().errorCode"
     [emptyText]="t('RESTAURANTS.empty.list')"
     (retry)="store.retry()">
-    @if (store.viewMode() === 'cards') {
-      <ul
-        class="rl__grid"
-        [attr.aria-label]="t('RESTAURANTS.listLabel')"
-        [class.rl__reloading]="store.reloading()">
-        @for (r of store.items(); track r.id) {
-          <li>
-            <app-restaurant-card
-              [restaurant]="r"
-              (logoError)="store.onLogoError($event)" />
-          </li>
-        }
-      </ul>
-    } @else {
-      <ul
-        class="rl__list"
-        [attr.aria-label]="t('RESTAURANTS.listLabel')"
-        [class.rl__reloading]="store.reloading()">
-        @for (r of store.items(); track r.id) {
-          <li>
-            <app-restaurant-row
-              [restaurant]="r"
-              (logoError)="store.onLogoError($event)" />
-          </li>
-        }
-      </ul>
-    }
+    <app-restaurants-table
+      [items]="store.items()"
+      [sortBy]="store.sortBy()"
+      [sortDir]="store.sortDir()"
+      [reloading]="store.reloading()"
+      (sortChange)="store.setSort($event)"
+      (logoError)="store.onLogoError($event)" />
     <app-paginator
       [totalCount]="store.totalCount()"
       [pageNumber]="store.pageNumber()"

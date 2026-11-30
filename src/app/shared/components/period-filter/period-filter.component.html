@@ -18,6 +18,7 @@
         (keydown.space)="onPresetsActivate($event)" />
       <p-select
         class="pf__select"
+        appendTo="body"
         [style]="{ inlineSize: '100%' }"
         [options]="options()"
         optionLabel="label"
@@ -36,40 +37,42 @@
     </div>
 
     @if (panelOpen()) {
-      <div
-        class="pf__panel"
-        role="group"
-        [id]="panelId"
-        [attr.aria-label]="t('PERIOD.pickRange')"
-        (keydown.escape)="cancel()">
-        <p-datepicker
-          [inline]="true"
-          selectionMode="range"
-          dateFormat="dd/mm/yy"
-          [maxDate]="maxDate()"
-          [readonlyInput]="true"
-          [ngModel]="draft()"
-          (ngModelChange)="onDraft($event)" />
-        <div class="pf__panel-footer">
-          <p class="pf__draft">
-            @if (draft()?.[0]; as start) {
-              <span>{{ t('PERIOD.from') }}</span>
-              <bdi dir="ltr">{{ start | appDate }}</bdi>
-              @if (draft()?.[1]; as end) {
-                <span>{{ t('PERIOD.to') }}</span>
-                <bdi dir="ltr">{{ end | appDate }}</bdi>
+      <div class="pf__anchor">
+        <div
+          class="pf__panel"
+          role="group"
+          [id]="panelId"
+          [attr.aria-label]="t('PERIOD.pickRange')"
+          (keydown.escape)="cancel()">
+          <p-datepicker
+            [inline]="true"
+            selectionMode="range"
+            dateFormat="dd/mm/yy"
+            [maxDate]="maxDate()"
+            [readonlyInput]="true"
+            [ngModel]="draft()"
+            (ngModelChange)="onDraft($event)" />
+          <div class="pf__panel-footer">
+            <p class="pf__draft">
+              @if (draft()?.[0]; as start) {
+                <span>{{ t('PERIOD.from') }}</span>
+                <bdi dir="ltr">{{ start | appDate }}</bdi>
+                @if (draft()?.[1]; as end) {
+                  <span>{{ t('PERIOD.to') }}</span>
+                  <bdi dir="ltr">{{ end | appDate }}</bdi>
+                }
+              } @else {
+                <span>{{ t('PERIOD.pickRange') }}</span>
               }
-            } @else {
-              <span>{{ t('PERIOD.pickRange') }}</span>
-            }
-          </p>
-          <div class="pf__actions">
-            <p-button
-              [label]="t('PERIOD.cancel')"
-              severity="secondary"
-              [outlined]="true"
-              (onClick)="cancel()" />
-            <p-button [label]="t('PERIOD.apply')" (onClick)="apply()" />
+            </p>
+            <div class="pf__actions">
+              <p-button
+                [label]="t('PERIOD.cancel')"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="cancel()" />
+              <p-button [label]="t('PERIOD.apply')" (onClick)="apply()" />
+            </div>
           </div>
         </div>
       </div>

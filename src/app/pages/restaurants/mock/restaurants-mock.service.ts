@@ -21,6 +21,7 @@ import {
 } from '../restaurant-details.types'
 import { Financials } from '../restaurant-financials.types'
 import {
+  RESTAURANT_SORT_COLUMNS,
   RestaurantListItem,
   RestaurantsApi,
   RestaurantsPage,
@@ -189,6 +190,19 @@ export class RestaurantsMockService implements RestaurantsApi {
       }
       const q = (query.q ?? '').trim()
       if (q.length > MAX_Q_LENGTH) invalid('q')
+      if (
+        query.sortBy !== undefined &&
+        !RESTAURANT_SORT_COLUMNS.includes(query.sortBy)
+      ) {
+        invalid('sortBy')
+      }
+      if (
+        query.sortDir !== undefined &&
+        query.sortDir !== 'asc' &&
+        query.sortDir !== 'desc'
+      ) {
+        invalid('sortDir')
+      }
       mockGuard('dashboard', 'Restaurants.getList')
       const needle = normalizeArabic(q)
       const matches = RESTAURANTS_SEED.filter((r) => {
@@ -196,6 +210,19 @@ export class RestaurantsMockService implements RestaurantsApi {
         const hay = `${normalizeArabic(r.nameEn ?? '')}\n${normalizeArabic(r.nameAr ?? '')}`
         return hay.includes(needle)
       }).sort((a, b) => {
+        const dir = query.sortDir === 'desc' ? -1 : 1
+        if (query.sortBy === 'branchCount') {
+          const d = this.branchCountOf(a) - this.branchCountOf(b)
+          if (d !== 0) return d * dir
+        } else if (query.sortBy === 'isActive') {
+          const d = Number(this.isActiveOf(a)) - Number(this.isActiveOf(b))
+          if (d !== 0) return d * dir
+        } else if (query.sortBy === 'name') {
+          const x = sortName(a)
+          const y = sortName(b)
+          if (x !== y) return (x < y ? -1 : 1) * dir
+        }
+        // Default order and tie-break: name, then id (always ascending).
         const x = sortName(a)
         const y = sortName(b)
         if (x !== y) return x < y ? -1 : 1
@@ -260,6 +287,14 @@ export class RestaurantsMockService implements RestaurantsApi {
   }
 
   /** Derived from the details seed so the list and the details agree. */
+  private branchCountOf(r: SeedRestaurant): number {
+    return loadRestaurantDetails(r.id)?.branches.length ?? r.branches.length
+  }
+
+  private isActiveOf(r: SeedRestaurant): boolean {
+    return loadRestaurantDetails(r.id)?.isActive ?? r.isActive
+  }
+
   private toItem(r: SeedRestaurant): RestaurantListItem {
     const d = loadRestaurantDetails(r.id)
     return {

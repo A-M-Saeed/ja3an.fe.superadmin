@@ -46,7 +46,7 @@ src/app/
     models/, pipes/       period model; money, compactNumber, appDate, kmFromMetres pipes (Latin digits)
     services/             toaster, confirm
     unsaved-changes/      leave-page and unsaved-work guard
-  pages/                  revenue, restaurants-sales, users, restaurants (list, details, edit), support-requests, login, not-found
+  pages/                  revenue, restaurants-revenue, users, restaurants (list, details, edit), support-requests, login, not-found
                           each page owns its API domain: <page>-api.types.ts, -http.service.ts, mock/, -api.ts (token), -mock-active.ts, store, routes
 src/assets/i18n/{ar,en}.json
 src/environments/   environment.ts (local), .dev.ts, .prod.ts, app-version.ts
@@ -85,7 +85,7 @@ Each piece gets a spec; the reference also tests the token wiring (`menu-import-
 
 ## Other rules
 
-- Storage keys are all prefixed `sa_` and defined in `src/app/core/storage/storage-keys.ts` (`sa_token`, `sa_refresh`, `sa_user`, `sa_lang`, `sa_theme`, `sa_refresh_failed`, `sa_view`; `sa_view` remembers the restaurants list view mode). Token refresh is serialised across tabs with the Web Lock `ja3an-superadmin-token-refresh`.
+- Storage keys are all prefixed `sa_` and defined in `src/app/core/storage/storage-keys.ts` (`sa_token`, `sa_refresh`, `sa_user`, `sa_lang`, `sa_theme`, `sa_refresh_failed`). Token refresh is serialised across tabs with the Web Lock `ja3an-superadmin-token-refresh`.
 - Dashboards show time in the **Africa/Cairo** time zone.
 - No Firebase push. Real-time notifications are the bell plus MQTT (`mqtt` package, `wsUrl` in the environment).
 - Client-side permission checks only hide UI; the backend enforces access.

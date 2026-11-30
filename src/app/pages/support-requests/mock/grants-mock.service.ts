@@ -330,6 +330,7 @@ export class GrantsMockService implements GrantsApi {
       restaurantNameAr: r?.nameAr ?? null,
       restaurantNameEn: r?.nameEn ?? null,
       message: g.message,
+      complainType: g.complainType,
       createdAt: instant(g.createdAtMs),
       expiresAt: instant(g.expiresAtMs),
       status: deriveStatus(t, now),
@@ -352,6 +353,7 @@ export class GrantsMockService implements GrantsApi {
         nameEn: r?.nameEn ?? null
       },
       message: item.message,
+      complainType: item.complainType,
       createdAt: item.createdAt,
       expiresAt: item.expiresAt,
       status: item.status,

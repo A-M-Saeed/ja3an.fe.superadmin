@@ -13,7 +13,7 @@
         [lazy]="true"
         [totalRecords]="totalCount()"
         dataKey="id"
-        [tableStyle]="{ 'min-inline-size': '44rem' }">
+        [tableStyle]="{ 'min-inline-size': '40rem' }">
         <ng-template #caption>
           <span class="sa-visually-hidden">{{ t('USERS.table.caption') }}</span>
         </ng-template>
@@ -21,7 +21,6 @@
           <tr>
             <th scope="col">{{ t('USERS.table.headers.name') }}</th>
             <th scope="col">{{ t('USERS.table.headers.email') }}</th>
-            <th scope="col">{{ t('USERS.table.headers.roles') }}</th>
             <th scope="col">{{ t('USERS.table.headers.restaurant') }}</th>
             <th scope="col">{{ t('USERS.table.headers.signUpDate') }}</th>
             <th scope="col">{{ t('USERS.table.headers.status') }}</th>
@@ -30,11 +29,13 @@
         <ng-template #body let-row>
           <tr>
             <td class="ut__name">
-              @if (row.name) {
-                {{ row.name }}
-              } @else {
-                <span class="ut__muted">{{ t('COMMON.notAvailable') }}</span>
-              }
+              <a class="ut__link" [routerLink]="['/users/owners', row.id]">
+                @if (row.name) {
+                  {{ row.name }}
+                } @else {
+                  {{ t('USERS.owners.unnamed') }}
+                }
+              </a>
             </td>
             <td class="ut__email">
               @if (row.email) {
@@ -44,21 +45,19 @@
               }
             </td>
             <td>
-              @if (rolesOf(row).length > 0) {
-                <ul class="ut__roles">
-                  @for (role of rolesOf(row); track role) {
-                    <li class="ut__chip">{{ roleLabel(role) }}</li>
-                  }
-                </ul>
-              } @else {
-                <span class="ut__muted">{{ t('COMMON.notAvailable') }}</span>
-              }
-            </td>
-            <td>
               @if (!hasRestaurant(row)) {
                 <span class="ut__muted">{{ t('COMMON.notApplicable') }}</span>
               } @else if (restaurantName(row); as name) {
                 {{ name }}
+                @if ((row.restaurantCount ?? 1) > 1) {
+                  <span class="ut__more">
+                    {{
+                      t('USERS.owners.moreRestaurants', {
+                        count: (row.restaurantCount ?? 1) - 1
+                      })
+                    }}
+                  </span>
+                }
               } @else {
                 <span class="ut__muted">{{ t('COMMON.notAvailable') }}</span>
               }

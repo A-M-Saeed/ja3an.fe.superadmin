@@ -42,28 +42,4 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
   }
-
-  &__grid,
-  &__list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    transition: opacity 0.15s;
-  }
-
-  &__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-    gap: 1rem;
-  }
-
-  &__list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  &__reloading {
-    opacity: 0.6;
-  }
 }

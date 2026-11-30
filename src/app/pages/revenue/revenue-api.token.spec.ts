@@ -22,6 +22,19 @@ describe('REVENUE_API token', () => {
     expect(s.currency).toBe('EGP')
     const r = await firstValueFrom(api.getSeries({ from: today, to: today }))
     expect(r.granularity).toBe('day')
+    const d = await firstValueFrom(
+      api.getDataQuality({ from: today, to: today })
+    )
+    expect(d.checks).toHaveLength(6)
+    const items = await firstValueFrom(
+      api.getDataQualityItems('restaurantMissing', {
+        from: today,
+        to: today,
+        pageNumber: 1,
+        pageSize: 10
+      })
+    )
+    expect(items.totalCount).toBe(2)
   })
 
   it('is the HTTP service when the flag is off', () => {

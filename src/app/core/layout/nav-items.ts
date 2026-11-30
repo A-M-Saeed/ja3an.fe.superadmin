@@ -14,11 +14,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/revenue'
   },
   {
-    labelKey: 'SHELL.nav.restaurantsSales',
+    labelKey: 'SHELL.nav.restaurantsRevenue',
     icon: 'pi pi-shop',
-    route: '/restaurants-sales'
+    route: '/restaurants-revenue'
   },
   { labelKey: 'SHELL.nav.users', icon: 'pi pi-users', route: '/users' },
+  {
+    labelKey: 'SHELL.nav.platformStaff',
+    icon: 'pi pi-id-card',
+    route: '/platform-staff'
+  },
   {
     labelKey: 'SHELL.nav.restaurants',
     icon: 'pi pi-building',

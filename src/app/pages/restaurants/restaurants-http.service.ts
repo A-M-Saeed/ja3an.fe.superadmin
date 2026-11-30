@@ -29,6 +29,11 @@ export class RestaurantsHttpService implements RestaurantsApi {
     params = params
       .set('pageNumber', String(query.pageNumber))
       .set('pageSize', String(query.pageSize))
+    if (query.sortBy) {
+      params = params
+        .set('sortBy', query.sortBy)
+        .set('sortDir', query.sortDir ?? 'asc')
+    }
     return this.get<RestaurantsPage>('SuperAdmin/Restaurants/List', params)
   }
 

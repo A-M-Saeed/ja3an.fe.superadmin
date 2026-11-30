@@ -328,8 +328,7 @@ Never return phone, mobile, `national_id` or `pin_code`.
 - All are MISSING; the module does not exist on `origin/main`.
 - Needed:
   - A grant table: id, number sequence, `restaurant_id`, message (2000), status (New, InProgress, Done), `holder_id`, `version`, timestamps, `expiring_notified_at`.
-  - A partial unique index for "one open grant per restaurant" (no such index exists today).
-  - A restaurant-side creation path (also absent; the existing `CreateSupport` writes to `ContactUs`).
+  - Update 2026-11-30: no unique index is needed. Several open grants per restaurant are allowed; grants are created by the existing `POST api/ContactUs/CreateSupport` (`Message` + `ComplainType`) and a `complain_type` column is added (closed enum).
 - Derivable once the table exists:
 
 | Field                               | Verdict | Note                                         |
@@ -412,36 +411,36 @@ Never return phone, mobile, `national_id` or `pin_code`.
 
 ## 5. Assumption tables
 
-| Assumption                                                                 | Verdict                                                                         |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Dashboards 1: ledger has amount incl. VAT, outcome, restaurant and product | **Wrong** on product; no refund outcome                                         |
-| 2: flat 14%, net = Round(gross/1.14)                                       | **Confirmed**                                                                   |
-| 3: refunds stored with a VAT basis                                         | **Wrong** (no subscription refunds)                                             |
-| 4: one platform currency                                                   | **Wrong** (per-restaurant currency, no FX)                                      |
-| 5: test flag, cancelled status, refund and expense dates                   | **Partly wrong**: expense has no business date; no per-day refund/expense query |
-| 6: ≤ 200 restaurants                                                       | **Unknown**                                                                     |
-| 7: role codes fixed                                                        | **Confirmed** with correction (`RestaurantManager`, multi-role)                 |
-| 8: `created_date` and `is_blocked` for all users                           | **Partly wrong** (both nullable)                                                |
-| 9: shift cash split, expense category code and date                        | **Partly wrong**                                                                |
-| 10: cuisine and business type catalogues; price range ints                 | **Confirmed** with correction (price range is `$` codes)                        |
-| 11: day ids 0 = Sunday                                                     | **Wrong** (GUIDs, SAT..FRI)                                                     |
-| 11a: zones are polygons, fee and distance on the branch                    | **Confirmed** with corrections (one main area; fields not nullable)             |
-| 12: CDN logo URL                                                           | **Wrong** (presigned or API redirect)                                           |
-| Grants 1: empty-GUID platform inbox                                        | **Confirmed** (MQTT ping only)                                                  |
-| 2: categories seeded; ar/en resolved at read time                          | Categories **wrong**, none seeded; read-time pick confirmed                     |
-| 3: scheduler ≤ 5 min                                                       | **Confirmed**                                                                   |
-| 4: one open grant, unique constraint                                       | **Wrong** (nothing exists)                                                      |
-| 5: day ids 0..6                                                            | **Wrong**                                                                       |
-| 6: hours as `{from,to,days}` rows                                          | **Wrong** shape (replace-by-day is real)                                        |
-| 7: zones and branch fields                                                 | **Partly confirmed**                                                            |
-| 8: branch info fields read-only                                            | **Wrong** on the read-only part                                                 |
-| 9: `maxDeliveryZonesPerBranch`, `maxImages` exist                          | **Wrong**                                                                       |
-| 10: audit accepts grant number and actor, no values                        | **Partly**: no grant column, and the default payload stores the full command    |
-| 11: about 30 grants a month                                                | **Unknown** (business)                                                          |
-| 12: owner message plain text, 2,000 characters                             | **Missing** (no field)                                                          |
-| 13: grant row with version and compare-and-set                             | **Missing** (pattern exists)                                                    |
-| 14: Notifications endpoints accept platform users                          | **Confirmed** by code reading (user-keyed, no tenant needed); not run live      |
-| 15: MQTT ping, no grants topic                                             | **Confirmed**                                                                   |
+| Assumption                                                                             | Verdict                                                                         |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Dashboards 1: ledger has amount incl. VAT, outcome, restaurant and product             | **Wrong** on product; no refund outcome                                         |
+| 2: flat 14%, net = Round(gross/1.14)                                                   | **Confirmed**                                                                   |
+| 3: refunds stored with a VAT basis                                                     | **Wrong** (no subscription refunds)                                             |
+| 4: one platform currency                                                               | **Wrong** (per-restaurant currency, no FX)                                      |
+| 5: test flag, cancelled status, refund and expense dates                               | **Partly wrong**: expense has no business date; no per-day refund/expense query |
+| 6: ≤ 200 restaurants                                                                   | **Unknown**                                                                     |
+| 7: role codes fixed                                                                    | **Confirmed** with correction (`RestaurantManager`, multi-role)                 |
+| 8: `created_date` and `is_blocked` for all users                                       | **Partly wrong** (both nullable)                                                |
+| 9: shift cash split, expense category code and date                                    | **Partly wrong**                                                                |
+| 10: cuisine and business type catalogues; price range ints                             | **Confirmed** with correction (price range is `$` codes)                        |
+| 11: day ids 0 = Sunday                                                                 | **Wrong** (GUIDs, SAT..FRI)                                                     |
+| 11a: zones are polygons, fee and distance on the branch                                | **Confirmed** with corrections (one main area; fields not nullable)             |
+| 12: CDN logo URL                                                                       | **Wrong** (presigned or API redirect)                                           |
+| Grants 1: empty-GUID platform inbox                                                    | **Confirmed** (MQTT ping only)                                                  |
+| 2: categories seeded; ar/en resolved at read time                                      | Categories **wrong**, none seeded; read-time pick confirmed                     |
+| 3: scheduler ≤ 5 min                                                                   | **Confirmed**                                                                   |
+| 4: one open grant, unique constraint (dropped 2026-11-30: several open grants allowed) | **Wrong** (nothing exists)                                                      |
+| 5: day ids 0..6                                                                        | **Wrong**                                                                       |
+| 6: hours as `{from,to,days}` rows                                                      | **Wrong** shape (replace-by-day is real)                                        |
+| 7: zones and branch fields                                                             | **Partly confirmed**                                                            |
+| 8: branch info fields read-only                                                        | **Wrong** on the read-only part                                                 |
+| 9: `maxDeliveryZonesPerBranch`, `maxImages` exist                                      | **Wrong**                                                                       |
+| 10: audit accepts grant number and actor, no values                                    | **Partly**: no grant column, and the default payload stores the full command    |
+| 11: about 30 grants a month                                                            | **Unknown** (business)                                                          |
+| 12: owner message plain text, 2,000 characters                                         | **Missing** (no field)                                                          |
+| 13: grant row with version and compare-and-set                                         | **Missing** (pattern exists)                                                    |
+| 14: Notifications endpoints accept platform users                                      | **Confirmed** by code reading (user-keyed, no tenant needed); not run live      |
+| 15: MQTT ping, no grants topic                                                         | **Confirmed**                                                                   |
 
 ## 6. Consolidated contract corrections
 
@@ -459,7 +458,7 @@ Never return phone, mobile, `national_id` or `pin_code`.
 
 **Dashboards** 11. **Revenue:** drop `refunds` and `netIncome`, or define a new subscription refund source (none exists). Product split is not derivable; add a product column or a Kill Bill lookup. `failedPayments` should count `subscription_payment_sessions`. 12. **Sales:** state "completed" or "not cancelled". Today's functions count not cancelled. Use `…1f` for cancelled and fix the four older functions that use the item GUID. 13. **Restaurants list and details:** - Plan names are product names. - `limits.*`, `isPaid` and the paid/free counts come from Kill Bill, not the database. - Price range, cuisine and business type are codes. - Social links are six columns. - There is no `images[]`, `dineInEnabled`, `isAcceptingOrders` or `allowScheduledOrders`. - The delivery fields are not nullable and the distance unit is unclear. - Zones: one main area; excluded areas are separate rows. - Working hours are per-day rows with GUID day ids. 14. **Financials:** - Cash and non-cash sales and `closedByName` are derived or missing. - `cashDifference` uses a different formula than the stored `difference`. - Expense date is `created_date` in Cairo; category is a name. 15. **Users:** - `role` is multi-valued. - `isActive` becomes `is_blocked`. - Sign-up date is nullable. - Customers are counted per restaurant, not as distinct people. 16. **RestaurantsSales:** restaurant currencies differ with no FX source; either restrict to one currency or define a conversion. Net sales needs per-day refund and expense queries.
 
-**Grants and edits** 17. Add the grant table, the number sequence, the unique open-grant index and the restaurant-side creation path. 18. Edit shapes: - Working hours become per-day rows with day GUIDs or codes (SAT..FRI), plus `Is24Hours`. - Basics use the corrected field mapping above. - Logo is jpeg or png only. - Settings: `taxRatePercent` is not editable, `taxIncluded` does not exist, and `EnableTax` is the real toggle. - Branch info: country, governorate, city, `is_busy` and image are writable; `is_main` and `is_disabled` have their own endpoints. - Location: the command overwrites addresses. - Zones: `isExcluded` is not updatable and error codes differ. - Device rename needs `DeviceTypeId`. 19. Drop `maxDeliveryZonesPerBranch`, `maxImages` and the images endpoints unless the owner wants new plan limits or a gallery. 20. Audit: add a grant column or entry type; write value-free or controlled entries (the default serializer stores the whole command); keep platform rows out of the owner's audit viewer. 21. Notifications: seed three `support_*` categories with a migration; use `admin:support-requests/{id}` or extend `NotificationTargets`. `priority` is `Critical`, `ActionNeeded` or `Digest`; `color` is hex; titles and bodies are one localised string. 22. Read source for details: use `GET Restaurant/Admin/GetRestaurantById/{id}` or build the new details endpoint.
+**Grants and edits** 17. Add the grant table, the number sequence, the `complain_type` column and the creation through the existing `ContactUs/CreateSupport` (no unique open-grant index). 18. Edit shapes: - Working hours become per-day rows with day GUIDs or codes (SAT..FRI), plus `Is24Hours`. - Basics use the corrected field mapping above. - Logo is jpeg or png only. - Settings: `taxRatePercent` is not editable, `taxIncluded` does not exist, and `EnableTax` is the real toggle. - Branch info: country, governorate, city, `is_busy` and image are writable; `is_main` and `is_disabled` have their own endpoints. - Location: the command overwrites addresses. - Zones: `isExcluded` is not updatable and error codes differ. - Device rename needs `DeviceTypeId`. 19. Drop `maxDeliveryZonesPerBranch`, `maxImages` and the images endpoints unless the owner wants new plan limits or a gallery. 20. Audit: add a grant column or entry type; write value-free or controlled entries (the default serializer stores the whole command); keep platform rows out of the owner's audit viewer. 21. Notifications: seed three `support_*` categories with a migration; use `admin:support-requests/{id}` or extend `NotificationTargets`. `priority` is `Critical`, `ActionNeeded` or `Digest`; `color` is hex; titles and bodies are one localised string. 22. Read source for details: use `GET Restaurant/Admin/GetRestaurantById/{id}` or build the new details endpoint.
 
 ## 7. Backend work bigger than the contract suggests
 

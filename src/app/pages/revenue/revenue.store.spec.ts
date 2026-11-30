@@ -6,6 +6,7 @@ import { periodFor } from '@shared/models/period'
 import { REVENUE_API } from './revenue-api'
 import {
   RevenueApi,
+  RevenueDataQuality,
   RevenueQuery,
   RevenueSeries,
   RevenueSummary
@@ -20,7 +21,23 @@ const summaryOf = (n: number): RevenueSummary => ({
   totalExclVat: n,
   vatAmount: 0,
   payingRestaurants: 1,
-  failedPaymentAttempts: 0
+  failedPaymentAttempts: 0,
+  failedAttempts: {
+    total: 0,
+    byReason: [],
+    byRail: [],
+    retried: 0,
+    topRestaurants: []
+  }
+})
+
+const qualityOf = (count: number): RevenueDataQuality => ({
+  from: '2026-01-01',
+  to: '2026-01-02',
+  currency: 'EGP',
+  checks: [
+    { code: 'taxMismatch', count, amountAffected: count, scope: 'period' }
+  ]
 })
 
 const seriesOf = (n: number): RevenueSeries => ({
@@ -43,6 +60,7 @@ const apiError = (code: string, status = 500): Observable<never> =>
 interface FakeApi extends RevenueApi {
   summaryCalls: RevenueQuery[]
   seriesCalls: RevenueQuery[]
+  qualityCalls: RevenueQuery[]
 }
 
 function setup(over: Partial<RevenueApi> = {}): {
@@ -52,6 +70,7 @@ function setup(over: Partial<RevenueApi> = {}): {
   const api: FakeApi = {
     summaryCalls: [],
     seriesCalls: [],
+    qualityCalls: [],
     getSummary(q) {
       api.summaryCalls.push(q)
       return over.getSummary ? over.getSummary(q) : of(summaryOf(1))
@@ -59,6 +78,15 @@ function setup(over: Partial<RevenueApi> = {}): {
     getSeries(q) {
       api.seriesCalls.push(q)
       return over.getSeries ? over.getSeries(q) : of(seriesOf(1))
+    },
+    getDataQuality(q) {
+      api.qualityCalls.push(q)
+      return over.getDataQuality ? over.getDataQuality(q) : of(qualityOf(0))
+    },
+    getDataQualityItems(code, q) {
+      return over.getDataQualityItems
+        ? over.getDataQualityItems(code, q)
+        : of({ items: [], pageNumber: 1, pageSize: 10, totalCount: 0 })
     }
   }
   TestBed.configureTestingModule({
@@ -309,6 +337,57 @@ describe('RevenueStore', () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+
+  it('loads the data quality with the other two and reloads it on a new period', () => {
+    const { store, api } = setup()
+    expect(api.qualityCalls).toEqual(api.summaryCalls)
+    expect(store.dataQuality().status).toBe('ready')
+    store.setPeriod(periodFor('7d'))
+    expect(api.qualityCalls).toHaveLength(2)
+    expect(api.qualityCalls.at(-1)).toEqual(api.summaryCalls.at(-1))
+  })
+
+  it('a data quality failure leaves the figures and the charts, and Retry reloads it alone', () => {
+    let fail = true
+    const { store, api } = setup({
+      getDataQuality: () => (fail ? apiError('Server') : of(qualityOf(2)))
+    })
+    expect(store.dataQuality().status).toBe('error')
+    expect(store.dataQuality().errorCode).toBe('Server')
+    expect(store.summary().status).toBe('ready')
+    expect(store.series().status).toBe('ready')
+    fail = false
+    store.retryDataQuality()
+    expect(api.qualityCalls).toHaveLength(2)
+    expect(api.summaryCalls).toHaveLength(1)
+    expect(api.seriesCalls).toHaveLength(1)
+    expect(store.dataQuality().data?.checks[0].count).toBe(2)
+  })
+
+  it('a summary or series failure leaves the data quality card', () => {
+    const { store } = setup({
+      getSummary: () => apiError('Server'),
+      getSeries: () => apiError('Server')
+    })
+    expect(store.dataQuality().status).toBe('ready')
+  })
+
+  it('cancels the data quality request when the page is destroyed', () => {
+    const src = new Subject<RevenueDataQuality>()
+    let unsubscribed = 0
+    setup({
+      getDataQuality: () =>
+        new Observable<RevenueDataQuality>((sub) => {
+          const s = src.subscribe(sub)
+          return () => {
+            unsubscribed++
+            s.unsubscribe()
+          }
+        })
+    })
+    TestBed.resetTestingModule()
+    expect(unsubscribed).toBe(1)
   })
 
   it('exposes no refund, net income or product field', () => {

@@ -1,0 +1,63 @@
+@if (section() === 'shifts') {
+  <app-financials-section [readOnlyReason]="readOnlyReasons().financials" />
+} @else {
+  <app-restaurant-details-state />
+  @if (details.data()) {
+    @switch (section()) {
+      @case ('basics') {
+        <app-basics-section
+          [basics]="details.basics()"
+          mode="edit"
+          (logoError)="details.refreshOnLogoError()">
+          <div sectionEdit data-edit-slot="basics">
+            <app-basics-edit />
+            <app-logo-edit />
+            <app-ordering-settings-edit />
+          </div>
+        </app-basics-section>
+      }
+      @case ('branches') {
+        <app-branches-section
+          [branches]="details.branches()"
+          [currency]="currency()"
+          mode="edit"
+          [branchEditTemplate]="branchEdit" />
+      }
+      @case ('settings') {
+        <app-settings-section [settings]="details.settings()" mode="edit">
+          <div sectionEdit data-edit-slot="settings">
+            <app-settings-edit />
+          </div>
+        </app-settings-section>
+      }
+      @case ('plan') {
+        <app-plan-section
+          [plan]="details.currentPlan()"
+          [readOnlyReason]="readOnlyReasons().plan" />
+      }
+      @case ('menu') {
+        <app-menu-counts-section
+          [counts]="details.menuCounts()"
+          [readOnlyReason]="readOnlyReasons().menuCounts" />
+      }
+      @case ('devices') {
+        <app-devices-section
+          [devices]="details.devices()"
+          mode="edit"
+          [deviceEditTemplate]="deviceEdit" />
+      }
+    }
+  }
+}
+
+<ng-template #branchEdit let-branch>
+  <div [attr.data-edit-slot]="'branch:' + branch.id"></div>
+  <app-branch-info-edit [branch]="branch" />
+  <app-working-hours-edit [branch]="branch" />
+  <app-location-edit [branch]="branch" />
+  <app-delivery-edit [branch]="branch" [currency]="currency()" />
+</ng-template>
+<ng-template #deviceEdit let-device>
+  <div [attr.data-edit-slot]="'device:' + device.id"></div>
+  <app-device-edit [device]="device" />
+</ng-template>

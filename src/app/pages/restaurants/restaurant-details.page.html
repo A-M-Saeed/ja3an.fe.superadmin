@@ -20,77 +20,7 @@
       {{ t('RESTAURANTS.restaurantNotFound') }}
     </p>
   } @else {
-    <nav class="rd__nav" [attr.aria-label]="t('RESTAURANTS.title')">
-      <ul>
-        @for (a of anchors; track a.id) {
-          <li>
-            <a [href]="'#' + a.id" (click)="scrollTo($event, a.id)">{{
-              t('RESTAURANTS.sections.' + a.label)
-            }}</a>
-          </li>
-        }
-      </ul>
-    </nav>
-
-    @if (details.failed() && !details.data()) {
-      <div class="rd__error" role="alert">
-        <span>{{ t('RESTAURANTS.section.error.details') }}</span>
-        <p-button
-          [label]="t('RESTAURANTS.section.retry')"
-          icon="pi pi-refresh"
-          severity="secondary"
-          [outlined]="true"
-          size="small"
-          (onClick)="details.refresh()" />
-      </div>
-    } @else if (details.loading() || !details.data()) {
-      <div class="rd__loading" role="status">
-        <p-skeleton height="8rem" />
-        <p-skeleton height="8rem" />
-        <p-skeleton height="8rem" />
-        <span class="sa-visually-hidden">{{ t('COMMON.loading') }}</span>
-      </div>
-    } @else {
-      @if (details.failed()) {
-        <div class="rd__error rd__error--banner" role="alert">
-          <span>{{ t('RESTAURANTS.section.error.details') }}</span>
-          <p-button
-            [label]="t('RESTAURANTS.section.retry')"
-            icon="pi pi-refresh"
-            severity="secondary"
-            [outlined]="true"
-            size="small"
-            (onClick)="details.refresh()" />
-        </div>
-      }
-      <div id="basics" class="rd__section">
-        <app-basics-section
-          [basics]="details.basics()"
-          mode="view"
-          (logoError)="details.refreshOnLogoError()" />
-      </div>
-      <div id="branches" class="rd__section">
-        <app-branches-section
-          [branches]="details.branches()"
-          [currency]="currency()"
-          mode="view" />
-      </div>
-      <div id="settings" class="rd__section">
-        <app-settings-section [settings]="details.settings()" mode="view" />
-      </div>
-      <div id="plan" class="rd__section">
-        <app-plan-section [plan]="details.currentPlan()" />
-      </div>
-      <div id="menu-counts" class="rd__section">
-        <app-menu-counts-section [counts]="details.menuCounts()" />
-      </div>
-      <div id="devices" class="rd__section">
-        <app-devices-section [devices]="details.devices()" mode="view" />
-      </div>
-    }
-
-    <div id="financials" class="rd__section">
-      <app-financials-section />
-    </div>
+    <app-restaurant-section-nav [base]="base()" mode="view" />
+    <router-outlet />
   }
 </div>

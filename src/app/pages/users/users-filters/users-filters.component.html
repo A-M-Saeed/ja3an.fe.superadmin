@@ -22,42 +22,6 @@
     </div>
 
     <div class="uf__field">
-      <span class="uf__label" id="uf-type-l">{{
-        t('USERS.filters.userType')
-      }}</span>
-      <p-select
-        class="uf__control"
-        [style]="{ inlineSize: '100%' }"
-        [options]="userTypes()"
-        optionLabel="label"
-        optionValue="value"
-        [showClear]="true"
-        [placeholder]="t('COMMON.all')"
-        ariaLabelledBy="uf-type-l"
-        [ngModel]="filters().userType ?? null"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="patch({ userType: $event ?? undefined })" />
-    </div>
-
-    <div class="uf__field">
-      <span class="uf__label" id="uf-role-l">{{
-        t('USERS.filters.role')
-      }}</span>
-      <p-multiselect
-        class="uf__control"
-        [style]="{ inlineSize: '100%' }"
-        [options]="roleChoices()"
-        optionLabel="label"
-        optionValue="value"
-        [showToggleAll]="false"
-        [placeholder]="t('COMMON.all')"
-        ariaLabelledBy="uf-role-l"
-        [ngModel]="filters().roles ?? []"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="patch({ roles: $event ?? [] })" />
-    </div>
-
-    <div class="uf__field">
       <span class="uf__label" id="uf-restaurant-l">{{
         t('USERS.filters.restaurant')
       }}</span>

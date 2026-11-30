@@ -1,6 +1,8 @@
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
 import { TranslocoTestingModule } from '@jsverse/transloco'
+import { Select } from 'primeng/select'
 import ar from '../../../../assets/i18n/ar.json'
 import en from '../../../../assets/i18n/en.json'
 import { CurrencySelectComponent } from './currency-select.component'
@@ -28,6 +30,12 @@ describe('CurrencySelectComponent', () => {
     fixture = TestBed.createComponent(CurrencySelectComponent)
     fixture.detectChanges()
     await fixture.whenStable()
+  })
+
+  it('attaches its overlay to the body so it floats over the page', () => {
+    const select = fixture.debugElement.query(By.directive(Select))
+      .componentInstance as Select
+    expect(select.appendTo()).toBe('body')
   })
 
   it('defaults to EGP', () => {

@@ -100,6 +100,7 @@ describe('UsersHttpService', () => {
         userType: 'RestaurantStaff',
         roles: ['RestaurantManager', 'RestaurantHR'],
         restaurantId: 'r1',
+        ownerId: 'o1',
         signedUpFrom: '2026-10-01',
         signedUpTo: '2026-10-31',
         isBlocked: false,
@@ -116,6 +117,7 @@ describe('UsersHttpService', () => {
       'RestaurantHR'
     ])
     expect(params.get('restaurantId')).toBe('r1')
+    expect(params.get('ownerId')).toBe('o1')
     expect(params.get('signedUpFrom')).toBe('2026-10-01')
     expect(params.get('signedUpTo')).toBe('2026-10-31')
     expect(params.get('isBlocked')).toBe('false')

@@ -36,11 +36,10 @@ import {
   MOCK_ADMIN_A,
   MOCK_ADMIN_B,
   MOCK_ADMIN_C,
-  assertAtMostOneOpenGrantPerRestaurant,
   buildGrantsSeed,
   loadChanges,
   loadGrants,
-  pickRestaurantWithoutOpenGrant
+  pickDemoRestaurant
 } from './grants-mock.data'
 import { GrantsMockService } from './grants-mock.service'
 import { SIMULATE_TAKEOVER_ACTION_ID } from './grants-mock.simulate-takeover'
@@ -115,30 +114,26 @@ describe('GrantsMockService (reads)', () => {
       expect(flagged).toEqual([...SEEDED_EXPIRING_NOTIFIED_GRANT_IDS])
     })
 
-    it('has at most one open grant per restaurant, and the assertion throws otherwise', () => {
+    it('seeds a restaurant with two open grants', () => {
       const now = mockNow()
-      const grants = loadGrants()
-      expect(() =>
-        assertAtMostOneOpenGrantPerRestaurant(grants, now)
-      ).not.toThrow()
-      const open = grants.find((g) => g.status === 'New')!
-      const dup = { ...open, id: 'dup', number: 9999 }
-      expect(() =>
-        assertAtMostOneOpenGrantPerRestaurant([...grants, dup], now)
-      ).toThrow()
+      const open = loadGrants().filter(
+        (g) => g.status !== 'Done' && now < g.expiresAtMs
+      )
+      const counts = new Map<string, number>()
+      for (const g of open) {
+        counts.set(g.restaurantId, (counts.get(g.restaurantId) ?? 0) + 1)
+      }
+      expect(Math.max(...counts.values())).toBeGreaterThanOrEqual(2)
     })
 
-    it('picks a restaurant with no open grant for the demo timer', () => {
-      const now = mockNow()
-      const grants = loadGrants()
-      const busy = new Set(
-        grants
-          .filter((g) => g.status !== 'Done' && now < g.expiresAtMs)
-          .map((g) => g.restaurantId)
-      )
-      const picked = pickRestaurantWithoutOpenGrant(grants, now)
+    it('seeds every complaint type', () => {
+      const types = new Set(loadGrants().map((g) => g.complainType))
+      expect(types).toEqual(new Set(['suggestion', 'complaint', 'support']))
+    })
+
+    it('picks an active restaurant for the demo timer', () => {
+      const picked = pickDemoRestaurant()
       expect(picked).toBeDefined()
-      expect(busy.has(picked!.id)).toBe(false)
       expect(picked!.isActive).toBe(true)
       expect(RESTAURANTS_SEED).toContain(picked)
     })
@@ -156,6 +151,15 @@ describe('GrantsMockService (reads)', () => {
       expect(grants.some((g) => /[\u0600-\u06FF]/.test(g.message))).toBe(true)
       expect(grants.some((g) => /^[A-Za-z]/.test(g.message))).toBe(true)
       expect(grants.every((g) => g.version >= 1)).toBe(true)
+    })
+  })
+
+  describe('complainType on the wire', () => {
+    it('is on list items and on the detail, from the stored grant', async () => {
+      const items = (await getNew()).items
+      expect(items.every((i) => i.complainType)).toBe(true)
+      const d = await detail(GRANT_IDS.urgent)
+      expect(d.complainType).toBe('complaint')
     })
   })
 
@@ -901,14 +905,16 @@ describe('GrantsMockService (actions)', () => {
       )
     })
 
-    it('Done frees the restaurant: no open grant is left for it', async () => {
+    it('Done leaves the restaurant other open grants untouched', async () => {
       const restaurantId = stored(GRANT_IDS.inProgressA).restaurantId
+      const before = loadGrants().filter(
+        (g) => g.restaurantId === restaurantId && g.id !== GRANT_IDS.inProgressA
+      )
       await complete(GRANT_IDS.inProgressA, 2)
-      expect(
-        loadGrants().filter(
-          (g) => g.restaurantId === restaurantId && g.status !== 'Done'
-        )
-      ).toHaveLength(0)
+      const after = loadGrants().filter(
+        (g) => g.restaurantId === restaurantId && g.id !== GRANT_IDS.inProgressA
+      )
+      expect(after).toEqual(before)
     })
   })
 

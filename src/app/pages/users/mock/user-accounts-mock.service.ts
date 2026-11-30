@@ -1,0 +1,158 @@
+import { Injectable, inject } from '@angular/core'
+import { Observable } from 'rxjs'
+import { mockAccountById } from '@core/auth/mock/auth-mock.data'
+import {
+  canChangePlatformRoles,
+  isPlatformRoleCode,
+  MANAGE_PLATFORM_USERS,
+  resetPasswordDecision,
+  type ResetTargetKind
+} from '@core/auth/user-admin-rules'
+import type { PlatformRole } from '@core/auth/roles'
+import { MockAdminService } from '@core/mocks/dev/mock-admin.service'
+import { mockGuard } from '@core/mocks/mock-failure-guard'
+import { SA_MOCK_LATENCY, respond } from '@core/mocks/mock-latency'
+import { fail, forbidden, unauthenticated } from '@core/mocks/mock-responses'
+import {
+  OwnerDetails,
+  USER_ACCOUNT_ERROR,
+  UserAccountsApi
+} from '../user-accounts-api.types'
+import { MockUser, signUpInstant, usersSeed } from './users-mock.data'
+
+/** Reset targets by user type; anything else is refused. */
+const RESET_KIND: Partial<Record<string, ResetTargetKind>> = {
+  RestaurantOwner: 'owner',
+  RestaurantStaff: 'staff',
+  PlatformUser: 'platform'
+}
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** What the mock records per reset (the real backend audits it). */
+export interface MockResetRecord {
+  targetId: string
+  byId: string
+}
+
+/**
+ * Mock of the PROPOSED `Users/Owners/{id}`, `Users/{id}/ResetPassword` and
+ * `Users/{id}/PlatformRole`. The acting admin is the current mock admin
+ * (session `sub`); the rules mirror the users-split contract.
+ *
+ * Pretend server state is in memory: a role change rewrites the seed user
+ * (reload resets it). The acting admin's own roles and permissions always come
+ * from the mock account table, as in the session.
+ */
+@Injectable({ providedIn: 'root' })
+export class UserAccountsMockService implements UserAccountsApi {
+  private readonly latency = inject(SA_MOCK_LATENCY)
+  private readonly admin = inject(MockAdminService)
+
+  /** Test and dev hook: the resets the mock accepted. */
+  readonly resets: MockResetRecord[] = []
+
+  getOwner(id: string): Observable<OwnerDetails> {
+    return respond(() => {
+      mockGuard('dashboard', 'UserAccounts.getOwner')
+      this.actor()
+      const owner = this.find(id)
+      if (owner.userType !== 'RestaurantOwner') this.notFound()
+      return {
+        id: owner.id,
+        name: owner.name,
+        email: owner.email,
+        roles: [...owner.roles],
+        restaurants: owner.ownedRestaurants.map((r) => ({
+          id: r.id,
+          nameAr: r.nameAr,
+          nameEn: r.nameEn,
+          isActive: r.isActive,
+          isPaid: r.isPaid
+        })),
+        signUpDate: signUpInstant(owner, usersSeed().today),
+        isBlocked: owner.isBlocked
+      }
+    }, this.latency)
+  }
+
+  resetPassword(id: string): Observable<void> {
+    return respond(() => {
+      mockGuard('edit', 'UserAccounts.resetPassword')
+      const actor = this.actor()
+      const target = this.find(id)
+      const targetKind = RESET_KIND[target.userType]
+      if (!targetKind) throw fail(USER_ACCOUNT_ERROR.resetNotAllowed, 403)
+      const decision = resetPasswordDecision({
+        actorId: actor.id,
+        actorRoles: actor.roles,
+        targetId: target.id,
+        targetKind
+      })
+      if (decision === 'own') {
+        throw fail(USER_ACCOUNT_ERROR.cannotResetOwnPassword, 409)
+      }
+      if (decision === 'forbidden') {
+        throw fail(USER_ACCOUNT_ERROR.resetNotAllowed, 403)
+      }
+      this.resets.push({ targetId: target.id, byId: actor.id })
+    }, this.latency)
+  }
+
+  changePlatformRole(id: string, role: PlatformRole): Observable<void> {
+    return respond(() => {
+      mockGuard('edit', 'UserAccounts.changePlatformRole')
+      const actor = this.actor()
+      if (!canChangePlatformRoles(actor.permissions)) {
+        throw forbidden(MANAGE_PLATFORM_USERS)
+      }
+      const target = this.find(id)
+      if (target.userType !== 'PlatformUser') this.notFound()
+      if (!isPlatformRoleCode(role as string)) {
+        throw fail(USER_ACCOUNT_ERROR.invalidRole, 400, [
+          { code: 'role', message: USER_ACCOUNT_ERROR.invalidRole }
+        ])
+      }
+      // The last-owner rule is checked first: with a single SystemOwner it is
+      // the more useful answer, even when he targets himself.
+      const wasOwner = target.roles.includes('SystemOwner')
+      if (wasOwner && role !== 'SystemOwner') {
+        const owners = usersSeed().users.filter(
+          (u) =>
+            u.userType === 'PlatformUser' && u.roles.includes('SystemOwner')
+        )
+        if (owners.length <= 1) {
+          throw fail(USER_ACCOUNT_ERROR.lastSystemOwner, 409)
+        }
+      }
+      if (target.id === actor.id) {
+        throw fail(USER_ACCOUNT_ERROR.cannotChangeOwnRole, 409)
+      }
+      target.roles = [role]
+    }, this.latency)
+  }
+
+  /** The signed-in mock admin, or the 401 of an unknown session. */
+  private actor(): { id: string; roles: string[]; permissions: string[] } {
+    const id = this.admin.currentAdminId()
+    const account = id ? mockAccountById(id) : undefined
+    if (!id || !account) throw unauthenticated()
+    return {
+      id,
+      roles: account.roles,
+      permissions: account.permissions
+    }
+  }
+
+  private find(id: string): MockUser {
+    const user = GUID.test(id)
+      ? usersSeed().users.find((u) => u.id === id)
+      : undefined
+    if (!user) this.notFound()
+    return user as MockUser
+  }
+
+  private notFound(): never {
+    throw fail(USER_ACCOUNT_ERROR.notFound, 404)
+  }
+}

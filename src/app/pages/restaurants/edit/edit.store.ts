@@ -129,6 +129,8 @@ export class EditStore {
   private readonly _doneRunning = signal(false)
   private readonly info = new Map<string, DirtyInfo>()
   private readonly stateSignals = new Map<string, Signal<SectionState>>()
+  /** Keys whose section was left while saving: their form no longer exists. */
+  private readonly abandoned = new Set<string>()
   private ending = false
 
   /** `idle` until `init`, `editing`, then `ended`. */
@@ -226,6 +228,7 @@ export class EditStore {
    */
   markDirty(key: string, info: DirtyInfo): void {
     if (this._phase() !== 'editing') return
+    this.abandoned.delete(key)
     this.info.set(key, info)
     this.register(key)
     if (this.statusOf(key) === 'saving') return
@@ -244,6 +247,32 @@ export class EditStore {
     if (status === 'dirty' || status === 'error') {
       this.setState(key, PRISTINE)
     }
+  }
+
+  /**
+   * The user chose to leave a section with unsaved text: forgets every
+   * `dirty` or `error` state and its registration (`saving` is kept, the save
+   * is still running; if it fails later nothing is shown or re-registered
+   * because the form is gone). The forms are destroyed, so a form shown later starts
+   * from the saved data.
+   */
+  discardUnsaved(): void {
+    for (const [key, s] of Object.entries(this._states())) {
+      if (s.status === 'saving') this.abandoned.add(key)
+    }
+    const stale = Object.entries(this._states())
+      .filter(([, s]) => s.status === 'dirty' || s.status === 'error')
+      .map(([key]) => key)
+    if (stale.length === 0) return
+    for (const key of stale) {
+      this.info.delete(key)
+      this.unsaved.unregister(key)
+    }
+    this._states.update((all) => {
+      const next = { ...all }
+      for (const key of stale) delete next[key]
+      return next
+    })
   }
 
   /**
@@ -266,6 +295,7 @@ export class EditStore {
     const grantId = this._grantId()
     if (this._phase() !== 'editing' || !grantId) return false
     if (this.statusOf(key) === 'saving') return false
+    this.abandoned.delete(key)
     this.register(key)
     // The typed text as sent: a form that changed during the request is
     // still unsaved when the response arrives.
@@ -284,7 +314,8 @@ export class EditStore {
       const res = await firstValueFrom(call(this.editApi, grantId))
       if (this._phase() !== 'editing') return false
       this.details.patchSection(target, res.section, res.expiresAt)
-      if (this.info.has(key) && this.textOf(key) !== sent) {
+      const gone = this.abandoned.delete(key)
+      if (!gone && this.info.has(key) && this.textOf(key) !== sent) {
         this.setState(key, { status: 'dirty', message: null, fieldErrors: {} })
         return true
       }
@@ -412,9 +443,20 @@ export class EditStore {
     const error = toApiError(err)
     // Edit mode already ended: registrations were cleared, keep them cleared.
     if (this._phase() !== 'editing' || this.ending) return
+    const gone = this.abandoned.delete(key)
     if (ENDING_CODES[error.code]) {
-      this.setState(key, { status: 'error', message: null, fieldErrors: {} })
+      if (!gone) {
+        this.setState(key, { status: 'error', message: null, fieldErrors: {} })
+      }
       await this.endByServer(error)
+      return
+    }
+    if (gone) {
+      // The user left this section while it saved: no form shows the error and
+      // the text is gone, so do not register it as unsaved again.
+      this.info.delete(key)
+      this.unsaved.unregister(key)
+      this.setState(key, PRISTINE)
       return
     }
     const fieldErrors: Record<string, string> = {}

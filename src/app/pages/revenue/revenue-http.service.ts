@@ -6,7 +6,11 @@ import { Result, unwrap } from '@core/http/api-result'
 import { apiUrl } from '@core/http/api-url'
 import { KEEP_HTTP_ERROR } from '@core/http/http-context'
 import {
+  DataQualityCode,
+  DataQualityItemsPage,
+  DataQualityItemsQuery,
   RevenueApi,
+  RevenueDataQuality,
   RevenueQuery,
   RevenueSeries,
   RevenueSummary
@@ -39,6 +43,48 @@ export class RevenueHttpService implements RevenueApi {
         params: this.params(query),
         context: new HttpContext().set(KEEP_HTTP_ERROR, true)
       })
+      .pipe(
+        map(unwrap),
+        catchError((e: unknown) => throwError(() => toApiError(e)))
+      )
+  }
+
+  /** PROPOSED endpoint #31: data quality checks (own card, own error). */
+  getDataQuality(query: RevenueQuery): Observable<RevenueDataQuality> {
+    return this.http
+      .get<Result<RevenueDataQuality>>(
+        apiUrl('SuperAdmin/Revenue/DataQuality'),
+        {
+          params: this.params(query),
+          context: new HttpContext().set(KEEP_HTTP_ERROR, true)
+        }
+      )
+      .pipe(
+        map(unwrap),
+        catchError((e: unknown) => throwError(() => toApiError(e)))
+      )
+  }
+
+  /**
+   * PROPOSED endpoint #40: the payments behind one check, paged. Its own error
+   * (the dialog shows it and Retry); never a global toast.
+   */
+  getDataQualityItems(
+    code: DataQualityCode,
+    query: DataQualityItemsQuery
+  ): Observable<DataQualityItemsPage> {
+    return this.http
+      .get<Result<DataQualityItemsPage>>(
+        apiUrl(
+          `SuperAdmin/Revenue/DataQuality/${encodeURIComponent(code)}/Items`
+        ),
+        {
+          params: this.params(query)
+            .set('pageNumber', String(query.pageNumber))
+            .set('pageSize', String(query.pageSize)),
+          context: new HttpContext().set(KEEP_HTTP_ERROR, true)
+        }
+      )
       .pipe(
         map(unwrap),
         catchError((e: unknown) => throwError(() => toApiError(e)))

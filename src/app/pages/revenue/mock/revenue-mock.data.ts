@@ -2,6 +2,7 @@ import { mockNow } from '@core/mocks/mock-clock'
 import { mockStore } from '@core/mocks/mock-store'
 import { createSeededRandom } from '@core/mocks/seeded-random'
 import { addDays, todayInCairo } from '@core/time/cairo-time'
+import type { DataQualityCode, DataQualityItem } from '../revenue-api.types'
 
 export const PAYMENT_TYPES = [
   'newSubscription',
@@ -34,13 +35,62 @@ export interface MockFailedAttempt {
   invoiceId: string
   restaurantId: string
   date: string
+  /** One of the fixed template texts of the backend. */
+  reason: string
+  /** `Card`, `Fawry`, `MobileWallets` or `null` (rarely). */
+  rail: string | null
+}
+
+/** One flagged row behind a data quality check (period checks are dated). */
+export interface MockQualityIssue {
+  code: 'taxMismatch' | 'taxRateNot14' | 'nonEgpOrEmptyCurrency'
+  date: string
+  amount: number
+}
+
+/** One payment behind a data quality check, as endpoint #40 returns it. */
+export interface MockQualityItem extends DataQualityItem {
+  code: DataQualityCode
+  /** Cairo `yyyy-MM-dd` the period checks filter on. */
+  date: string
 }
 
 export interface RevenueSeed {
   seedDate: string
   payments: MockPayment[]
   failedAttempts: MockFailedAttempt[]
+  qualityIssues: MockQualityIssue[]
 }
+
+/** The 4 fixed failure texts (no numbers or ids inside). */
+export const FAILURE_REASONS = [
+  'Payment declined by the issuing bank',
+  'Insufficient funds',
+  'Payment session expired before completion',
+  'Payment cancelled by the customer'
+] as const
+export const FAILURE_RAILS = ['Card', 'Fawry', 'MobileWallets'] as const
+
+/** Restaurant whose row is missing: its name is `null` (no foreign key). */
+export const NAMELESS_RESTAURANT = 7
+export const FAILURE_DEMO_DAYS_BEFORE = 10
+
+/** Name of a seeded restaurant, `null` for the one with no row. */
+export function restaurantName(n: number): string | null {
+  return n === NAMELESS_RESTAURANT ? null : `Restaurant ${n}`
+}
+
+/** Inverse of `restaurantId` (the trailing number). */
+export function restaurantNumber(id: string): number {
+  return Number(id.slice(-12))
+}
+
+/** Mock flag: when set, every data quality check is clear. */
+export const DATA_QUALITY_CLEAN_FLAG = 'revenue.dataQualityClean'
+/** All-time findings of the mock (a legacy row without a restaurant). */
+export const ALL_TIME_MISSING_RESTAURANT = { count: 2, amount: 342.99 }
+/** Amounts of the two payments behind `ALL_TIME_MISSING_RESTAURANT`. */
+export const MISSING_RESTAURANT_AMOUNTS = [228, 114.99] as const
 
 export const SEED_DAYS = 365
 export const ROUNDING_DEMO_DAYS_BEFORE = 45
@@ -132,15 +182,45 @@ export function generateRevenueSeed(seedDate: string): RevenueSeed {
       const invoiceId = `inv-fail-${seq++}`
       const tries = rnd.int(1, 3)
       for (let t = 0; t < tries; t++) {
+        const n = seq++
         failedAttempts.push({
-          id: `fail-${seq++}`,
+          id: `fail-${n}`,
           invoiceId,
           restaurantId: restaurantId(restaurant),
-          date
+          date,
+          reason: FAILURE_REASONS[n % FAILURE_REASONS.length],
+          // Deterministic, so the random sequence of the payments is intact.
+          rail: n % 11 === 0 ? null : FAILURE_RAILS[n % FAILURE_RAILS.length]
         })
       }
     }
   }
+
+  // One invoice of the nameless restaurant fails three times: all three
+  // rails, one unknown rail, retried.
+  const failDay = addDays(seedDate, -FAILURE_DEMO_DAYS_BEFORE)
+  const demoRails = ['Card', 'Fawry', null, 'MobileWallets']
+  demoRails.forEach((rail, i) => {
+    failedAttempts.push({
+      id: `fail-demo-${i}`,
+      invoiceId: 'inv-fail-demo',
+      restaurantId: restaurantId(NAMELESS_RESTAURANT),
+      date: failDay,
+      reason: FAILURE_REASONS[i % FAILURE_REASONS.length],
+      rail
+    })
+  })
+
+  const qualityIssues: MockQualityIssue[] = [
+    { code: 'taxRateNot14', date: addDays(seedDate, -25), amount: 57 },
+    { code: 'taxRateNot14', date: addDays(seedDate, -3), amount: 114 },
+    {
+      code: 'nonEgpOrEmptyCurrency',
+      date: addDays(seedDate, -12),
+      amount: 28.5
+    },
+    { code: 'taxMismatch', date: addDays(seedDate, -100), amount: 171.25 }
+  ]
 
   for (let i = 0; i < 3; i++) {
     payments.push(
@@ -152,7 +232,7 @@ export function generateRevenueSeed(seedDate: string): RevenueSeed {
   )
   payments.sort((a, b) => a.date.localeCompare(b.date))
   failedAttempts.sort((a, b) => a.date.localeCompare(b.date))
-  return { seedDate, payments, failedAttempts }
+  return { seedDate, payments, failedAttempts, qualityIssues }
 }
 
 let cache: RevenueSeed | null = null
@@ -162,4 +242,68 @@ export function revenueSeed(): RevenueSeed {
   const date = currentSeedDate()
   if (!cache || cache.seedDate !== date) cache = generateRevenueSeed(date)
   return cache
+}
+
+const hex8 = (n: number): string => (0x5a000000 + n * 7919).toString(16)
+
+function qualityItem(
+  n: number,
+  code: DataQualityCode,
+  date: string,
+  restaurant: number,
+  amount: number
+): MockQualityItem {
+  const split = splitVat(amount)
+  let subtotal = split.subtotal
+  let tax = split.taxAmount
+  let currency = 'EGP'
+  let name = restaurantName(restaurant)
+  if (code === 'taxMismatch') {
+    tax = round2(tax + 1)
+  } else if (code === 'taxRateNot14') {
+    subtotal = round2(amount / 1.1)
+    tax = round2(amount - subtotal)
+  } else if (code === 'nonEgpOrEmptyCurrency') {
+    currency = 'USD'
+  } else if (code === 'restaurantMissing') {
+    name = null
+  }
+  return {
+    code,
+    date,
+    paymentId: `${hex8(n)}-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    restaurantId: restaurantId(restaurant),
+    restaurantName: name,
+    amount,
+    subtotal,
+    tax,
+    currency,
+    status: 'Paid',
+    paidAt: `${date}T10:30:00+02:00`,
+    invoiceId: `inv-dq-${n}`,
+    createdAt: `${date}T10:00:00+02:00`
+  }
+}
+
+/**
+ * Every payment behind a data quality check: one row per seeded issue, plus
+ * the all-time legacy rows. Counts and amounts of the card come from the same
+ * rows, so the dialog always lists exactly as many as the card says.
+ */
+export function qualityItemRows(seed: RevenueSeed): MockQualityItem[] {
+  const rows = seed.qualityIssues.map((i, idx) =>
+    qualityItem(idx + 1, i.code, i.date, (idx % 6) + 2, i.amount)
+  )
+  MISSING_RESTAURANT_AMOUNTS.forEach((amount, idx) =>
+    rows.push(
+      qualityItem(
+        100 + idx,
+        'restaurantMissing',
+        addDays(seed.seedDate, idx === 0 ? -200 : -90),
+        900 + idx,
+        amount
+      )
+    )
+  )
+  return rows
 }

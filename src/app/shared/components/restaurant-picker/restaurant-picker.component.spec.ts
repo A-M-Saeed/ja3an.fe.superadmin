@@ -71,6 +71,15 @@ describe('RestaurantPickerComponent', () => {
     expect(filter.options).toHaveLength(3)
   })
 
+  it('attaches both overlays to the body so they float over the page', () => {
+    const search = fixture.debugElement.query(By.directive(AutoComplete))
+      .componentInstance as AutoComplete
+    const filter = fixture.debugElement.query(By.directive(MultiSelect))
+      .componentInstance as MultiSelect
+    expect(search.appendTo()).toBe('body')
+    expect(filter.appendTo()).toBe('body')
+  })
+
   it('labels inactive restaurants in the filter list', () => {
     const items = cmp().items()
     expect(items.find((i) => i.id === 'c')?.isActive).toBe(false)

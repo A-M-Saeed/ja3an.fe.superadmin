@@ -1,21 +1,47 @@
 import { Injectable, inject } from '@angular/core'
 import { Observable } from 'rxjs'
+import { fail } from '@core/mocks/mock-responses'
 import { mockGuard } from '@core/mocks/mock-failure-guard'
 import { SA_MOCK_LATENCY, respond } from '@core/mocks/mock-latency'
 import { assertValidRange } from '@core/mocks/mock-range'
+import { mockStore } from '@core/mocks/mock-store'
+import { PAGE_SIZES } from '@core/http/api-paging'
 import { addDays, diffDays } from '@core/time/cairo-time'
 import {
+  DataQualityCheck,
+  DataQualityCode,
+  DataQualityItemsPage,
+  DataQualityItemsQuery,
+  FailedAttempts,
   RevenueApi,
   RevenueByPaymentType,
+  RevenueDataQuality,
   RevenueGranularity,
   RevenuePoint,
   RevenueQuery,
   RevenueSeries,
   RevenueSummary
 } from '../revenue-api.types'
-import { MockPayment, PAYMENT_TYPES, revenueSeed } from './revenue-mock.data'
+import { DATA_QUALITY_CODES } from '../revenue.mappers'
+import {
+  ALL_TIME_MISSING_RESTAURANT,
+  DATA_QUALITY_CLEAN_FLAG,
+  MockFailedAttempt,
+  MockPayment,
+  MockQualityIssue,
+  qualityItemRows,
+  PAYMENT_TYPES,
+  restaurantName,
+  restaurantNumber,
+  revenueSeed
+} from './revenue-mock.data'
 
 const CURRENCY = 'EGP'
+const ALL_TIME_CODES: readonly DataQualityCode[] = [
+  'restaurantMissing',
+  'paidWithoutPaidAt',
+  'duplicateInvoiceRows'
+]
 
 const toMoney = (cents: number): number => cents / 100
 const cents = (n: number): number => Math.round(n * 100)
@@ -85,9 +111,6 @@ export class RevenueMockService implements RevenueApi {
         vat += cents(p.taxAmount)
         if (p.amount > 0) payers.add(p.restaurantId)
       }
-      const failed = revenueSeed().failedAttempts.filter(
-        (a) => a.date >= from && a.date <= to
-      ).length
       return {
         from,
         to,
@@ -96,7 +119,121 @@ export class RevenueMockService implements RevenueApi {
         totalExclVat: toMoney(excl),
         vatAmount: toMoney(vat),
         payingRestaurants: payers.size,
-        failedPaymentAttempts: failed
+        failedPaymentAttempts: this.failedIn(from, to).length,
+        failedAttempts: this.failedBreakdown(from, to)
+      }
+    }, this.latency)
+  }
+
+  getDataQuality(query: RevenueQuery): Observable<RevenueDataQuality> {
+    return respond(() => {
+      mockGuard('dashboard', 'Revenue.getDataQuality')
+      assertValidRange(query.from, query.to)
+      const { from, to } = query
+      const clean = mockStore<boolean>(DATA_QUALITY_CLEAN_FLAG).get() === true
+      const inPeriod = (code: MockQualityIssue['code']) =>
+        clean
+          ? []
+          : revenueSeed().qualityIssues.filter(
+              (i) => i.code === code && i.date >= from && i.date <= to
+            )
+      const period = (code: MockQualityIssue['code']): DataQualityCheck => {
+        const rows = inPeriod(code)
+        return {
+          code,
+          count: rows.length,
+          amountAffected: toMoney(
+            rows.reduce((a, r) => a + cents(r.amount), 0)
+          ),
+          scope: 'period'
+        }
+      }
+      const allTime = (
+        code: DataQualityCheck['code'],
+        count: number,
+        amount: number
+      ): DataQualityCheck => ({
+        code,
+        count: clean ? 0 : count,
+        amountAffected: clean ? 0 : amount,
+        scope: 'allTime'
+      })
+      return {
+        from,
+        to,
+        currency: CURRENCY,
+        checks: [
+          period('taxMismatch'),
+          period('taxRateNot14'),
+          allTime(
+            'restaurantMissing',
+            ALL_TIME_MISSING_RESTAURANT.count,
+            ALL_TIME_MISSING_RESTAURANT.amount
+          ),
+          allTime('paidWithoutPaidAt', 0, 0),
+          period('nonEgpOrEmptyCurrency'),
+          allTime('duplicateInvoiceRows', 0, 0)
+        ]
+      }
+    }, this.latency)
+  }
+
+  /**
+   * Endpoint #40: the payments behind one check, newest first. Period checks
+   * honour `from`/`to`; all-time checks ignore them (the range is still
+   * validated). The clean flag empties every check.
+   */
+  getDataQualityItems(
+    code: DataQualityCode,
+    query: DataQualityItemsQuery
+  ): Observable<DataQualityItemsPage> {
+    return respond(() => {
+      mockGuard('dashboard', 'Revenue.getDataQualityItems')
+      if (!(DATA_QUALITY_CODES as readonly string[]).includes(code)) {
+        throw fail('SuperAdmin.Revenue.InvalidCheckCode', 400)
+      }
+      assertValidRange(query.from, query.to)
+      const { pageNumber, pageSize } = query
+      if (
+        !Number.isInteger(pageNumber) ||
+        pageNumber < 1 ||
+        !(PAGE_SIZES as readonly number[]).includes(pageSize)
+      ) {
+        throw fail('SuperAdmin.Paging.Invalid', 400)
+      }
+      const clean = mockStore<boolean>(DATA_QUALITY_CLEAN_FLAG).get() === true
+      const allTime = ALL_TIME_CODES.includes(code)
+      const rows = clean
+        ? []
+        : qualityItemRows(revenueSeed())
+            .filter(
+              (r) =>
+                r.code === code &&
+                (allTime || (r.date >= query.from && r.date <= query.to))
+            )
+            .sort(
+              (a, b) =>
+                b.date.localeCompare(a.date) ||
+                a.paymentId.localeCompare(b.paymentId)
+            )
+      const start = (pageNumber - 1) * pageSize
+      return {
+        items: rows.slice(start, start + pageSize).map((r) => ({
+          paymentId: r.paymentId,
+          restaurantId: r.restaurantId,
+          restaurantName: r.restaurantName,
+          amount: r.amount,
+          subtotal: r.subtotal,
+          tax: r.tax,
+          currency: r.currency,
+          status: r.status,
+          paidAt: r.paidAt,
+          invoiceId: r.invoiceId,
+          createdAt: r.createdAt
+        })),
+        pageNumber,
+        pageSize,
+        totalCount: rows.length
       }
     }, this.latency)
   }
@@ -154,6 +291,54 @@ export class RevenueMockService implements RevenueApi {
       }
       return { granularity, currency: CURRENCY, points, paymentTypeTotals }
     }, this.latency)
+  }
+
+  private failedIn(from: string, to: string): MockFailedAttempt[] {
+    return revenueSeed().failedAttempts.filter(
+      (a) => a.date >= from && a.date <= to
+    )
+  }
+
+  /** Reasons and rails by count (desc), top 5 restaurants, retried invoices. */
+  private failedBreakdown(from: string, to: string): FailedAttempts {
+    const rows = this.failedIn(from, to)
+    const total = rows.length
+    const tally = <K>(keyOf: (a: MockFailedAttempt) => K): Map<K, number> => {
+      const m = new Map<K, number>()
+      rows.forEach((a) => m.set(keyOf(a), (m.get(keyOf(a)) ?? 0) + 1))
+      return m
+    }
+    const byCount = <T extends { count: number }>(list: T[]): T[] =>
+      list.sort((a, b) => b.count - a.count)
+
+    const byReason = byCount(
+      [...tally((a) => a.reason)].map(([reason, count]) => ({
+        reason,
+        count,
+        share: total ? Math.round((count / total) * 10000) / 10000 : 0
+      }))
+    )
+    const byRail = byCount(
+      [...tally((a) => a.rail)].map(([rail, count]) => ({ rail, count }))
+    )
+    const topRestaurants = byCount(
+      [...tally((a) => a.restaurantId)].map(([id, count]) => ({
+        restaurantId: id,
+        name: restaurantName(restaurantNumber(id)),
+        count
+      }))
+    ).slice(0, 5)
+
+    // retry_count counts every failure of the invoice, so 2+ means retried.
+    const perInvoice = new Map<string, number>()
+    revenueSeed().failedAttempts.forEach((a) =>
+      perInvoice.set(a.invoiceId, (perInvoice.get(a.invoiceId) ?? 0) + 1)
+    )
+    const invoices = new Set(rows.map((a) => a.invoiceId))
+    const retried = [...invoices].filter(
+      (id) => (perInvoice.get(id) ?? 0) >= 2
+    ).length
+    return { total, byReason, byRail, retried, topRestaurants }
   }
 
   private paidIn(from: string, to: string): MockPayment[] {

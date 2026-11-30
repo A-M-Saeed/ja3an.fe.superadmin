@@ -52,16 +52,24 @@ export const routes: Routes = [
           import('@pages/revenue/revenue.routes').then((m) => m.REVENUE_ROUTES)
       },
       {
-        path: 'restaurants-sales',
+        path: 'restaurants-revenue',
         loadChildren: () =>
-          import('@pages/restaurants-sales/restaurants-sales.routes').then(
-            (m) => m.RESTAURANTS_SALES_ROUTES
+          import('@pages/restaurants-revenue/restaurants-revenue.routes').then(
+            (m) => m.RESTAURANTS_REVENUE_ROUTES
           )
       },
+      { path: 'restaurants-sales', redirectTo: 'restaurants-revenue' },
       {
         path: 'users',
         loadChildren: () =>
           import('@pages/users/users.routes').then((m) => m.USERS_ROUTES)
+      },
+      {
+        path: 'platform-staff',
+        loadChildren: () =>
+          import('@pages/platform-staff/platform-staff.routes').then(
+            (m) => m.PLATFORM_STAFF_ROUTES
+          )
       },
       {
         path: 'restaurants',

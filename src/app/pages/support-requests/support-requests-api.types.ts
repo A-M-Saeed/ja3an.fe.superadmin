@@ -17,6 +17,13 @@ export interface GrantPermissions {
   canComplete: boolean
 }
 
+/**
+ * Wire value of `complainType` (closed server enum). The field is optional and
+ * typed as a plain string so an unknown or missing value still renders (the UI
+ * shows a neutral label, see `complainTypeKey`).
+ */
+export type ComplainTypeWire = string | null
+
 /** Fields shared by list items and the detail. */
 interface GrantBase {
   id: string
@@ -24,6 +31,8 @@ interface GrantBase {
   number: number
   /** The owner's plain text (up to 2000 chars). Never rendered as HTML. */
   message: string
+  /** `suggestion` | `complaint` | `support`; tolerate anything else. */
+  complainType?: ComplainTypeWire
   createdAt: string
   /** `createdAt + 168 h`. */
   expiresAt: string

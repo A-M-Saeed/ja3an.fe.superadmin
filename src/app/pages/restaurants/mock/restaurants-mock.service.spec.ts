@@ -147,6 +147,41 @@ describe('RestaurantsMockService', () => {
       await expect(list({ q: 'a'.repeat(MAX_Q_LENGTH) })).resolves.toBeDefined()
     })
 
+    describe('sort (PROPOSED)', () => {
+      it('sorts by branchCount both ways with name then id as tie-break', async () => {
+        const asc = await all({ sortBy: 'branchCount', sortDir: 'asc' })
+        const desc = await all({ sortBy: 'branchCount', sortDir: 'desc' })
+        const counts = asc.map((r) => r.branchCount)
+        expect(counts).toEqual([...counts].sort((a, b) => a - b))
+        expect(desc.map((r) => r.branchCount)).toEqual(
+          [...counts].sort((a, b) => b - a)
+        )
+        expect(new Set(asc.map((r) => r.id))).toEqual(
+          new Set(desc.map((r) => r.id))
+        )
+      })
+
+      it('sorts by isActive: inactive first ascending, active first descending', async () => {
+        const asc = await all({ sortBy: 'isActive', sortDir: 'asc' })
+        const desc = await all({ sortBy: 'isActive', sortDir: 'desc' })
+        expect(asc[0].isActive).toBe(false)
+        expect(desc[0].isActive).toBe(true)
+      })
+
+      it('sorts by name descending', async () => {
+        const asc = await all({ sortBy: 'name', sortDir: 'asc' })
+        const desc = await all({ sortBy: 'name', sortDir: 'desc' })
+        expect(desc.map((r) => r.id)).toEqual(asc.map((r) => r.id).reverse())
+      })
+
+      it('rejects a column that is not sortable (plan, isPaid)', async () => {
+        const e = await errorOf(
+          list({ sortBy: 'plan' as unknown as 'name', sortDir: 'asc' })
+        )
+        expect(e.status).toBe(400)
+      })
+    })
+
     it('shows the plan product name and paid state; no subscription is free with null names', async () => {
       const items = await all()
       const sham = items.find((r) => r.nameEn === 'Al Sham Restaurant')

@@ -1,6 +1,11 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { TestBed } from '@angular/core/testing'
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
-import { provideRouter } from '@angular/router'
+import {
+  Router,
+  provideRouter,
+  withComponentInputBinding
+} from '@angular/router'
+import { RouterTestingHarness } from '@angular/router/testing'
 import { TranslocoTestingModule } from '@jsverse/transloco'
 import { Observable, Subject, of, throwError } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
@@ -17,10 +22,9 @@ import en from '../../../assets/i18n/en.json'
 import { RESTAURANTS_API } from './restaurants-api'
 import { RestaurantsApi } from './restaurants-api.types'
 import { RestaurantDetails } from './restaurant-details.types'
-import { Financials } from './restaurant-financials.types'
-import { RestaurantDetailsPageComponent } from './restaurant-details.page'
 import { RestaurantDetailsStore } from './restaurant-details.store'
-import { RestaurantFinancialsStore } from './restaurant-financials.store'
+import { Financials } from './restaurant-financials.types'
+import { RESTAURANTS_ROUTES } from './restaurants.routes'
 import {
   hasEditingControl,
   makeBasics,
@@ -71,27 +75,51 @@ const notFound = (): Observable<never> =>
 const serverError = (): Observable<never> =>
   throwError(() => new ApiError({ status: 500, code: 'Server.Error' }))
 
-describe('RestaurantDetailsPageComponent', () => {
-  let fixture: ComponentFixture<RestaurantDetailsPageComponent>
+/** The section pages: URL segment and heading. */
+const PAGES = [
+  ['', 'Basics'],
+  ['branches', 'Branches'],
+  ['settings', 'Settings'],
+  ['plan', 'Current plan'],
+  ['menu', 'Menu counts'],
+  ['devices', 'Devices'],
+  ['shifts', 'Shifts and expenses']
+] as const
+
+const urlOf = (path: string): string =>
+  '/restaurants/r1' + (path ? '/' + path : '')
+
+describe('Restaurant details (one page per section)', () => {
+  let harness: RouterTestingHarness
   let detailCalls: number
   let finCalls: number
-  const el = (): HTMLElement => fixture.nativeElement
+  let startLang: 'en' | 'ar' = 'en'
+  beforeEach(() => {
+    startLang = 'en'
+    window.scrollTo = jest.fn()
+  })
+  const el = (): HTMLElement => harness.routeNativeElement as HTMLElement
   const text = (): string => (el().textContent ?? '').replace(/\s+/g, ' ')
 
   async function settle(): Promise<void> {
-    fixture.detectChanges()
-    await fixture.whenStable()
-    fixture.detectChanges()
+    harness.detectChanges()
+    await harness.fixture.whenStable()
+    harness.detectChanges()
   }
 
   const retryButtons = (): HTMLButtonElement[] =>
     Array.from(el().querySelectorAll('button')).filter((b) =>
       (b.textContent ?? '').includes('Retry')
     )
+  const headings = (): string[] =>
+    Array.from(el().querySelectorAll('h2')).map((h) =>
+      (h.textContent ?? '').trim()
+    )
 
   async function render(
     getDetails: () => Observable<RestaurantDetails>,
-    getFinancials: () => Observable<Financials>
+    getFinancials: () => Observable<Financials>,
+    url = '/restaurants/r1'
   ): Promise<void> {
     detailCalls = 0
     finCalls = 0
@@ -109,17 +137,20 @@ describe('RestaurantDetailsPageComponent', () => {
       Promise.resolve(new FakeMapAdapter())
     TestBed.configureTestingModule({
       imports: [
-        RestaurantDetailsPageComponent,
         TranslocoTestingModule.forRoot({
           langs: { en, ar },
-          translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en' }
+          translocoConfig: {
+            availableLangs: ['en', 'ar'],
+            defaultLang: startLang
+          }
         })
       ],
       providers: [
         provideNoopAnimations(),
-        provideRouter([]),
-        RestaurantDetailsStore,
-        RestaurantFinancialsStore,
+        provideRouter(
+          [{ path: 'restaurants', children: RESTAURANTS_ROUTES }],
+          withComponentInputBinding()
+        ),
         LookupsStore,
         { provide: RESTAURANTS_API, useValue: api },
         {
@@ -132,12 +163,21 @@ describe('RestaurantDetailsPageComponent', () => {
         { provide: MAP_ADAPTER_FACTORY, useValue: factory }
       ]
     })
-    fixture = TestBed.createComponent(RestaurantDetailsPageComponent)
-    fixture.componentRef.setInput('restaurantId', 'r1')
+    harness = await RouterTestingHarness.create()
+    await harness.navigateByUrl(url)
     await settle()
   }
 
-  it('renders the header, back link and the seven sections in order', async () => {
+  const go = async (url: string): Promise<void> => {
+    await harness.navigateByUrl(url)
+    await settle()
+  }
+
+  /** The route-scoped details store of the open restaurant. */
+  const store = (): RestaurantDetailsStore =>
+    harness.routeDebugElement!.injector.get(RestaurantDetailsStore)
+
+  it('opens on the Basics content with the name, back link and section nav', async () => {
     await render(
       () => of(details()),
       () => of(financials())
@@ -146,53 +186,99 @@ describe('RestaurantDetailsPageComponent', () => {
     expect(el().querySelector('.rd__back')?.getAttribute('href')).toBe(
       '/restaurants'
     )
-    const ids = Array.from(el().querySelectorAll('.rd__section')).map(
-      (s) => s.id
+    expect(headings()).toEqual(['Basics'])
+    const links = Array.from(el().querySelectorAll('.rsn__link'))
+    expect(links.map((a) => (a.textContent ?? '').trim())).toEqual(
+      PAGES.map((p) => p[1])
     )
-    expect(ids).toEqual([
-      'basics',
-      'branches',
-      'settings',
-      'plan',
-      'menu-counts',
-      'devices',
-      'financials'
-    ])
-    const headings = Array.from(el().querySelectorAll('h2')).map((h) =>
-      (h.textContent ?? '').trim()
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(
+      PAGES.map((p) => urlOf(p[0]))
     )
-    expect(headings).toEqual([
-      'Basics',
-      'Branches',
-      'Settings',
-      'Current plan',
-      'Menu counts',
-      'Devices',
-      'Shifts and expenses'
-    ])
-    expect(el().querySelectorAll('.rd__nav a')).toHaveLength(7)
-    expect(detailCalls).toBe(1)
-    expect(finCalls).toBe(1)
+    expect(finCalls).toBe(0)
   })
 
-  it('shows no editing control in the six detail sections', async () => {
+  it.each(PAGES)(
+    'opens /restaurants/r1/%s as its own page with only that section',
+    async (path, heading) => {
+      await render(
+        () => of(details()),
+        () => of(financials()),
+        urlOf(path)
+      )
+      expect(headings()).toEqual([heading])
+      expect(el().querySelector('h1')?.textContent).toContain('Diner')
+      const current = el().querySelectorAll('.rsn__link--active')
+      expect(current).toHaveLength(1)
+      expect(current[0].textContent).toContain(heading)
+      expect(current[0].getAttribute('aria-current')).toBe('page')
+      expect(el().querySelectorAll('[aria-current="page"]')).toHaveLength(1)
+    }
+  )
+
+  it('shows no editing control in the detail sections', async () => {
     await render(
       () => of(details()),
       () => of(financials())
     )
-    for (const id of [
-      'basics',
-      'branches',
-      'settings',
-      'plan',
-      'menu-counts',
-      'devices'
-    ]) {
-      expect(hasEditingControl(el().querySelector('#' + id)!)).toBe(false)
+    for (const [path] of PAGES.filter((p) => p[0] !== 'shifts')) {
+      await go(urlOf(path))
+      const page = el().querySelector<HTMLElement>(
+        'app-restaurant-section-page'
+      )!
+      expect(hasEditingControl(page)).toBe(false)
     }
   })
 
-  it('shows one error and one Retry for the six sections while financials stays', async () => {
+  it('loads the details once while switching sections, financials only on its page', async () => {
+    await render(
+      () => of(details()),
+      () => of(financials())
+    )
+    await go(urlOf('branches'))
+    await go(urlOf('devices'))
+    await go(urlOf(''))
+    expect(detailCalls).toBe(1)
+    expect(finCalls).toBe(0)
+    await go(urlOf('shifts'))
+    expect(finCalls).toBe(1)
+    await go(urlOf('plan'))
+    await go(urlOf('shifts'))
+    expect(finCalls).toBe(1)
+    expect(detailCalls).toBe(1)
+  })
+
+  it('reloads the details when the restaurant id changes', async () => {
+    await render(
+      () => of(details()),
+      () => of(financials())
+    )
+    await go('/restaurants/r2/branches')
+    expect(detailCalls).toBe(2)
+    await go('/restaurants/r2/shifts')
+    expect(finCalls).toBe(1)
+  })
+
+  it('keeps a deep link on its section', async () => {
+    await render(
+      () => of(details()),
+      () => of(financials()),
+      urlOf('devices')
+    )
+    expect(headings()).toEqual(['Devices'])
+    expect(TestBed.inject(Router).url).toBe(urlOf('devices'))
+  })
+
+  it('shows not-found for an unknown section', async () => {
+    await render(
+      () => of(details()),
+      () => of(financials()),
+      urlOf('nope')
+    )
+    expect(text()).toContain(en.COMMON.notFound)
+    expect(headings()).toEqual([])
+  })
+
+  it('shows one error and one Retry for the detail sections while Shifts stays', async () => {
     let fail = true
     await render(
       () => (fail ? serverError() : of(details())),
@@ -200,14 +286,16 @@ describe('RestaurantDetailsPageComponent', () => {
     )
     expect(text()).toContain('Could not load the restaurant details.')
     expect(retryButtons()).toHaveLength(1)
-    expect(el().querySelector('#basics')).toBeNull()
-    expect(el().querySelector('#financials .fin__totals')).not.toBeNull()
+    expect(el().querySelector('app-basics-section')).toBeNull()
+    await go(urlOf('shifts'))
+    expect(el().querySelector('.fin__totals')).not.toBeNull()
+    expect(text()).not.toContain('Could not load the restaurant details.')
+    await go(urlOf(''))
     fail = false
     retryButtons()[0].click()
     await settle()
     expect(detailCalls).toBe(2)
-    expect(finCalls).toBe(1)
-    expect(el().querySelector('#basics')).not.toBeNull()
+    expect(el().querySelector('app-basics-section')).not.toBeNull()
     expect(retryButtons()).toHaveLength(0)
   })
 
@@ -222,36 +310,32 @@ describe('RestaurantDetailsPageComponent', () => {
     expect(h1.textContent).not.toContain('Loading')
   })
 
-  it('keeps the six sections and shows a compact banner when a refresh fails', async () => {
+  it('keeps the section and shows a compact banner when a refresh fails', async () => {
     let fail = false
     await render(
       () => (fail ? serverError() : of(details())),
       () => of(financials())
     )
     fail = true
-    TestBed.inject(RestaurantDetailsStore).refresh()
+    store().refresh()
     await settle()
-    expect(el().querySelector('#basics')).not.toBeNull()
-    expect(el().querySelector('#devices')).not.toBeNull()
-    expect(el().querySelector('.rd__error--banner')).not.toBeNull()
-    expect(text()).toContain('Could not load the restaurant details.')
+    expect(el().querySelector('app-basics-section')).not.toBeNull()
+    expect(el().querySelector('.rds__error--banner')).not.toBeNull()
     expect(retryButtons()).toHaveLength(1)
     fail = false
     retryButtons()[0].click()
     await settle()
-    expect(el().querySelector('.rd__error--banner')).toBeNull()
+    expect(el().querySelector('.rds__error--banner')).toBeNull()
   })
 
   it('keeps the details when only financials fails and retries only it', async () => {
     let fail = true
     await render(
       () => of(details()),
-      () => (fail ? serverError() : of(financials()))
+      () => (fail ? serverError() : of(financials())),
+      urlOf('shifts')
     )
-    expect(el().querySelector('#basics')).not.toBeNull()
-    expect(el().querySelector('#financials')?.textContent).toContain(
-      'Could not load shifts and expenses.'
-    )
+    expect(text()).toContain('Could not load shifts and expenses.')
     expect(retryButtons()).toHaveLength(1)
     fail = false
     retryButtons()[0].click()
@@ -266,37 +350,51 @@ describe('RestaurantDetailsPageComponent', () => {
       () => notFound()
     )
     expect(text()).toContain('Restaurant not found.')
-    expect(el().querySelector('.rd__section')).toBeNull()
-    expect(el().querySelector('.rd__nav')).toBeNull()
+    expect(el().querySelector('.rsn')).toBeNull()
     expect(el().querySelector('.rd__back')).not.toBeNull()
   })
 
   it('gives each section its own empty state', async () => {
     await render(
-      () =>
-        of(
-          details({
-            branches: [],
-            devices: [],
-            currentPlan: null
-          })
-        ),
+      () => of(details({ branches: [], devices: [], currentPlan: null })),
       () => of(financials())
     )
-    const t = text()
-    expect(t).toContain('This restaurant has no branches.')
-    expect(t).toContain('This restaurant has no registered devices.')
-    expect(t).toContain('There is no current plan.')
-    expect(t).toContain('There are no shifts in this period.')
-    expect(t).toContain('There are no expenses in this period.')
+    await go(urlOf('branches'))
+    expect(text()).toContain('This restaurant has no branches.')
+    await go(urlOf('devices'))
+    expect(text()).toContain('This restaurant has no registered devices.')
+    await go(urlOf('plan'))
+    expect(text()).toContain('There is no current plan.')
+    await go(urlOf('shifts'))
+    expect(text()).toContain('There are no shifts in this period.')
+    expect(text()).toContain('There are no expenses in this period.')
   })
 
   it('shows the delivery fee in the restaurant currency', async () => {
     await render(
       () => of(details()),
-      () => of(financials())
+      () => of(financials()),
+      urlOf('branches')
     )
-    expect(el().querySelector('#branches')?.textContent).toContain('15.00 USD')
+    expect(text()).toContain('15.00 USD')
+  })
+
+  it('shows the nav labels in Arabic and keeps one current section', async () => {
+    startLang = 'ar'
+    await render(
+      () => of(details()),
+      () => of(financials()),
+      urlOf('plan')
+    )
+    await settle()
+    const labels = Array.from(el().querySelectorAll('.rsn__link')).map((a) =>
+      (a.textContent ?? '').trim()
+    )
+    expect(labels[0]).toBe(ar.RESTAURANTS.sections.basics)
+    expect(labels[3]).toBe(ar.RESTAURANTS.sections.plan)
+    const current = el().querySelectorAll('.rsn__link--active')
+    expect(current).toHaveLength(1)
+    expect(current[0].textContent).toContain(ar.RESTAURANTS.sections.plan)
   })
 
   it('renders no forbidden data', async () => {

@@ -1,3 +1,4 @@
+import { removeLegacyStorageKeys } from '@core/storage/legacy-storage'
 import {
   ApplicationConfig,
   provideAppInitializer,
@@ -52,6 +53,7 @@ export const appConfig: ApplicationConfig = {
     provideAppLocale(),
     provideAuth(),
     // A no-op in the dev and production builds (mock registry replacement).
+    provideAppInitializer(() => removeLegacyStorageKeys()),
     provideAppInitializer(() => installMockDevTools()),
     MessageService,
     ConfirmationService

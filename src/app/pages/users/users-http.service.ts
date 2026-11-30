@@ -70,6 +70,7 @@ export class UsersHttpService implements UsersApi {
     if (query.restaurantId) {
       params = params.set('restaurantId', query.restaurantId)
     }
+    if (query.ownerId) params = params.set('ownerId', query.ownerId)
     if (query.plan) params = params.set('plan', query.plan)
     if (query.signedUpFrom) {
       params = params.set('signedUpFrom', query.signedUpFrom)

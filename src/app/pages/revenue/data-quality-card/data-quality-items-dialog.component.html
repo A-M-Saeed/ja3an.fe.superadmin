@@ -1,0 +1,156 @@
+<ng-container *transloco="let t">
+  <p-dialog
+    [visible]="visible()"
+    (visibleChange)="onVisibleChange($event)"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [dismissableMask]="true"
+    [style]="{ width: '60rem', maxWidth: '96vw' }"
+    [header]="
+      t('REVENUE.dataQuality.items.title', {
+        check: code()
+          ? t('REVENUE.dataQuality.checks.' + code() + '.title')
+          : ''
+      })
+    ">
+    <div class="dqi">
+      <app-list-state
+        [status]="items().status"
+        [hasData]="items().data !== null"
+        [isEmpty]="isEmpty()"
+        [errorCode]="items().errorCode"
+        [emptyText]="t('REVENUE.dataQuality.items.empty')"
+        [skeletonRows]="5"
+        [compact]="true"
+        (retry)="retry()">
+        @if (items().data; as page) {
+          <div class="dqi__scroll">
+            <table class="dqi__table">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    {{ t('REVENUE.dataQuality.items.paymentId') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('REVENUE.dataQuality.items.restaurant') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('REVENUE.dataQuality.items.amount') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('REVENUE.dataQuality.items.subtotal') }}
+                  </th>
+                  <th scope="col">{{ t('REVENUE.dataQuality.items.tax') }}</th>
+                  <th scope="col">
+                    {{ t('REVENUE.dataQuality.items.status') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('REVENUE.dataQuality.items.paidAt') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('REVENUE.dataQuality.items.createdAt') }}
+                  </th>
+                  @if (showDetail()) {
+                    <th scope="col">
+                      {{ t('REVENUE.dataQuality.items.detail') }}
+                    </th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of page.items; track item.paymentId) {
+                  <tr>
+                    <td>
+                      <bdi dir="ltr" [attr.title]="item.paymentId">{{
+                        shortId(item.paymentId)
+                      }}</bdi>
+                    </td>
+                    <td>
+                      @if (item.restaurantName) {
+                        {{ item.restaurantName }}
+                      } @else {
+                        <span class="dqi__muted">{{
+                          t('REVENUE.failures.noRestaurantName')
+                        }}</span>
+                      }
+                    </td>
+                    <td class="dqi__num">
+                      <bdi dir="ltr">{{
+                        item.amount | money: item.currency
+                      }}</bdi>
+                    </td>
+                    <td class="dqi__num">
+                      <bdi dir="ltr">{{
+                        item.subtotal | money: item.currency
+                      }}</bdi>
+                    </td>
+                    <td class="dqi__num">
+                      <bdi dir="ltr">{{ item.tax | money: item.currency }}</bdi>
+                    </td>
+                    <td>
+                      @if (statusKey(item.status); as key) {
+                        {{ t('REVENUE.dataQuality.items.statuses.' + key) }}
+                      } @else {
+                        {{ item.status }}
+                      }
+                    </td>
+                    <td>
+                      @if (item.paidAt) {
+                        <bdi dir="ltr">{{
+                          item.paidAt | appDate: { time: true }
+                        }}</bdi>
+                      } @else {
+                        <span class="dqi__muted">{{
+                          t('REVENUE.dataQuality.items.noPaidDate')
+                        }}</span>
+                      }
+                    </td>
+                    <td>
+                      <bdi dir="ltr">{{
+                        item.createdAt | appDate: { time: true }
+                      }}</bdi>
+                    </td>
+                    @if (showDetail()) {
+                      <td>
+                        @if (detailOf(code()!, item); as d) {
+                          @switch (d.kind) {
+                            @case ('currency') {
+                              <bdi dir="ltr">{{ d.value }}</bdi>
+                            }
+                            @case ('noCurrency') {
+                              {{ t('REVENUE.dataQuality.items.noCurrency') }}
+                            }
+                            @case ('invoice') {
+                              {{ t('REVENUE.dataQuality.items.invoice') }}
+                              <bdi dir="ltr">{{ d.value }}</bdi>
+                            }
+                            @case ('noInvoice') {
+                              {{ t('REVENUE.dataQuality.items.noInvoice') }}
+                            }
+                          }
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-paginator
+            [(pageNumber)]="pageNumber"
+            [(pageSize)]="pageSize"
+            [totalCount]="page.totalCount"
+            [showPageSizes]="false" />
+        }
+      </app-list-state>
+    </div>
+    <ng-template #footer>
+      <p-button
+        [label]="t('COMMON.close')"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="onVisibleChange(false)" />
+    </ng-template>
+  </p-dialog>
+</ng-container>

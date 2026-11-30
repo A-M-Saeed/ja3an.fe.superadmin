@@ -5,11 +5,12 @@ import type { NotificationsRealtime } from '../notifications/notifications-realt
 import type { LookupsApi } from '../lookups/lookups-api.types'
 import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
-import type { RestaurantsSalesApi } from '../../pages/restaurants-sales/restaurants-sales-api.types'
+import type { RestaurantsRevenueApi } from '../../pages/restaurants-revenue/restaurants-revenue-api.types'
 import type { GrantEditApi } from '../../pages/restaurants/edit/grant-edit-api.types'
 import type { RestaurantsApi } from '../../pages/restaurants/restaurants-api.types'
 import type { GrantsApi } from '../../pages/support-requests/support-requests-api.types'
 import type { UsersApi } from '../../pages/users/users-api.types'
+import type { UserAccountsApi } from '../../pages/users/user-accounts-api.types'
 
 /**
  * The only door to the mock dev tools and the mock auth service. Production
@@ -68,13 +69,13 @@ export async function loadMockRevenueApi(
   return injector.get(RevenueMockService)
 }
 
-/** Resolves the mock restaurants sales service, or `null` when mocks are not built in. */
-export async function loadMockRestaurantsSalesApi(
+/** Resolves the mock restaurants revenue service, or `null` when mocks are not built in. */
+export async function loadMockRestaurantsRevenueApi(
   injector: Injector
-): Promise<RestaurantsSalesApi | null> {
-  const { RestaurantsSalesMockService } =
-    await import('../../pages/restaurants-sales/mock/restaurants-sales-mock.service')
-  return injector.get(RestaurantsSalesMockService)
+): Promise<RestaurantsRevenueApi | null> {
+  const { RestaurantsRevenueMockService } =
+    await import('../../pages/restaurants-revenue/mock/restaurants-revenue-mock.service')
+  return injector.get(RestaurantsRevenueMockService)
 }
 
 /** Resolves the mock restaurant options service, or `null` when mocks are not built in. */
@@ -93,6 +94,15 @@ export async function loadMockUsersApi(
   const { UsersMockService } =
     await import('../../pages/users/mock/users-mock.service')
   return injector.get(UsersMockService)
+}
+
+/** Resolves the mock user accounts service, or `null` when mocks are not built in. */
+export async function loadMockUserAccountsApi(
+  injector: Injector
+): Promise<UserAccountsApi | null> {
+  const { UserAccountsMockService } =
+    await import('../../pages/users/mock/user-accounts-mock.service')
+  return injector.get(UserAccountsMockService)
 }
 
 /** Resolves the mock lookups service, or `null` when mocks are not built in. */

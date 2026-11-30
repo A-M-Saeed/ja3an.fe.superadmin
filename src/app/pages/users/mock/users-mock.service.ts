@@ -7,7 +7,10 @@ import {
   assertValidSignedUpRange
 } from '@core/mocks/mock-range'
 import { fail } from '@core/mocks/mock-responses'
-import { findSeedRestaurant } from '@core/mocks/seed/restaurants-seed'
+import {
+  SeedRestaurant,
+  findSeedRestaurant
+} from '@core/mocks/seed/restaurants-seed'
 import { normalizeArabic } from '@core/restaurant-options/arabic-normalize'
 import { addDays } from '@core/time/cairo-time'
 import {
@@ -79,6 +82,7 @@ interface Filters {
   userType?: string
   roles: string[]
   restaurantId?: string
+  ownerId?: string
   plan?: UserPlan
   from?: string
   to?: string
@@ -89,6 +93,12 @@ interface Filters {
 
 const has = (v: string | null | undefined): v is string =>
   v !== null && v !== undefined && v !== ''
+
+/** The restaurants a user belongs to: an owner's own ones, a staff's one. */
+export function restaurantsOf(u: MockUser): SeedRestaurant[] {
+  if (u.ownedRestaurants.length > 0) return u.ownedRestaurants
+  return u.restaurant ? [u.restaurant] : []
+}
 
 /**
  * Mock `Users/*`. Customers are only ever a count; no user row is a
@@ -231,6 +241,7 @@ export class UsersMockService implements UsersApi {
     ) {
       throw fail('SuperAdmin.Users.InvalidUserType', 400)
     }
+    if (has(query.ownerId) && !GUID.test(query.ownerId)) invalid('ownerId')
     const plan = query.plan as string | undefined
     if (has(plan) && !(USER_PLANS as readonly string[]).includes(plan)) {
       invalid('plan')
@@ -248,6 +259,7 @@ export class UsersMockService implements UsersApi {
       userType: has(userType) ? userType : undefined,
       roles: query.roles ?? [],
       restaurantId: has(query.restaurantId) ? query.restaurantId : undefined,
+      ownerId: has(query.ownerId) ? query.ownerId : undefined,
       plan: has(plan) ? (plan as UserPlan) : undefined,
       from: has(from) ? from : undefined,
       to: has(to) ? to : undefined,
@@ -262,6 +274,14 @@ export class UsersMockService implements UsersApi {
       throw fail('Restaurant.NotFound', 404)
     }
     const seed = usersSeed()
+    if (
+      f.ownerId &&
+      !seed.users.some(
+        (u) => u.id === f.ownerId && u.userType === 'RestaurantOwner'
+      )
+    ) {
+      throw fail('SuperAdmin.Users.NotFound', 404)
+    }
     const needle = normalizeArabic(f.q)
     const matches = seed.users.filter((u) => {
       if (f.userType && u.userType !== f.userType) return false
@@ -269,10 +289,15 @@ export class UsersMockService implements UsersApi {
         return false
       }
       // A restaurant or plan filter excludes platform users.
-      if (f.restaurantId && u.restaurant?.id !== f.restaurantId) return false
+      const restaurants = restaurantsOf(u)
+      if (f.restaurantId && !restaurants.some((r) => r.id === f.restaurantId)) {
+        return false
+      }
+      if (f.ownerId && u.ownerId !== f.ownerId) return false
       if (f.plan) {
-        if (!u.restaurant) return false
-        if (u.restaurant.isPaid !== (f.plan === 'paid')) return false
+        if (!restaurants.some((r) => r.isPaid === (f.plan === 'paid'))) {
+          return false
+        }
       }
       if (f.from && f.to) {
         const day = signUpDay(u, seed.today)
@@ -318,7 +343,10 @@ export class UsersMockService implements UsersApi {
       restaurantNameAr: u.restaurant?.nameAr ?? null,
       restaurantNameEn: u.restaurant?.nameEn ?? null,
       signUpDate: signUpInstant(u, today),
-      isBlocked: u.isBlocked
+      isBlocked: u.isBlocked,
+      ...(u.ownedRestaurants.length > 1
+        ? { restaurantCount: u.ownedRestaurants.length }
+        : {})
     }
   }
 }

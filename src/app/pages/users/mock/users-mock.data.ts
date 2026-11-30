@@ -6,6 +6,7 @@ import {
   SeedRestaurant
 } from '@core/mocks/seed/restaurants-seed'
 import { addDays } from '@core/time/cairo-time'
+import { MOCK_ADMINS } from '@core/auth/mock/auth-mock.data'
 import { UserType } from '../users-api.types'
 
 /**
@@ -24,8 +25,12 @@ export interface MockUser {
   email: string | null
   roles: string[]
   userType: UserType
-  /** `null` for platform users. */
+  /** `null` for platform users. For an owner: the first restaurant owned. */
   restaurant: SeedRestaurant | null
+  /** Owners: every restaurant owned (an owner can own several). */
+  ownedRestaurants: SeedRestaurant[]
+  /** Staff: the owner of their restaurant; `null` for everyone else. */
+  ownerId: string | null
   /** Days before today (Cairo) of the sign-up; `null` = no created date. */
   signUpDaysAgo: number | null
   /** Hour 06..20 (Cairo) of the sign-up. */
@@ -48,6 +53,11 @@ export interface MockUsersSeed {
 export const USERS_SEED_DAYS = 400
 export const USERS_SEED_TOTAL = 300
 export const PLATFORM_USER_COUNT = 9
+/** Every owner has at least this many staff under him. */
+export const MIN_STAFF_PER_OWNER = 3
+/** The owner who owns two restaurants, and the second restaurant's name. */
+export const MULTI_RESTAURANT_OWNER_INDEX = 0
+export const SECOND_RESTAURANT_INDEX = 3
 
 export const MULTI_ROLE_USER_NAME = 'Mona Hassan'
 export const MULTI_ROLE_USER_ROLES = [
@@ -120,14 +130,16 @@ const STAFF_ROLE_SETS: string[][] = [
   ['BranchManager', 'BranchFloorSupervisor']
 ]
 
-const PLATFORM_ROLE_SETS: string[][] = [
-  ['SystemOwner'],
+/**
+ * The platform users: the three mock admins (so the signed-in admin appears
+ * in the list and the admin switch can act as each role) plus extras. Exactly
+ * one SystemOwner (to show the last-owner rule).
+ */
+const EXTRA_PLATFORM_ROLES: string[][] = [
   ['SystemAdmin'],
   ['SystemAdmin'],
   ['SystemSupport'],
   ['SystemSupport'],
-  ['SystemSupport'],
-  ['SystemAdmin', 'SystemSupport'],
   ['SystemSupport'],
   ['SystemSupport']
 ]
@@ -166,15 +178,18 @@ function build(today: string): MockUsersSeed {
       : 'ja3an.example.com'
 
   /** `email: undefined` means "generate one"; `null` means really null. */
-  const add = (partial: NewUser): MockUser => {
+  const add = (partial: NewUser & { id?: string }): MockUser => {
     const index = users.length
+    const generatedId = guid()
     const user: MockUser = {
-      id: guid(),
+      ownedRestaurants: [],
+      ownerId: null,
       signUpDaysAgo: daysAgo(),
       signUpHour: rng.int(6, 20),
       signUpMinute: rng.int(0, 59),
       isBlocked: false,
       ...partial,
+      id: partial.id ?? generatedId,
       email: partial.email ?? null
     }
     if (partial.email === undefined) {
@@ -254,35 +269,66 @@ function build(today: string): MockUsersSeed {
     signUpDaysAgo: 390
   })
 
-  // One owner per restaurant (inactive restaurants included).
+  // One owner per restaurant (inactive restaurants included), except that the
+  // owner of the first restaurant also owns the fourth.
+  const ownerOf = new Map<string, MockUser>()
   RESTAURANTS_SEED.forEach((r, i) => {
+    if (i === SECOND_RESTAURANT_INDEX) {
+      const shared = ownerOf.get(
+        RESTAURANTS_SEED[MULTI_RESTAURANT_OWNER_INDEX].id
+      )
+      if (shared) {
+        shared.ownedRestaurants.push(r)
+        ownerOf.set(r.id, shared)
+        return
+      }
+    }
     const name =
       i % 3 === 0
         ? NAMES_AR[i % NAMES_AR.length]
         : `${FIRST_EN[i % FIRST_EN.length]} ${LAST_EN[(i * 3) % LAST_EN.length]}`
-    add({
+    const owner = add({
       name: i % 11 === 5 ? null : name,
       roles: ['RestaurantOwner'],
       userType: 'RestaurantOwner',
       restaurant: r,
       isBlocked: i % 17 === 4
     })
+    owner.ownedRestaurants = [r]
+    ownerOf.set(r.id, owner)
   })
 
-  // Platform users (null restaurant).
-  PLATFORM_ROLE_SETS.slice(0, PLATFORM_USER_COUNT).forEach((roles, i) => {
-    add({
+  // Platform users (null restaurant): the mock admins first, then extras.
+  const platform: {
+    id?: string
+    name: string
+    email?: string
+    roles: string[]
+  }[] = [
+    ...MOCK_ADMINS.map((a) => ({
+      id: a.id,
+      name: a.name,
+      email: a.email,
+      roles: [...a.roles]
+    })),
+    ...EXTRA_PLATFORM_ROLES.map((roles, i) => ({
       name: `${FIRST_EN[(i * 5) % FIRST_EN.length]} ${LAST_EN[(i * 7) % LAST_EN.length]}`,
-      roles,
+      roles
+    }))
+  ]
+  platform.slice(0, PLATFORM_USER_COUNT).forEach((p, i) => {
+    add({
+      id: p.id,
+      name: p.name,
+      email: p.email,
+      roles: p.roles,
       userType: 'PlatformUser',
       restaurant: null,
-      signUpDaysAgo: i === 8 ? null : daysAgo()
+      signUpDaysAgo: i === PLATFORM_USER_COUNT - 1 ? null : daysAgo()
     })
   })
 
-  // Staff fill the rest, spread over random restaurants.
-  while (users.length < USERS_SEED_TOTAL) {
-    const r = rng.pick(RESTAURANTS_SEED)
+  const addStaff = (r: SeedRestaurant): void => {
     const i = users.length
     const name =
       rng.next() < 0.4
@@ -298,6 +344,28 @@ function build(today: string): MockUsersSeed {
       signUpDaysAgo: roll > 0.5 && roll < 0.53 ? null : daysAgo(),
       isBlocked: i % 13 === 0
     })
+  }
+
+  // Every owner gets at least three staff, counting the fixed ones above.
+  for (const owner of new Set(ownerOf.values())) {
+    const owned = new Set(owner.ownedRestaurants.map((r) => r.id))
+    const have = (): number =>
+      users.filter(
+        (u) =>
+          u.userType === 'RestaurantStaff' &&
+          u.restaurant &&
+          owned.has(u.restaurant.id)
+      ).length
+    while (have() < MIN_STAFF_PER_OWNER) addStaff(owner.ownedRestaurants[0])
+  }
+
+  // Staff fill the rest, spread over random restaurants.
+  while (users.length < USERS_SEED_TOTAL) addStaff(rng.pick(RESTAURANTS_SEED))
+
+  for (const u of users) {
+    if (u.userType === 'RestaurantStaff' && u.restaurant) {
+      u.ownerId = ownerOf.get(u.restaurant.id)?.id ?? null
+    }
   }
 
   // Customers: aggregate only, per restaurant and per Cairo day.
@@ -328,6 +396,11 @@ export function usersSeed(): MockUsersSeed {
   const today = mockToday()
   if (!cache || cache.today !== today) cache = build(today)
   return cache
+}
+
+/** Drops the cached seed (a role change rewrites it): specs call this. */
+export function resetUsersSeed(): void {
+  cache = null
 }
 
 /** Cairo `yyyy-MM-dd` of a user's sign-up, or `null`. */

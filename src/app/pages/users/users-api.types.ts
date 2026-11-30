@@ -81,6 +81,11 @@ export interface UserRow {
   /** Instant with offset, or `null` when the user has no created date. */
   signUpDate?: string | null
   isBlocked: boolean
+  /**
+   * Owners only, additive: how many restaurants the owner owns (the
+   * restaurant columns above describe the first one). Absent means 1.
+   */
+  restaurantCount?: number
 }
 
 /** Query of `GET SuperAdmin/Users/Search`. */
@@ -91,6 +96,11 @@ export interface UsersQuery {
   /** A user matches when they hold any of the codes. */
   roles?: string[]
   restaurantId?: string
+  /**
+   * Additive (spec users-split): only the staff working under this owner's
+   * restaurants. Combine with `userType=RestaurantStaff`.
+   */
+  ownerId?: string
   /** Slow path (long timeout, no automatic retry). */
   plan?: UserPlan
   /** Cairo date; both ends or none; `signedUpTo <= today`. */

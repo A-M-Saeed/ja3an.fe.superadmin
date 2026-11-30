@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing'
 import { firstValueFrom } from 'rxjs'
 import { AuthService } from '../../auth/auth.service'
 import { MOCK_ADMINS } from '../../auth/mock/auth-mock.data'
-import { mockNow } from '../../mocks/mock-clock'
 import { mockStore } from '../../mocks/mock-store'
 import { provideZeroLatencyMocks } from '../../mocks/testing/mock-test-providers'
 import { installMockStateReset } from '../../mocks/testing/reset-mock-state'
@@ -17,9 +16,8 @@ import {
   resetDemoNotificationForTests
 } from './notifications-mock-realtime'
 import {
-  assertAtMostOneOpenGrantPerRestaurant,
   loadGrants,
-  pickRestaurantWithoutOpenGrant
+  pickDemoRestaurant
 } from '../../../pages/support-requests/mock/grants-mock.data'
 import { GrantsMockService } from '../../../pages/support-requests/mock/grants-mock.service'
 import { NOTIFICATION_CATEGORY } from '../notifications-api.types'
@@ -84,14 +82,14 @@ describe('mock notifications realtime', () => {
     expect(pings).toHaveBeenCalledTimes(1)
   })
 
-  describe('demo grant (FR-039, FR-041)', () => {
+  describe('demo grant (FR-041)', () => {
     const inboxOf = (id: string): StoredNotification[] =>
       mockStore<StoredNotification[]>(`notifications.${id}`).get() ??
       seedInboxFor(id)
 
-    it('picks a restaurant with NO open grant and creates a New grant in Table 1', async () => {
+    it('creates a New grant in Table 1 for the demo restaurant', async () => {
       const realtime = TestBed.inject(NOTIFICATIONS_REALTIME)
-      const picked = pickRestaurantWithoutOpenGrant()!
+      const picked = pickDemoRestaurant()!
       const countBefore = loadGrants().length
       jest.useFakeTimers()
       realtime.start()
@@ -104,15 +102,7 @@ describe('mock notifications realtime', () => {
       expect(created.restaurantId).toBe(picked.id)
       expect(created.status).toBe('New')
       expect(created.holder).toBeNull()
-      // Never a restaurant that already had an open grant.
-      expect(
-        grants.filter(
-          (g) => g.restaurantId === picked.id && g.status !== 'Done'
-        )
-      ).toHaveLength(1)
-      expect(() =>
-        assertAtMostOneOpenGrantPerRestaurant(grants, mockNow())
-      ).not.toThrow()
+      expect(created.complainType).toBe('support')
 
       const api = TestBed.inject(GrantsMockService)
       const table1 = await firstValueFrom(api.getNew())

@@ -29,8 +29,6 @@ const opt = (
 
 interface Internals {
   restaurantChoices(): { id: string; label: string }[]
-  userTypes(): { value: string }[]
-  roleChoices(): { value: string }[]
   onSearch(v: string): void
   onRange(v: Date[] | null): void
   patch(c: Partial<UsersFilters>): void
@@ -75,18 +73,19 @@ describe('UsersFiltersComponent', () => {
     expect(fixture.componentInstance.filters()).toEqual({})
   })
 
-  it('offers owner, staff and platform user but never customer', async () => {
+  it('has no user type or role filter: the page lists owners only', async () => {
     await settle()
-    expect(
-      cmp()
-        .userTypes()
-        .map((c) => c.value)
-    ).toEqual(['RestaurantOwner', 'RestaurantStaff', 'PlatformUser'])
-  })
-
-  it('offers all ten role codes', async () => {
-    await settle()
-    expect(cmp().roleChoices()).toHaveLength(10)
+    expect(el().querySelector('#uf-type-l')).toBeNull()
+    expect(el().querySelector('#uf-role-l')).toBeNull()
+    expect(el().querySelector('p-multiselect')).toBeNull()
+    for (const id of [
+      'uf-restaurant-l',
+      'uf-plan-l',
+      'uf-range-l',
+      'uf-status-l'
+    ]) {
+      expect(el().querySelector('#' + id)).not.toBeNull()
+    }
   })
 
   it('lists every restaurant, labelling inactive ones', async () => {
@@ -153,13 +152,12 @@ describe('UsersFiltersComponent', () => {
 
   it('combines filters and omits empty ones', async () => {
     await settle()
-    cmp().patch({ userType: 'PlatformUser', isBlocked: false })
-    cmp().patch({ roles: ['RestaurantHR'], plan: 'paid' })
+    cmp().patch({ restaurantId: 'r1', isBlocked: false })
+    cmp().patch({ plan: 'paid' })
     cmp().patch({ plan: undefined })
     expect(fixture.componentInstance.filters()).toEqual({
-      userType: 'PlatformUser',
-      isBlocked: false,
-      roles: ['RestaurantHR']
+      restaurantId: 'r1',
+      isBlocked: false
     })
   })
 
@@ -173,7 +171,6 @@ describe('UsersFiltersComponent', () => {
     await firstValueFrom(transloco.load('ar')) // the language file arrives after the switch
     await settle()
     expect(placeholder()).toBe(ar.USERS.filters.signUpRange)
-    expect(cmp().userTypes()).toHaveLength(3)
     transloco.setActiveLang('en')
     await firstValueFrom(transloco.load('ar')) // the language file arrives after the switch
     await settle()
@@ -213,7 +210,7 @@ describe('UsersFiltersComponent', () => {
     const order: string[] = []
     fixture.componentInstance.clearAll.subscribe(() => order.push('clearAll'))
     fixture.componentInstance.filters.subscribe(() => order.push('filters'))
-    await settle({ filters: { q: 'x', userType: 'RestaurantOwner' } })
+    await settle({ filters: { q: 'x', plan: 'paid' } })
     el().querySelector<HTMLButtonElement>('.uf__clear button')!.click()
     expect(order).toEqual(['clearAll', 'filters'])
   })
@@ -221,7 +218,7 @@ describe('UsersFiltersComponent', () => {
   it('clears everything, emits clearAll and disables the button when empty', async () => {
     const cleared = jest.fn()
     fixture.componentInstance.clearAll.subscribe(cleared)
-    await settle({ filters: { q: 'x', userType: 'RestaurantOwner' } })
+    await settle({ filters: { q: 'x', plan: 'paid' } })
     const button = (): HTMLButtonElement =>
       el().querySelector<HTMLButtonElement>('.uf__clear button')!
     expect(button().disabled).toBe(false)

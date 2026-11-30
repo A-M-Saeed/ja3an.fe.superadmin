@@ -82,6 +82,7 @@ describe('UsersMockService', () => {
         'id',
         'isBlocked',
         'name',
+        'restaurantCount',
         'restaurantId',
         'restaurantNameAr',
         'restaurantNameEn',
@@ -135,7 +136,7 @@ describe('UsersMockService', () => {
       const seed = usersSeed()
       expect(s.from).toBe(from)
       expect(s.to).toBe(to)
-      expect(s.counts.restaurantOwners).toBe(RESTAURANTS_SEED.length)
+      expect(s.counts.restaurantOwners).toBe(RESTAURANTS_SEED.length - 1)
       expect(s.counts.platformUsers).toBe(PLATFORM_USER_COUNT)
       expect(
         s.counts.restaurantOwners +
@@ -351,7 +352,8 @@ describe('UsersMockService', () => {
 
     it('filters by user type and rejects other values', async () => {
       const owners = await all({ userType: 'RestaurantOwner' })
-      expect(owners).toHaveLength(RESTAURANTS_SEED.length)
+      // The owner of the first restaurant also owns the fourth.
+      expect(owners).toHaveLength(RESTAURANTS_SEED.length - 1)
       expect(owners.every((r) => r.roles.includes('RestaurantOwner'))).toBe(
         true
       )
@@ -464,6 +466,53 @@ describe('UsersMockService', () => {
     it('keeps the 401 semantics', async () => {
       mockStore<unknown>('unauthenticated').set(true)
       expect((await errorOf(search())).status).toBe(401)
+    })
+
+    describe('ownerId (staff of one owner)', () => {
+      const owners = () =>
+        usersSeed().users.filter((u) => u.userType === 'RestaurantOwner')
+
+      it('lists only the staff under that owner, at least three each', async () => {
+        for (const o of owners()) {
+          const rows = await all({ ownerId: o.id, userType: 'RestaurantStaff' })
+          expect(rows.length).toBeGreaterThanOrEqual(3)
+          const mine = new Set(o.ownedRestaurants.map((r) => r.id))
+          expect(rows.every((r) => mine.has(r.restaurantId ?? ''))).toBe(true)
+        }
+      })
+
+      it('covers both restaurants of the owner with two restaurants', async () => {
+        const multi = owners().find((o) => o.ownedRestaurants.length === 2)!
+        const rows = await all({ ownerId: multi.id })
+        expect(rows.every((r) => r.roles[0] !== 'RestaurantOwner')).toBe(true)
+        const o = (
+          await all({
+            userType: 'RestaurantOwner',
+            restaurantId: multi.ownedRestaurants[1].id
+          })
+        )[0]
+        expect(o.id).toBe(multi.id)
+        expect(o.restaurantCount).toBe(2)
+      })
+
+      it('rejects a malformed id (400) and an unknown owner (404)', async () => {
+        const bad = await errorOf(search({ ownerId: 'x' }))
+        expect(bad.status).toBe(400)
+        const missing = await errorOf(
+          search({ ownerId: '00000000-0000-4000-8000-000000000000' })
+        )
+        expect(missing.code).toBe('SuperAdmin.Users.NotFound')
+        expect(missing.status).toBe(404)
+      })
+
+      it('lists platform users for userType=PlatformUser', async () => {
+        const rows = await all({ userType: 'PlatformUser' })
+        expect(rows).toHaveLength(PLATFORM_USER_COUNT)
+        expect(rows.every((r) => r.restaurantId === null)).toBe(true)
+        expect(
+          rows.filter((r) => r.roles.includes('SystemOwner'))
+        ).toHaveLength(1)
+      })
     })
   })
 })

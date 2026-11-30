@@ -1,55 +1,39 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { Observable, Subscription, catchError, throwError } from 'rxjs'
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@core/http/api-paging'
-import { STORAGE_KEYS } from '@core/storage/storage-keys'
 import {
   connectResource,
   createResource,
   isReloading
 } from '@shared/models/resource'
 import { RESTAURANTS_API } from './restaurants-api'
-import { RestaurantsPage, RestaurantsQuery } from './restaurants-api.types'
+import {
+  RestaurantSortBy,
+  RestaurantsPage,
+  RestaurantsQuery,
+  SortDir
+} from './restaurants-api.types'
 
 /** `maxlength` of the search box and the server limit of `q`. */
 export const MAX_SEARCH_LENGTH = 100
 export const SEARCH_DEBOUNCE_MS = 400
 
-export type RestaurantsViewMode = 'cards' | 'rows'
-const VIEW_MODES: readonly RestaurantsViewMode[] = ['cards', 'rows']
-export const DEFAULT_VIEW_MODE: RestaurantsViewMode = 'cards'
-
-function readView(): RestaurantsViewMode {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEYS.view)
-    return VIEW_MODES.find((m) => m === stored) ?? DEFAULT_VIEW_MODE
-  } catch {
-    return DEFAULT_VIEW_MODE
-  }
-}
-
-function writeView(mode: RestaurantsViewMode): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.view, mode)
-  } catch {
-    // storage blocked or full: the choice just is not remembered
-  }
-}
-
 /**
- * Page-scoped state of the restaurants list (provided in the route). The
- * view mode (cards or rows) is remembered in `sa_view`; both views share the
- * same query and page size (default 20).
+ * Page-scoped state of the restaurants list (provided in the route): search,
+ * paging (default 20) and the PROPOSED server sort (name, branches, active;
+ * none means name then id).
  */
 @Injectable()
 export class RestaurantsListStore {
   private readonly api = inject(RESTAURANTS_API)
   private readonly destroyRef = inject(DestroyRef)
 
-  private readonly _view = signal<RestaurantsViewMode>(readView())
   private readonly _searchText = signal('')
   private readonly _q = signal('')
   private readonly _pageNumber = signal(1)
   private readonly _pageSize = signal(DEFAULT_PAGE_SIZE)
+  private readonly _sortBy = signal<RestaurantSortBy | null>(null)
+  private readonly _sortDir = signal<SortDir>('asc')
   private generation = 0
   /** One logo-error reload per list load: a dead URL never loops. */
   private logoReloadUsed = false
@@ -57,12 +41,14 @@ export class RestaurantsListStore {
   private destroyed = false
   private sub: Subscription | null = null
 
-  readonly viewMode = this._view.asReadonly()
   /** Raw text of the search box (at most 100 characters, not yet applied). */
   readonly searchText = this._searchText.asReadonly()
   readonly pageNumber = this._pageNumber.asReadonly()
   readonly pageSize = this._pageSize.asReadonly()
   readonly pageSizes = PAGE_SIZES
+  /** `null` is the default order (name, then id). */
+  readonly sortBy = this._sortBy.asReadonly()
+  readonly sortDir = this._sortDir.asReadonly()
   readonly list = createResource<RestaurantsPage>()
 
   /** The applied query as sent to the API. */
@@ -72,6 +58,11 @@ export class RestaurantsListStore {
       pageSize: this._pageSize()
     }
     if (this._q()) query.q = this._q()
+    const by = this._sortBy()
+    if (by) {
+      query.sortBy = by
+      query.sortDir = this._sortDir()
+    }
     return query
   })
   readonly hasFilters = computed(
@@ -91,10 +82,19 @@ export class RestaurantsListStore {
     this.load(true)
   }
 
-  setViewMode(mode: RestaurantsViewMode): void {
-    if (!VIEW_MODES.includes(mode) || mode === this._view()) return
-    this._view.set(mode)
-    writeView(mode)
+  /**
+   * A header click: a new column sorts ascending, the same column flips the
+   * direction. Back to page 1.
+   */
+  setSort(by: RestaurantSortBy): void {
+    if (this._sortBy() === by) {
+      this._sortDir.set(this._sortDir() === 'asc' ? 'desc' : 'asc')
+    } else {
+      this._sortBy.set(by)
+      this._sortDir.set('asc')
+    }
+    this._pageNumber.set(1)
+    this.load(true)
   }
 
   /** Applied after 400 ms of quiet, trimmed; unchanged text does nothing. */

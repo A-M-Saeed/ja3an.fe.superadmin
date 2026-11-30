@@ -11,10 +11,11 @@
         class="rt__table"
         [value]="views()"
         dataKey="row.id"
-        [tableStyle]="{ 'min-inline-size': '46rem' }">
+        [tableStyle]="{ 'min-inline-size': '52rem' }">
         <ng-template #header>
           <tr>
             <th scope="col">{{ t('SUPPORT.columns.restaurant') }}</th>
+            <th scope="col">{{ t('SUPPORT.columns.type') }}</th>
             <th scope="col">{{ t('SUPPORT.columns.message') }}</th>
             <th scope="col">{{ t('SUPPORT.columns.sentAt') }}</th>
             <th scope="col">{{ t('SUPPORT.columns.timeRemaining') }}</th>
@@ -38,6 +39,9 @@
               } @else {
                 <span class="rt__muted">{{ t('COMMON.notAvailable') }}</span>
               }
+            </td>
+            <td class="rt__type">
+              <span class="rt__tag">{{ t(v.typeKey) }}</span>
             </td>
             <td class="rt__message">
               <span class="rt__text" [attr.title]="v.row.message">{{

@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 import { Observable, of, throwError } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
-import { STORAGE_KEYS } from '@core/storage/storage-keys'
 import { RESTAURANTS_API } from './restaurants-api'
 import {
   RestaurantsApi,
@@ -55,47 +54,46 @@ describe('RestaurantsListStore', () => {
     localStorage.clear()
   })
 
-  describe('view mode', () => {
-    it('defaults to cards and page size 20 for both views', () => {
-      const { store, calls } = setup()
-      expect(store.viewMode()).toBe('cards')
+  describe('defaults and sort', () => {
+    it('loads page 1 with size 20 and no sort params', () => {
+      const { calls } = setup()
       expect(calls).toEqual([{ pageNumber: 1, pageSize: 20 }])
-      store.setViewMode('rows')
-      expect(store.pageSize()).toBe(20)
-      expect(calls).toHaveLength(1)
     })
 
-    it('persists the choice in sa_view', () => {
-      const { store } = setup()
-      store.setViewMode('rows')
-      expect(localStorage.getItem(STORAGE_KEYS.view)).toBe('rows')
+    it('a new column sorts ascending and goes back to page 1', () => {
+      const { store, calls } = setup()
+      store.setPage(3)
+      store.setSort('branchCount')
+      expect(calls.at(-1)).toEqual({
+        pageNumber: 1,
+        pageSize: 20,
+        sortBy: 'branchCount',
+        sortDir: 'asc'
+      })
+      expect(store.sortBy()).toBe('branchCount')
     })
 
-    it('reads a stored value and ignores an invalid one', () => {
-      localStorage.setItem(STORAGE_KEYS.view, 'rows')
-      expect(setup().store.viewMode()).toBe('rows')
-      TestBed.resetTestingModule()
-      localStorage.setItem(STORAGE_KEYS.view, 'grid')
-      expect(setup().store.viewMode()).toBe('cards')
+    it('the same column flips the direction, another one resets to asc', () => {
+      const { store, calls } = setup()
+      store.setSort('name')
+      store.setSort('name')
+      expect(calls.at(-1)).toMatchObject({ sortBy: 'name', sortDir: 'desc' })
+      store.setSort('isActive')
+      expect(calls.at(-1)).toMatchObject({
+        sortBy: 'isActive',
+        sortDir: 'asc'
+      })
     })
 
-    it('survives a storage that throws', () => {
-      const get = jest
-        .spyOn(Storage.prototype, 'getItem')
-        .mockImplementation(() => {
-          throw new Error('blocked')
-        })
-      const set = jest
-        .spyOn(Storage.prototype, 'setItem')
-        .mockImplementation(() => {
-          throw new Error('blocked')
-        })
-      const { store } = setup()
-      expect(store.viewMode()).toBe('cards')
-      store.setViewMode('rows')
-      expect(store.viewMode()).toBe('rows')
-      get.mockRestore()
-      set.mockRestore()
+    it('keeps the sort while searching and paging', () => {
+      jest.useFakeTimers()
+      const { store, calls } = setup()
+      store.setSort('name')
+      store.setSearchText('pizza')
+      jest.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
+      expect(calls.at(-1)).toMatchObject({ q: 'pizza', sortBy: 'name' })
+      store.setPage(2)
+      expect(calls.at(-1)).toMatchObject({ pageNumber: 2, sortBy: 'name' })
     })
   })
 

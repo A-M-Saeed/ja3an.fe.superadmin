@@ -124,6 +124,20 @@ describe('UsersPageComponent', () => {
     await settle()
   }
 
+  it('asks the table for restaurant owners only', async () => {
+    const search = jest.fn(() => of(PAGE))
+    await render({ search })
+    expect(search).toHaveBeenCalledWith(
+      expect.objectContaining({ userType: 'RestaurantOwner' })
+    )
+    const select = el().querySelectorAll('app-users-filters p-select')
+    expect(select.length).toBe(3)
+    expect(el().querySelector('app-users-filters p-multiselect')).toBeNull()
+    expect(el().querySelector('app-users-table a')?.getAttribute('href')).toBe(
+      '/users/owners/u1'
+    )
+  })
+
   const charts = (): LineChartData[] =>
     fixture.debugElement
       .queryAll(By.directive(LineStub))
@@ -131,7 +145,9 @@ describe('UsersPageComponent', () => {
 
   it('renders the title, period filter, figures, plan card, chart, filters and table', async () => {
     await render()
-    expect(el().querySelector('h1')?.textContent?.trim()).toBe('Users')
+    expect(el().querySelector('h1')?.textContent?.trim()).toBe(
+      'Restaurant owners'
+    )
     for (const sel of [
       'app-period-filter',
       'app-users-figures',
@@ -143,6 +159,9 @@ describe('UsersPageComponent', () => {
       expect(el().querySelector(sel)).not.toBeNull()
     }
     expect(el().textContent).toContain('1,234')
+    expect(el().querySelector('app-users-figures')?.textContent).not.toContain(
+      'Platform users'
+    )
     expect(el().textContent).toContain('Mona Ali')
     const [chart] = charts()
     expect(chart.series[0].data).toEqual([3, 5])

@@ -145,7 +145,9 @@ describe('UsersStore', () => {
       expect(api.summaryCalls).toEqual([[addDays(today, -29), today]])
       expect(api.signUpsCalls).toEqual(api.summaryCalls)
       expect(api.planCalls).toBe(1)
-      expect(api.searchCalls).toEqual([{ pageNumber: 1, pageSize: 20 }])
+      expect(api.searchCalls).toEqual([
+        { userType: 'RestaurantOwner', pageNumber: 1, pageSize: 20 }
+      ])
       expect(store.summary().status).toBe('ready')
       expect(store.signUps().status).toBe('ready')
       expect(store.planSummary().data).toEqual(plan)
@@ -177,7 +179,7 @@ describe('UsersStore', () => {
       expect(store.signUps().status).toBe('ready')
       expect(store.table().status).toBe('ready')
       store.setPeriod(periodFor('7d'))
-      store.setUserType('RestaurantOwner')
+      store.setPlan('paid')
       expect(store.summary().status).toBe('ready')
       expect(store.signUps().status).toBe('ready')
       expect(store.table().status).toBe('ready')
@@ -300,6 +302,7 @@ describe('UsersStore', () => {
       jest.advanceTimersByTime(1)
       expect(api.searchCalls).toHaveLength(calls + 1)
       expect(api.searchCalls.at(-1)).toEqual({
+        userType: 'RestaurantOwner',
         q: 'mo',
         pageNumber: 1,
         pageSize: 20
@@ -349,7 +352,11 @@ describe('UsersStore', () => {
       jest.advanceTimersByTime(400)
       store.setSearchText('')
       jest.advanceTimersByTime(400)
-      expect(api.searchCalls.at(-1)).toEqual({ pageNumber: 1, pageSize: 20 })
+      expect(api.searchCalls.at(-1)).toEqual({
+        userType: 'RestaurantOwner',
+        pageNumber: 1,
+        pageSize: 20
+      })
     })
 
     it('limits the text to 100 characters', () => {
@@ -376,13 +383,10 @@ describe('UsersStore', () => {
     it('apply immediately, combine and reset to page 1', () => {
       const { store, api } = setup()
       store.setPage(4)
-      store.setUserType('RestaurantStaff')
-      store.setRoles(['RestaurantHR', 'BranchManager'])
       store.setRestaurantId('r1')
       store.setIsBlocked(true)
       expect(api.searchCalls.at(-1)).toEqual({
-        userType: 'RestaurantStaff',
-        roles: ['RestaurantHR', 'BranchManager'],
+        userType: 'RestaurantOwner',
         restaurantId: 'r1',
         isBlocked: true,
         pageNumber: 1,
@@ -417,11 +421,14 @@ describe('UsersStore', () => {
       store.setPageSize(50)
       store.setSearchText('mona')
       jest.advanceTimersByTime(400)
-      store.setUserType('PlatformUser')
       store.setPlan('paid')
       store.setSignedUpRange('2026-10-01', '2026-10-31')
       store.clearAll()
-      expect(api.searchCalls.at(-1)).toEqual({ pageNumber: 1, pageSize: 50 })
+      expect(api.searchCalls.at(-1)).toEqual({
+        userType: 'RestaurantOwner',
+        pageNumber: 1,
+        pageSize: 50
+      })
       expect(store.searchText()).toBe('')
       expect(store.hasFilters()).toBe(false)
       expect(store.signedUpFrom()).toBeNull()
@@ -441,15 +448,15 @@ describe('UsersStore', () => {
       let unsubscribed = 0
       const { store } = setup({
         search: (q) =>
-          q.userType
+          q.plan
             ? new Observable<UsersPage>(() => () => unsubscribed++)
             : of(pageOf(1, q))
       })
-      store.setUserType('RestaurantOwner')
+      store.setPlan('paid')
       expect(unsubscribed).toBe(0)
-      store.setUserType('PlatformUser')
+      store.setPlan('free')
       expect(unsubscribed).toBe(1)
-      store.setUserType(null)
+      store.setPlan(null)
       expect(unsubscribed).toBe(2)
       expect(store.table().status).toBe('ready')
     })
@@ -457,11 +464,10 @@ describe('UsersStore', () => {
     it('a late reply of a cancelled call never replaces the newer rows', () => {
       const first = new Subject<UsersPage>()
       const { store } = setup({
-        search: (q) =>
-          q.userType === 'RestaurantOwner' ? first : of(pageOf(9, q))
+        search: (q) => (q.plan === 'paid' ? first : of(pageOf(9, q)))
       })
-      store.setUserType('RestaurantOwner')
-      store.setUserType(null)
+      store.setPlan('paid')
+      store.setPlan(null)
       expect(store.rows()[0].id).toBe('u9')
     })
   })
@@ -476,35 +482,25 @@ describe('UsersStore', () => {
       store.setPageSize(50)
       expect(store.pageSize()).toBe(50)
       expect(store.pageNumber()).toBe(1)
-      expect(api.searchCalls.at(-1)).toEqual({ pageNumber: 1, pageSize: 50 })
+      expect(api.searchCalls.at(-1)).toEqual({
+        userType: 'RestaurantOwner',
+        pageNumber: 1,
+        pageSize: 50
+      })
     })
 
     it('moves to another page without touching the filters', () => {
       const { store, api } = setup()
-      store.setUserType('RestaurantOwner')
+      store.setRestaurantId('r1')
       store.setPage(2)
       expect(api.searchCalls.at(-1)).toMatchObject({
-        userType: 'RestaurantOwner',
+        restaurantId: 'r1',
         pageNumber: 2
       })
     })
   })
 
   describe('server errors of the table', () => {
-    it('InvalidUserType resets the user type filter and reloads', async () => {
-      const { store, api } = setup({
-        search: (q) =>
-          q.userType
-            ? apiError('SuperAdmin.Users.InvalidUserType')
-            : of(pageOf(1))
-      })
-      store.setUserType('RestaurantOwner')
-      await flush()
-      expect(store.userType()).toBeNull()
-      expect(api.searchCalls.at(-1)?.userType).toBeUndefined()
-      expect(store.table().status).toBe('ready')
-    })
-
     it('a Range error on the dates keeps the previous applied range', async () => {
       const { store, api } = setup({
         search: (q) =>
@@ -583,19 +579,12 @@ describe('UsersStore', () => {
       expect(store.table().status).toBe('ready')
       expect(store.rows()).toHaveLength(1)
     })
-
-    it('a repeated InvalidUserType with no filter set is shown as an error', () => {
-      const { store } = setup({
-        search: () => apiError('SuperAdmin.Users.InvalidUserType')
-      })
-      expect(store.table().status).toBe('error')
-    })
   })
 
   describe('shape', () => {
     it('never sends nor exposes a sort', () => {
       const { store, api } = setup()
-      store.setUserType('RestaurantOwner')
+      store.setPlan('paid')
       store.setPage(2)
       store.clearAll()
       for (const q of api.searchCalls) {
@@ -608,9 +597,9 @@ describe('UsersStore', () => {
 
     it('holds only owner, staff and platform rows, never a customer', () => {
       const { store } = setup()
-      store.setUserType('RestaurantOwner')
       expect(JSON.stringify(store.table())).not.toMatch(/customer/i)
-      expect(store.query().userType).not.toBe('Customer')
+      expect(store.query().userType).toBe('RestaurantOwner')
+      expect(store.query()).not.toHaveProperty('roles')
     })
   })
 })

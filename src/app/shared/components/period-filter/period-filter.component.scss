@@ -42,7 +42,19 @@ $tablet: 768px;
     font-variant-numeric: tabular-nums;
   }
 
+  // The custom range floats over the content below instead of pushing it: the
+  // zero-height anchor keeps the panel where it opens, under the bar.
+  &__anchor {
+    position: relative;
+    block-size: 0;
+    z-index: 20;
+  }
+
   &__panel {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    box-shadow: var(--dash-tooltip-shadow, 0 8px 20px rgba(28, 26, 23, 0.1));
     display: flex;
     flex-direction: column;
     gap: 0.75rem;

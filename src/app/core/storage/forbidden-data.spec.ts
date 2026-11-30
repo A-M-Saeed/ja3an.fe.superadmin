@@ -40,6 +40,23 @@ describe('forbidden data audit', () => {
     expect(offenders(customerPhone)).toEqual([])
   })
 
+  it('the owner details, platform staff and user accounts code has no phone or contact field (FR-040)', () => {
+    const contact = /phone|mobile|whatsapp|callCenter|nationalId/i
+    const scoped = FILES.filter(({ name }) => {
+      const n = name.replace(/\\/g, '/')
+      return (
+        n.startsWith('pages/platform-staff/') ||
+        n.startsWith('pages/users/owner-details/') ||
+        /pages\/users\/(mock\/)?user-accounts/.test(n) ||
+        n.startsWith('pages/users/password-reset')
+      )
+    })
+    expect(scoped.length).toBeGreaterThan(5)
+    expect(
+      scoped.filter(({ text }) => contact.test(text)).map(({ name }) => name)
+    ).toEqual([])
+  })
+
   it('never calls console.*', () => {
     expect(offenders(/\bconsole\.(log|debug|info|warn|error|trace)\b/)).toEqual(
       []

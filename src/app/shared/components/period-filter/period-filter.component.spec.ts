@@ -1,6 +1,8 @@
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
 import { TranslocoTestingModule } from '@jsverse/transloco'
+import { Select } from 'primeng/select'
 import { todayInCairo, addDays } from '@core/time/cairo-time'
 import { Period, periodFor } from '@shared/models/period'
 import ar from '../../../../assets/i18n/ar.json'
@@ -64,6 +66,16 @@ describe('PeriodFilterComponent', () => {
       ])
     )
     expect(el().querySelector('p-select')).not.toBeNull()
+  })
+
+  it('floats the custom range panel and the narrow select over the page', async () => {
+    const select = fixture.debugElement.query(By.directive(Select))
+      .componentInstance as Select
+    expect(select.appendTo()).toBe('body')
+    api().choose('custom')
+    await settle()
+    // The panel sits in a zero-height anchor: opening it pushes nothing down.
+    expect(el().querySelector('.pf__anchor > .pf__panel')).not.toBeNull()
   })
 
   it('applies a preset immediately from the Cairo today', async () => {

@@ -19,6 +19,7 @@ import { StatusChipComponent } from '@shared/components/status-chip/status-chip.
 import type { ResourceStatus } from '@shared/models/resource'
 import { AppDatePipe } from '@shared/pipes/app-date.pipe'
 import { deriveStatus, isUrgent, remaining } from '../grant-rules'
+import { complainTypeKey } from '../complain-type'
 import { remainingLabel } from '../remaining-text'
 import type { GrantListItem, GrantStatus } from '../support-requests-api.types'
 
@@ -28,6 +29,7 @@ interface RequestRowView {
   urgent: boolean
   expired: boolean
   restaurant: string
+  typeKey: string
   remainingText: string
 }
 
@@ -89,6 +91,7 @@ export class RequestsTableComponent {
             { nameAr: row.restaurantNameAr, nameEn: row.restaurantNameEn },
             lang
           ) || '',
+        typeKey: complainTypeKey(row.complainType),
         remainingText: remainingLabel(
           this.transloco,
           status,

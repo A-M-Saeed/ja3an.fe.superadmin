@@ -118,7 +118,7 @@ Mock mode only (`environment.useMocks: true`, `npm start`). These accounts exist
 
 ### P5 Restaurants directory
 
-1. Toggle cards and rows; reload: the choice is remembered. Search and paging work; each item shows logo (placeholder when missing), name, plan (product name Ja3an or Ja3an Connect plus paid or free), status and branch count.
+1. The list is one table (no cards or rows toggle). Sort by name, status and branches with the headers (proposed server sort; the plan header is not sortable). Search and paging work; each row shows logo (placeholder when missing), name, plan (product name Ja3an or Ja3an Connect plus paid or free), status and branch count.
 2. Open a restaurant: sections Basics, Branches, Settings, Current plan, Menu counts, Devices, Shifts and expenses. Basics shows the call-center number, the six social links (Facebook, Instagram, X, YouTube, Snapchat, TikTok), one logo (no gallery), cuisine, price range and business type by their Arabic or English names (from the Lookups list, ordered by English name in the mock; a code without a name shows raw, also in the edit dropdown as an extra raw-labelled option), and the ordering settings (offers delivery, offers pickup, payment timing with hold minutes). Online payment, cash on delivery and under construction are in Settings, not in Basics. Default page size is 20 for cards and rows.
 3. Branches: flags (online ordering disabled, pickup disabled, delivery disabled, busy); working hours for Saturday to Friday showing times, "24 hours" for the 24-hour day, "Closed" for the closed day and an overnight shift for the day whose closing time is earlier than its opening time; delivery fee (0 when off) and maximum distance in km; delivery zones on a map, view-only, with an empty state for a branch without zones.
 4. Settings shows the currency, the fixed 14% tax rate read-only plus whether tax is on, and online payment, cash on delivery and under construction; no "tax included" option.
@@ -130,7 +130,7 @@ Mock mode only (`environment.useMocks: true`, `npm start`). These accounts exist
 ### P6 Support requests and edit grants
 
 1. Page 5 shows "New requests" (created under 3 days ago, gray or yellow) and "All requests" (done, or older than 3 days) in the order red, expired, gray, yellow, green, with tabs and counts. Status is also written as a label.
-2. Start a gray request: it turns yellow, shows you as the holder, and opens the restaurant in edit mode with the banner (number, restaurant, message, time remaining).
+2. Start a gray request: it turns yellow, shows you as the holder, and opens the restaurant in edit mode with the banner (number, restaurant, message, time remaining). The sections (Basics, Branches, Settings, Devices editable; Current plan, Menu counts, Shifts and expenses read-only) are separate pages reached from the section navigation; leaving a section with unsaved changes asks Stay or Leave.
 3. Edit and save each section; each saves immediately and appears in the changes list:
    - Basics (names, descriptions, call-center number, cuisine and price range chosen from the Lookups dropdowns, social links; on the seeded restaurant whose stored cuisine code is not in the list, the code stays as a raw-labelled option and saving an unrelated field re-sends it unchanged) and the logo (JPG or PNG up to 2 MB; a webp or a file over 2 MB is rejected with a clear message).
    - Ordering settings (turn delivery and pickup both off: the "menu only" confirmation is required; `PayFirst` with online payment off is blocked).

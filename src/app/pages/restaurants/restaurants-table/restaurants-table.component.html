@@ -1,0 +1,99 @@
+<ng-container *transloco="let t">
+  <div class="rtb__scroll" [class.rtb--reloading]="reloading()">
+    <p-table
+      class="rtb__table"
+      [value]="views()"
+      dataKey="item.id"
+      [tableStyle]="{ 'min-inline-size': '42rem' }"
+      [attr.aria-label]="t('RESTAURANTS.listLabel')">
+      <ng-template #header>
+        <tr>
+          <th scope="col" class="rtb__logo-col">
+            <span class="sa-visually-hidden">{{
+              t('RESTAURANTS.columns.logo')
+            }}</span>
+          </th>
+          <th scope="col" [attr.aria-sort]="ariaSort('name')">
+            <button
+              type="button"
+              class="rtb__sort"
+              (click)="sortChange.emit('name')">
+              {{ t('RESTAURANTS.columns.name') }}
+              <i [class]="sortIcon('name')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th scope="col">{{ t('RESTAURANTS.columns.plan') }}</th>
+          <th scope="col" [attr.aria-sort]="ariaSort('isActive')">
+            <button
+              type="button"
+              class="rtb__sort"
+              (click)="sortChange.emit('isActive')">
+              {{ t('RESTAURANTS.columns.status') }}
+              <i [class]="sortIcon('isActive')" aria-hidden="true"></i>
+            </button>
+          </th>
+          <th scope="col" [attr.aria-sort]="ariaSort('branchCount')">
+            <button
+              type="button"
+              class="rtb__sort"
+              (click)="sortChange.emit('branchCount')">
+              {{ t('RESTAURANTS.columns.branches') }}
+              <i [class]="sortIcon('branchCount')" aria-hidden="true"></i>
+            </button>
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-v>
+        <tr
+          class="rtb__row"
+          [attr.data-restaurant-id]="v.item.id"
+          tabindex="0"
+          (click)="open($event, v.item.id)"
+          (keydown)="onKey($event, v.item.id)">
+          <td class="rtb__logo-col">
+            <span class="rtb__logo">
+              @if (v.logo; as url) {
+                <img
+                  [src]="url"
+                  alt=""
+                  loading="lazy"
+                  (error)="onLogoError(v.item)" />
+              } @else {
+                <span class="rtb__placeholder" aria-hidden="true">{{
+                  v.initial
+                }}</span>
+              }
+            </span>
+          </td>
+          <td class="rtb__name">
+            <a class="rtb__link" [routerLink]="['/restaurants', v.item.id]">{{
+              v.name || t('RESTAURANTS.unnamed')
+            }}</a>
+          </td>
+          <td>
+            {{ v.planName || t('RESTAURANTS.plan.none') }}
+            ({{
+              v.paid ? t('RESTAURANTS.plan.paid') : t('RESTAURANTS.plan.free')
+            }})
+          </td>
+          <td
+            class="rtb__status"
+            [class.rtb__status--inactive]="!v.item.isActive">
+            {{
+              v.item.isActive
+                ? t('RESTAURANTS.active')
+                : t('RESTAURANTS.inactive')
+            }}
+          </td>
+          <td>
+            {{
+              t('RESTAURANTS.branchCount.' + v.branchForm, {
+                count: v.item.branchCount
+              })
+            }}
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</ng-container>

@@ -15,6 +15,19 @@
     color: var(--gray-600);
   }
 
+  &__type {
+    white-space: nowrap;
+  }
+
+  &__tag {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--gray-100, #f1f1f4);
+    color: var(--gray-700, #3f3f46);
+    font-size: 0.8125rem;
+  }
+
   &__message {
     overflow: hidden;
   }

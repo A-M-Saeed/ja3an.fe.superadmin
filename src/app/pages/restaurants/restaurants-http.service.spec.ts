@@ -62,6 +62,30 @@ describe('RestaurantsHttpService', () => {
     await b
   })
 
+  it('List sends sortBy and sortDir only when a sort is chosen', async () => {
+    const a = firstValueFrom(
+      svc.getList({
+        pageNumber: 1,
+        pageSize: 20,
+        sortBy: 'branchCount',
+        sortDir: 'desc'
+      })
+    )
+    const reqA = expectUrl('SuperAdmin/Restaurants/List')
+    expect(reqA.request.params.get('sortBy')).toBe('branchCount')
+    expect(reqA.request.params.get('sortDir')).toBe('desc')
+    reqA.flush(ok(page))
+    await a
+
+    const b = firstValueFrom(
+      svc.getList({ pageNumber: 1, pageSize: 20, sortBy: 'name' })
+    )
+    const reqB = expectUrl('SuperAdmin/Restaurants/List')
+    expect(reqB.request.params.get('sortDir')).toBe('asc')
+    reqB.flush(ok(page))
+    await b
+  })
+
   it('Details GETs the id path with no params and keeps the error', async () => {
     const value = { id: ID, isActive: true }
     const p = firstValueFrom(svc.getDetails(ID))

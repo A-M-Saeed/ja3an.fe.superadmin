@@ -16,6 +16,14 @@ describe('app routes', () => {
     expect(child?.data?.['titleKey']).toBe('SHELL.nav.supportRequests')
   })
 
+  it('routes users (with the owner details child) and platform-staff lazily', () => {
+    const children = shellChildren()
+    for (const path of ['users', 'platform-staff']) {
+      const route = children.find((r) => r.path === path)
+      expect(route?.loadChildren).toBeDefined()
+    }
+  })
+
   it('agrees with the notification target and the return-url whitelist', () => {
     const target = resolveNotificationTarget(
       'superadmin:support-requests/abc-123'

@@ -26,6 +26,7 @@ const DEFAULT_CURRENCIES: readonly string[] = ['EGP']
   imports: [FormsModule, SelectModule],
   template: `<p-select
     class="cs"
+    appendTo="body"
     [style]="{ inlineSize: '100%' }"
     [options]="options()"
     optionLabel="label"

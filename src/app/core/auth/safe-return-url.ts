@@ -1,6 +1,7 @@
 /** First path segments of the shell routes (nav items plus their nested paths). */
 const KNOWN_ROUTES: readonly string[] = [
   'revenue',
+  'restaurants-revenue',
   'restaurants-sales',
   'users',
   'restaurants',

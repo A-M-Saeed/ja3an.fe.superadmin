@@ -64,7 +64,7 @@ Multi-stage build: `node:22-alpine` builds, `nginx:alpine` serves the result wit
 - `npm run build` and `npm run build:dev` end with `node scripts/verify-no-mocks.mjs dist/ja3an-fe-superadmin`, which fails if a mock marker is in the output.
 - Mock test accounts and scenarios: `specs/001-superadmin-portal/quickstart.md`.
 - To use real data, set `useMocks` to `false` in `src/environments/environment.ts` and set `APIUrl` and `wsUrl`.
-- localStorage keys all start with `sa_` (`sa_token`, `sa_refresh`, `sa_user`, `sa_lang`, `sa_theme`, `sa_refresh_failed`, `sa_view`).
+- localStorage keys all start with `sa_` (`sa_token`, `sa_refresh`, `sa_user`, `sa_lang`, `sa_theme`, `sa_refresh_failed`).
 
 ## Working on it
 

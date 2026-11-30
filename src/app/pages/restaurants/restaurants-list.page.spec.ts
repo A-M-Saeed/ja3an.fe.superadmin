@@ -3,7 +3,6 @@ import { provideRouter } from '@angular/router'
 import { TranslocoTestingModule } from '@jsverse/transloco'
 import { Observable, of, throwError } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
-import { STORAGE_KEYS } from '@core/storage/storage-keys'
 import ar from '../../../assets/i18n/ar.json'
 import en from '../../../assets/i18n/en.json'
 import { RESTAURANTS_API } from './restaurants-api'
@@ -78,14 +77,13 @@ describe('RestaurantsListPageComponent', () => {
     await settle()
   }
 
-  beforeEach(() => localStorage.removeItem(STORAGE_KEYS.view))
   afterEach(() => jest.useRealTimers())
 
-  it('shows the title, cards by default and the total', async () => {
+  it('shows the title, one table and the total', async () => {
     await render(() => of(page([item('a'), item('b')], 45)))
     expect(el().querySelector('h1')?.textContent).toContain('Restaurants')
-    expect(el().querySelectorAll('app-restaurant-card')).toHaveLength(2)
-    expect(el().querySelector('app-restaurant-row')).toBeNull()
+    expect(el().querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(el().querySelector('p-selectbutton')).toBeNull()
     expect(el().querySelector('app-paginator')?.textContent).toContain('45')
   })
 
@@ -107,24 +105,28 @@ describe('RestaurantsListPageComponent', () => {
     expect(queries[queries.length - 1].q).toBe('grill')
   })
 
-  it('switches to rows and remembers the view', async () => {
+  it('sorts through the header buttons of name, status and branches only', async () => {
     await render(() => of(page([item('a'), item('b')])))
-    const rowsBtn = Array.from(
-      el().querySelectorAll<HTMLElement>(
-        'p-selectbutton [role="radio"], p-selectbutton .p-togglebutton'
-      )
-    ).find((b) => (b.textContent ?? '').includes('Rows'))!
-    rowsBtn.click()
+    const buttons = Array.from(
+      el().querySelectorAll<HTMLButtonElement>('th button.rtb__sort')
+    )
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
+      'Name',
+      'Status',
+      'Branches'
+    ])
+    buttons[2].click()
     await settle()
-    expect(el().querySelectorAll('app-restaurant-row')).toHaveLength(2)
-    expect(el().querySelector('app-restaurant-card')).toBeNull()
-    expect(localStorage.getItem(STORAGE_KEYS.view)).toBe('rows')
-  })
-
-  it('restores the remembered rows view', async () => {
-    localStorage.setItem(STORAGE_KEYS.view, 'rows')
-    await render(() => of(page([item('a')])))
-    expect(el().querySelectorAll('app-restaurant-row')).toHaveLength(1)
+    expect(queries.at(-1)).toMatchObject({
+      sortBy: 'branchCount',
+      sortDir: 'asc'
+    })
+    buttons[2].click()
+    await settle()
+    expect(queries.at(-1)).toMatchObject({ sortDir: 'desc' })
+    expect(
+      el().querySelector('th[aria-sort="descending"]')?.textContent
+    ).toContain('Branches')
   })
 
   it('shows the empty state', async () => {
@@ -146,7 +148,7 @@ describe('RestaurantsListPageComponent', () => {
     fail = false
     retry.click()
     await settle()
-    expect(el().querySelectorAll('app-restaurant-card')).toHaveLength(1)
+    expect(el().querySelectorAll('tbody tr')).toHaveLength(1)
   })
 
   it('a logo error reloads the list once through the store', async () => {

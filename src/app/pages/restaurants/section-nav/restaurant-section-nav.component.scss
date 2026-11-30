@@ -1,0 +1,48 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.rsn {
+  &__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-sm);
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+  }
+
+  &__link {
+    padding-block: 0.25rem;
+    color: var(--primary, currentColor);
+    text-decoration: none;
+    border-block-end: 2px solid transparent;
+
+    &--active {
+      font-weight: var(--fw-bold);
+      color: var(--text);
+      border-block-end-color: var(--primary, currentColor);
+    }
+  }
+
+  &__tag {
+    padding-inline: 0.4rem;
+    font-size: var(--fs-xs, 0.75rem);
+    color: var(--gray-600);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+
+    &--editable {
+      color: var(--primary, currentColor);
+    }
+  }
+}

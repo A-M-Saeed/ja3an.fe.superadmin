@@ -10,6 +10,16 @@
     [summary]="store.summary()"
     (retry)="store.retrySummary()" />
 
+  @if (
+    store.summary().status !== 'ready' || store.summary().data?.failedAttempts
+  ) {
+    <app-failed-attempts-card
+      [failures]="store.summary().data?.failedAttempts ?? null"
+      [status]="store.summary().status"
+      [errorCode]="store.summary().errorCode"
+      (retry)="store.retrySummary()" />
+  }
+
   <div
     class="rev__charts"
     role="group"
@@ -43,4 +53,10 @@
       }
     </app-viz-card>
   </div>
+
+  <app-data-quality-card
+    [report]="store.dataQuality().data"
+    [status]="store.dataQuality().status"
+    [errorCode]="store.dataQuality().errorCode"
+    (retry)="store.retryDataQuality()" />
 </section>

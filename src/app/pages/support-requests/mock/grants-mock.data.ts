@@ -11,6 +11,7 @@ import {
   SEEDED_EXPIRING_NOTIFIED_GRANT_IDS
 } from '@core/notifications/mock/notifications-mock.data'
 import { VALIDITY_MS } from '../grant-rules'
+import type { ComplainType } from '../complain-type'
 import type {
   ChangeKind,
   ChangeTakeOver,
@@ -30,7 +31,8 @@ export const GRANT_IDS = {
   doneRecent: 'a0000000-0000-4000-8000-00000000000a',
   boundaryRed: 'a0000000-0000-4000-8000-00000000000b',
   boundaryLeavesTable: 'a0000000-0000-4000-8000-00000000000c',
-  boundaryExpires: 'a0000000-0000-4000-8000-00000000000d'
+  boundaryExpires: 'a0000000-0000-4000-8000-00000000000d',
+  secondOpen: 'a0000000-0000-4000-8000-00000000000e'
 } as const
 
 /** Mock admins A, B and C (the takeover scenarios). */
@@ -50,6 +52,7 @@ export interface StoredGrant {
   number: number
   restaurantId: string
   message: string
+  complainType: ComplainType
   createdAtMs: number
   expiresAtMs: number
   /** Stored states only. */
@@ -105,6 +108,8 @@ interface SeedGrantSpec {
   id: string
   restaurant: string
   message: string
+  /** Default `support`. */
+  complainType?: ComplainType
   ageMs: number
   status: StoredGrant['status']
   holder?: MockAccount
@@ -129,6 +134,7 @@ const SPECS: readonly SeedGrantSpec[] = [
     id: GRANT_IDS.new2Days,
     restaurant: 'Cairo Kebab',
     message: 'نرجو تعديل ساعات العمل يوم الجمعة.',
+    complainType: 'complaint',
     ageMs: 2.3 * DAY,
     status: 'New',
     version: 1
@@ -137,6 +143,7 @@ const SPECS: readonly SeedGrantSpec[] = [
     id: GRANT_IDS.urgent,
     restaurant: 'Nile Pizza',
     message: 'The call-center number is wrong, please fix it.',
+    complainType: 'complaint',
     ageMs: 6.2 * DAY,
     status: 'New',
     version: 1
@@ -145,6 +152,7 @@ const SPECS: readonly SeedGrantSpec[] = [
     id: GRANT_IDS.new3Days,
     restaurant: 'Abu Ali Grill',
     message: 'نريد تغيير عنوان الفرع الرئيسي.',
+    complainType: 'suggestion',
     ageMs: 3.5 * DAY,
     status: 'New',
     version: 1
@@ -163,6 +171,7 @@ const SPECS: readonly SeedGrantSpec[] = [
     id: GRANT_IDS.inProgressB,
     restaurant: 'Burger Lab',
     message: 'من فضلكم غيّروا اسم الفرع إلى "برجر لاب - المعادي".',
+    complainType: 'suggestion',
     ageMs: 3.2 * DAY,
     status: 'InProgress',
     holder: MOCK_ADMIN_B,
@@ -195,6 +204,7 @@ const SPECS: readonly SeedGrantSpec[] = [
     id: GRANT_IDS.lapsedSubscription,
     restaurant: LAPSED_RESTAURANT,
     message: 'اشتراكنا انتهى لكن نحتاج تعديل وصف المطعم.',
+    complainType: 'complaint',
     ageMs: DAY,
     status: 'New',
     version: 1
@@ -214,6 +224,7 @@ const SPECS: readonly SeedGrantSpec[] = [
     id: GRANT_IDS.boundaryRed,
     restaurant: 'Sushi Zen',
     message: 'Boundary demo: turns red in about 2 minutes.',
+    complainType: 'suggestion',
     ageMs: 6 * DAY - 2 * MINUTE,
     status: 'New',
     version: 1
@@ -231,6 +242,15 @@ const SPECS: readonly SeedGrantSpec[] = [
     restaurant: 'Zamalek Zest',
     message: 'Boundary demo: expires in about 2 minutes.',
     ageMs: 7 * DAY - 2 * MINUTE,
+    status: 'New',
+    version: 1
+  },
+  {
+    id: GRANT_IDS.secondOpen,
+    restaurant: 'Al Sham Restaurant',
+    message: 'Second open request: please fix the delivery fee.',
+    complainType: 'complaint',
+    ageMs: 5 * HOUR,
     status: 'New',
     version: 1
   }
@@ -347,6 +367,7 @@ export function buildGrantsSeed(now: number): {
       number: 1001 + i,
       restaurantId: restaurantNamed(spec.restaurant).id,
       message: spec.message,
+      complainType: spec.complainType ?? 'support',
       createdAtMs,
       expiresAtMs: createdAtMs + VALIDITY_MS,
       status: spec.status,
@@ -366,52 +387,16 @@ export function buildGrantsSeed(now: number): {
     grants.push(g)
     changes[g.id] = buildChanges(g)
   })
-  assertAtMostOneOpenGrantPerRestaurant(grants, now)
   return { grants, changes }
 }
 
-/** An open grant is New or InProgress and not yet expired. */
-function isOpen(g: StoredGrant, now: number): boolean {
-  return g.status !== 'Done' && now < g.expiresAtMs
-}
-
-/** The restaurant ids that currently have an open grant. */
-export function openGrantRestaurantIds(
-  grants: readonly StoredGrant[],
-  now: number
-): Set<string> {
-  return new Set(
-    grants.filter((g) => isOpen(g, now)).map((g) => g.restaurantId)
-  )
-}
-
-/** FR-039: throws when a restaurant has more than one open grant. */
-export function assertAtMostOneOpenGrantPerRestaurant(
-  grants: readonly StoredGrant[],
-  now: number
-): void {
-  const seen = new Set<string>()
-  for (const g of grants) {
-    if (!isOpen(g, now)) continue
-    if (seen.has(g.restaurantId)) {
-      throw new Error(`restaurant ${g.restaurantId} has two open grants`)
-    }
-    seen.add(g.restaurantId)
-  }
-}
-
 /**
- * The restaurant the demo timer (and Part C) uses for a new request: an
- * active, non-failing restaurant with NO open grant, or `undefined`.
+ * The restaurant the demo timer uses for a new request: the first active,
+ * non-failing restaurant. Several open grants per restaurant are allowed
+ * (the owner may send more than one request).
  */
-export function pickRestaurantWithoutOpenGrant(
-  grants: readonly StoredGrant[] = loadGrants(),
-  now: number = mockNow()
-): SeedRestaurant | undefined {
-  const busy = openGrantRestaurantIds(grants, now)
-  return RESTAURANTS_SEED.find(
-    (r) => r.isActive && r.reserved !== 'failing' && !busy.has(r.id)
-  )
+export function pickDemoRestaurant(): SeedRestaurant | undefined {
+  return RESTAURANTS_SEED.find((r) => r.isActive && r.reserved !== 'failing')
 }
 
 function ensureSeeded(): void {
@@ -480,13 +465,13 @@ export function newGrantId(): string {
 }
 
 /**
- * Creates and stores a real New grant (FR-039 callers pass a restaurant with
- * no open grant). It starts at `version` 1, valid for 168 h from `now`.
+ * Creates and stores a real New grant. It starts at `version` 1, valid for 168 h from `now`.
  */
 export function createNewGrant(
   restaurantId: string,
   message: string,
-  now: number = mockNow()
+  now: number = mockNow(),
+  complainType: ComplainType = 'support'
 ): StoredGrant {
   const grants = loadGrants()
   const grant: StoredGrant = {
@@ -494,6 +479,7 @@ export function createNewGrant(
     number: nextGrantNumber(grants),
     restaurantId,
     message,
+    complainType,
     createdAtMs: now,
     expiresAtMs: now + VALIDITY_MS,
     status: 'New',

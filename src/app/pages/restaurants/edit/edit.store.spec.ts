@@ -198,6 +198,26 @@ describe('EditStore', () => {
     expect(store.sectionState('basics')().status).toBe('pristine')
   })
 
+  it('discardUnsaved forgets dirty sections and their registrations', () => {
+    markDirty()
+    expect(store.hasUnsaved()).toBe(true)
+    store.discardUnsaved()
+    expect(store.hasUnsaved()).toBe(false)
+    expect(unsaved.hasUnsaved()).toBe(false)
+    expect(store.sectionState('basics')().status).toBe('pristine')
+  })
+
+  it('discardUnsaved keeps a section whose save is in flight', () => {
+    editApi.updateBasics.mockReturnValue(new Subject())
+    markDirty()
+    void store.save('basics', 'basics', (api, id) =>
+      api.updateBasics(id, {} as never)
+    )
+    store.discardUnsaved()
+    expect(store.sectionState('basics')().status).toBe('saving')
+    expect(unsaved.hasUnsaved()).toBe(true)
+  })
+
   it('Done is blocked while a save is in flight', async () => {
     editApi.updateBasics.mockReturnValue(new Subject())
     void store.save('basics', 'basics', (api, id) =>
@@ -490,6 +510,34 @@ describe('EditStore', () => {
     expect(unsaved.hasUnsaved()).toBe(false)
     dialogClose?.()
     await p2
+  })
+
+  it('a failed save of a section the user already left is not re-registered or shown', async () => {
+    const late = new Subject<EditResponse<unknown>>()
+    editApi.updateBasics.mockReturnValue(late)
+    markDirty('basics')
+    const p = store.save('basics', 'basics', (api, id) =>
+      api.updateBasics(id, {} as never)
+    )
+    // The leave guard ran while saving: Leave clears the registrations.
+    unsaved.clearAll()
+    store.discardUnsaved()
+    late.error(new ApiError({ status: 500, code: 'Server' }))
+    expect(await p).toBe(false)
+    expect(unsaved.hasUnsaved()).toBe(false)
+    expect(store.hasUnsaved()).toBe(false)
+    expect(store.sectionState('basics')().status).toBe('pristine')
+    expect(store.sectionState('basics')().message).toBeNull()
+  })
+
+  it('a failed save still shows its error when its section was not left', async () => {
+    editApi.updateBasics.mockReturnValue(fail('Server'))
+    markDirty('basics')
+    await store.save('basics', 'basics', (api, id) =>
+      api.updateBasics(id, {} as never)
+    )
+    expect(store.sectionState('basics')().status).toBe('error')
+    expect(unsaved.hasUnsaved()).toBe(true)
   })
 
   it('text typed during an in-flight save stays dirty and registered', async () => {

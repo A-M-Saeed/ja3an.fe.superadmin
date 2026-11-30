@@ -49,8 +49,9 @@ describe('SidebarComponent', () => {
         provideRouter(
           [
             'revenue',
-            'restaurants-sales',
+            'restaurants-revenue',
             'users',
+            'platform-staff',
             'restaurants',
             'support-requests'
           ].map((path) => ({ path, component: DummyComponent }))
@@ -71,19 +72,21 @@ describe('SidebarComponent', () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it('lists the five pages in order', async () => {
+  it('lists the six pages in order', async () => {
     await create()
     expect(links().map((a) => a.textContent?.trim())).toEqual([
       'Revenue',
-      'Restaurants sales',
-      'Users',
+      'Restaurants revenue',
+      'Restaurant owners',
+      'Platform staff',
       'Restaurants',
       'Support requests'
     ])
     expect(links().map((a) => a.getAttribute('href'))).toEqual([
       '/revenue',
-      '/restaurants-sales',
+      '/restaurants-revenue',
       '/users',
+      '/platform-staff',
       '/restaurants',
       '/support-requests'
     ])
@@ -95,14 +98,14 @@ describe('SidebarComponent', () => {
     await fixture.whenStable()
     const active = links().filter((a) => a.classList.contains('is-active'))
     expect(active).toHaveLength(1)
-    expect(active[0].textContent?.trim()).toBe('Users')
+    expect(active[0].textContent?.trim()).toBe('Restaurant owners')
     expect(active[0].getAttribute('aria-current')).toBe('page')
 
-    await router.navigateByUrl('/restaurants-sales')
+    await router.navigateByUrl('/restaurants-revenue')
     await fixture.whenStable()
     const next = links().filter((a) => a.classList.contains('is-active'))
     expect(next.map((a) => a.textContent?.trim())).toEqual([
-      'Restaurants sales'
+      'Restaurants revenue'
     ])
   })
 

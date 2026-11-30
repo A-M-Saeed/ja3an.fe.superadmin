@@ -1,4 +1,5 @@
 import type { LoginValue } from '../auth-api.types'
+import { MANAGE_PLATFORM_USERS } from '../user-admin-rules'
 
 /** Mock-only. Reached through the mock registry, never by production code. */
 
@@ -38,7 +39,7 @@ export const MOCK_ADMINS: readonly MockAccount[] = [
     email: 'admin.one' + MOCK_EMAIL_DOMAIN,
     password: 'AdminOne#2026',
     roles: ['SystemOwner'],
-    permissions: PLATFORM_PERMISSIONS
+    permissions: [...PLATFORM_PERMISSIONS, MANAGE_PLATFORM_USERS]
   },
   {
     id: '22222222-2222-4222-8222-bbbbbbbbbbb2',

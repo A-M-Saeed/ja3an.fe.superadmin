@@ -1,0 +1,106 @@
+// Dashboard (restaurants revenue) tokens: the --dash-* surfaces and the
+// --viz-* chart colours. Light values follow the portal tokens; the dark and
+// blue themes override them under [data-theme]. Canvas colours are read from
+// these tokens (shared/components/charts/viz-theme.ts).
+:root {
+  --viz-series-1: #7a3b76;
+  --viz-series-2: #e8692e;
+  --viz-series-3: #0e9488;
+  --viz-series-4: #2f78c4;
+  --viz-series-5: #b8860b;
+  --viz-series-6: #d6457f;
+  --viz-other: #a99dad;
+  --viz-previous: #a99dad;
+  --viz-average: #3f3844;
+  --viz-grid: #efeaf0;
+  --viz-seq-1: #f1e6f0;
+  --viz-seq-2: #ddc3da;
+  --viz-seq-3: #c39bbf;
+  --viz-seq-4: #a06c9c;
+  --viz-seq-5: #7a3b76;
+  --viz-seq-6: #4f1c4c;
+  --viz-critical: #b42318;
+  --viz-critical-bg: #fdecea;
+  --viz-good: var(--status-success);
+  --viz-good-bg: #e5f2ee;
+  --viz-warning: var(--notice-text);
+  --viz-warning-bg: #fff0e8;
+  --viz-skeleton: #eee9ef;
+
+  --dash-page: var(--page-bg);
+  --dash-surface: var(--surface);
+  --dash-subtle: var(--surface-subtle);
+  --dash-ink: var(--text);
+  --dash-muted: var(--gray-600);
+  --dash-line: var(--line);
+  --dash-on-ink: var(--white);
+  --dash-primary: var(--primary);
+  --dash-shadow:
+    0 1px 2.5px rgba(28, 26, 23, 0.06), 0 4px 10px rgba(28, 26, 23, 0.04);
+  --dash-tooltip-shadow: 0 8px 20px rgba(28, 26, 23, 0.1);
+}
+
+[data-theme='dark'] {
+  --viz-series-1: #b866b2;
+  --viz-series-2: #db6b33;
+  --viz-series-3: #16a597;
+  --viz-series-4: #5aa0ef;
+  --viz-series-5: #e0b43a;
+  --viz-series-6: #f07aa8;
+  --viz-other: #8c8290;
+  --viz-previous: #8c8290;
+  --viz-average: #e6dfe9;
+  --viz-grid: #333036;
+  --viz-seq-1: #7e4679;
+  --viz-seq-2: #965890;
+  --viz-seq-3: #b070a9;
+  --viz-seq-4: #c98dc2;
+  --viz-seq-5: #e0aeda;
+  --viz-seq-6: #f3d3ee;
+  --viz-critical: #f97066;
+  --viz-critical-bg: #3a2220;
+  --viz-good: #5cc5a7;
+  --viz-good-bg: #1d3a33;
+  --viz-warning: #f0a37a;
+  --viz-warning-bg: #3b2a20;
+  --viz-skeleton: #343238;
+
+  --dash-page: #1b1c1e;
+  --dash-surface: #242527;
+  --dash-subtle: #2e2d31;
+  --dash-ink: #f2eef3;
+  --dash-muted: #b3a9b6;
+  --dash-line: #3a363d;
+  --dash-on-ink: #1b1c1e;
+  --dash-primary: #e0aeda;
+  --dash-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.3), 0 4px 10px rgba(0, 0, 0, 0.2);
+  --dash-tooltip-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='blue'] {
+  --viz-series-1: #1f5fbf;
+  --viz-series-2: #e8692e;
+  --viz-series-3: #0e9488;
+  --viz-series-4: #7a3b76;
+  --viz-seq-1: #e6eefb;
+  --viz-seq-2: #c3d6f3;
+  --viz-seq-3: #94b6e8;
+  --viz-seq-4: #5f90d6;
+  --viz-seq-5: #1f5fbf;
+  --viz-seq-6: #123b7a;
+  --dash-primary: #1f5fbf;
+}
+
+// Reduced motion: nothing moves, scales, draws or counts; content appears in
+// its final state (charts handle their canvas and count-up in TypeScript).
+@media (prefers-reduced-motion: reduce) {
+  .viz-motion,
+  .viz-motion * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+[data-theme='dark'] app-restaurants-revenue-page {
+  background-color: var(--dash-page);
+}

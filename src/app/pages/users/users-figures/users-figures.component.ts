@@ -13,9 +13,9 @@ import type { ResourceStatus } from '@shared/models/resource'
 import type { UsersSummary } from '../users-api.types'
 
 /**
- * The five user figures: customer accounts (per restaurant, never listed),
- * restaurant owners, restaurant staff, platform users and new sign-ups in the
- * period. Presentational: the page passes the summary and its load state.
+ * The four owner-page figures: customer accounts (per restaurant, never listed),
+ * restaurant owners, restaurant staff and new sign-ups in the period (platform
+ * users are shown on the Platform staff page). Presentational: the page passes the summary and its load state.
  * Skeleton tiles while loading, one error with Retry when it failed. No usage
  * time or last-login tile.
  */
