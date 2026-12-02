@@ -111,6 +111,23 @@ describe('grant-edit-api mappers', () => {
     expect('taxRatePercent' in body).toBe(false)
   })
 
+  it('toSettingsRequest omits the currency key when none is chosen', () => {
+    const base = {
+      enableTax: true,
+      taxRatePercent: 14,
+      enableOnlinePayment: false,
+      enableCashOnDelivery: true,
+      restaurantUnderConstruction: false
+    }
+    for (const currency of ['', null, undefined]) {
+      const body = toSettingsRequest({
+        ...base,
+        currency: currency as unknown as string
+      })
+      expect('currency' in body).toBe(false)
+    }
+  })
+
   it('toBranchInfoRequest always sends the four flags and no read-only member', () => {
     const body = toBranchInfoRequest({
       nameAr: 'فرع',

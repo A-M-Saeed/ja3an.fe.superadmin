@@ -299,10 +299,20 @@ describe('RevenueMockService', () => {
       )
     })
 
-    it('counts retried invoices (2 or more failures) and a nameless restaurant', async () => {
+    it('counts retried sessions (parent retry count >= 2) and a nameless restaurant', async () => {
       const d = day(FAILURE_DEMO_DAYS_BEFORE)
       const f = (await summary({ from: d, to: d })).failedAttempts!
-      expect(f.retried).toBeGreaterThanOrEqual(1)
+      const seed = revenueSeed()
+      const retryOf = new Map(
+        seed.parentPayments.map((p) => [p.id, p.retryCount])
+      )
+      const expected = seed.failedAttempts.filter(
+        (a) => a.date === d && (retryOf.get(a.parentPaymentId) ?? 0) >= 2
+      ).length
+      expect(f.retried).toBe(expected)
+      // The restaurant-7 demo parent failed 4 times: its 4 sessions all count.
+      expect(f.retried).toBeGreaterThanOrEqual(4)
+      expect(f.retried).toBeLessThanOrEqual(f.total)
       expect(f.topRestaurants[0].count).toBeGreaterThanOrEqual(4)
       expect(f.topRestaurants[0].name).toBeNull()
       expect(f.topRestaurants.length).toBeLessThanOrEqual(5)

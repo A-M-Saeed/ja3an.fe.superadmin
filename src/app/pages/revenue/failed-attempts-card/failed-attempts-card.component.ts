@@ -13,7 +13,7 @@ import { sharePercent, toRailRows } from '../revenue.mappers'
 
 /**
  * Why payments failed in the period: reasons (plain text, truncated with the
- * full text in `title`), payment rails, retried invoices and the restaurants
+ * full text in `title`), payment rails, retried sessions and the restaurants
  * with the most failures. It rides on the summary request, so it loads and
  * fails with the figures and shares their Retry.
  */

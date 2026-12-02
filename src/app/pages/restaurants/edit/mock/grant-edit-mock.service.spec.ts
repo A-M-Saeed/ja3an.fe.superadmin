@@ -532,6 +532,21 @@ describe('GrantEditMockService', () => {
       expect(res.section.currency).toBe(c)
     })
 
+    it('accepts a request without Currency and leaves the stored currency unchanged', async () => {
+      const id = grantFor('Falafel House')
+      const before = (await firstValueFrom(svc.updateSettings(id, settings())))
+        .section.currency
+      const noCurrency: Record<string, unknown> = settings({
+        enableTax: false
+      })
+      delete noCurrency['currency']
+      const res = await firstValueFrom(
+        svc.updateSettings(id, noCurrency as never)
+      )
+      expect(res.section.currency).toBe(before)
+      expect(res.section.enableTax).toBe(false)
+    })
+
     it('rejects another currency', async () => {
       const id = grantFor('Falafel House')
       const e = await errorOf(

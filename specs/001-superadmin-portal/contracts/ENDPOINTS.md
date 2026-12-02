@@ -72,4 +72,4 @@ Phase applies to the platform dashboard only: phase 1 is the minimum for the Res
 ## Not numbered
 
 - `Restaurants/List` sorting (`sortBy` / `sortDir`) stays proposed in [proposed/restaurants-list-sort.md](proposed/restaurants-list-sort.md) (additive parameters of D5, no endpoint of its own). `Users/Search` has no sort parameters.
-- The additive field `Revenue/Summary.failedAttempts` belongs to D1 (see `proposed/revenue-data-quality-and-failures.md`).
+- The additive field `Revenue/Summary.failedAttempts` belongs to D1 (see `proposed/revenue-data-quality-and-failures.md`). `failedAttempts.retried` (final, 2026-12-02) = failed sessions in the period whose parent payment has `retry_count >= 2` (not distinct invoices).

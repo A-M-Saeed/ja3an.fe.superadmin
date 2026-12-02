@@ -308,7 +308,7 @@
     "failures": {
       "title": "Why payments failed",
       "total": "{{count}} failed attempts in this period",
-      "retried": "{{count}} invoices retried (2 or more failed tries)",
+      "retried": "{{count}} failed attempts on payments that failed 2 or more times",
       "byReason": "By reason",
       "byRail": "By payment method",
       "topRestaurants": "Restaurants with most failures",

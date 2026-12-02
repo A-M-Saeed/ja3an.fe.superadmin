@@ -271,7 +271,9 @@ describe('RevenuePageComponent', () => {
       await render()
       const text = card().textContent ?? ''
       expect(text).toContain('2 failed attempts')
-      expect(text).toContain('1 invoices retried')
+      expect(text).toContain(
+        '1 failed attempts on payments that failed 2 or more times'
+      )
       expect(text).toContain('Card')
       expect(text).toContain('Unknown')
     })

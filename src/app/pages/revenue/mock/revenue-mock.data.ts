@@ -35,12 +35,24 @@ export interface MockPayment {
 export interface MockFailedAttempt {
   id: string
   invoiceId: string
+  /** The parent subscription payment (`MockParentPayment.id`) that failed. */
+  parentPaymentId: string
   restaurantId: string
   date: string
   /** One of the fixed template texts of the backend; `''` when unknown. */
   reason: string
   /** `Card`, `Fawry`, `MobileWallets` or `null` (rarely). */
   rail: string | null
+}
+
+/**
+ * The parent subscription payment of failed sessions. `retryCount` lives only
+ * here (never on a session) and grows with every failure: the first failure
+ * makes it 1.
+ */
+export interface MockParentPayment {
+  id: string
+  retryCount: number
 }
 
 /** One flagged row behind a data quality check (period checks are dated). */
@@ -74,6 +86,7 @@ export interface RevenueSeed {
   seedDate: string
   payments: MockPayment[]
   failedAttempts: MockFailedAttempt[]
+  parentPayments: MockParentPayment[]
   qualityIssues: MockQualityIssue[]
 }
 
@@ -204,6 +217,7 @@ export function generateRevenueSeed(seedDate: string): RevenueSeed {
         failedAttempts.push({
           id: `fail-${n}`,
           invoiceId,
+          parentPaymentId: invoiceId,
           restaurantId: restaurantId(restaurant),
           date,
           reason: FAILURE_REASONS[n % FAILURE_REASONS.length],
@@ -222,6 +236,7 @@ export function generateRevenueSeed(seedDate: string): RevenueSeed {
     failedAttempts.push({
       id: `fail-demo-${i}`,
       invoiceId: 'inv-fail-demo',
+      parentPaymentId: 'inv-fail-demo',
       restaurantId: restaurantId(NAMELESS_RESTAURANT),
       date: failDay,
       reason: FAILURE_REASONS[i % FAILURE_REASONS.length],
@@ -260,6 +275,7 @@ export function generateRevenueSeed(seedDate: string): RevenueSeed {
   failedAttempts.push({
     id: 'fail-empty-reason',
     invoiceId: 'inv-fail-empty',
+    parentPaymentId: 'inv-fail-empty',
     restaurantId: restaurantId(3),
     date: addDays(seedDate, -200),
     reason: '',
@@ -276,7 +292,19 @@ export function generateRevenueSeed(seedDate: string): RevenueSeed {
   )
   payments.sort((a, b) => a.date.localeCompare(b.date))
   failedAttempts.sort((a, b) => a.date.localeCompare(b.date))
-  return { seedDate, payments, failedAttempts, qualityIssues }
+  // The parent's retry count grows with each of its failures (first = 1).
+  const retryCounts = new Map<string, number>()
+  failedAttempts.forEach((a) =>
+    retryCounts.set(
+      a.parentPaymentId,
+      (retryCounts.get(a.parentPaymentId) ?? 0) + 1
+    )
+  )
+  const parentPayments = [...retryCounts].map(([id, retryCount]) => ({
+    id,
+    retryCount
+  }))
+  return { seedDate, payments, failedAttempts, parentPayments, qualityIssues }
 }
 
 let cache: RevenueSeed | null = null

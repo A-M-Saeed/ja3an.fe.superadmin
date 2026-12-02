@@ -309,7 +309,7 @@ export class RevenueMockService implements RevenueApi {
     )
   }
 
-  /** Reasons and rails by count (desc), top 5 restaurants, retried invoices. */
+  /** Reasons and rails by count (desc), top 5 restaurants, retried sessions. */
   private failedBreakdown(from: string, to: string): FailedAttempts {
     const rows = this.failedIn(from, to)
     const total = rows.length
@@ -351,14 +351,13 @@ export class RevenueMockService implements RevenueApi {
       (r) => r.restaurantId
     ).slice(0, 5)
 
-    // retry_count counts every failure of the invoice, so 2+ means retried.
-    const perInvoice = new Map<string, number>()
-    revenueSeed().failedAttempts.forEach((a) =>
-      perInvoice.set(a.invoiceId, (perInvoice.get(a.invoiceId) ?? 0) + 1)
+    // Failed sessions (not distinct invoices) whose PARENT payment has
+    // retry_count >= 2; the count lives on the parent, never on a session.
+    const retryCount = new Map(
+      revenueSeed().parentPayments.map((p) => [p.id, p.retryCount])
     )
-    const invoices = new Set(rows.map((a) => a.invoiceId))
-    const retried = [...invoices].filter(
-      (id) => (perInvoice.get(id) ?? 0) >= 2
+    const retried = rows.filter(
+      (a) => (retryCount.get(a.parentPaymentId) ?? 0) >= 2
     ).length
     return { total, byReason, byRail, retried, topRestaurants }
   }

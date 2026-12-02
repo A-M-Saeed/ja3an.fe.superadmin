@@ -60,9 +60,12 @@ export interface OrderingSettingsRequest {
   confirmMenuOnly: boolean
 }
 
-/** The tax rate is never sent. */
+/**
+ * The tax rate is never sent. `currency` is omitted (never `''`) when no
+ * currency is chosen: the stored value stays unchanged.
+ */
 export interface SettingsRequest {
-  currency: string
+  currency?: string
   enableTax: boolean
   enableOnlinePayment: boolean
   enableCashOnDelivery: boolean

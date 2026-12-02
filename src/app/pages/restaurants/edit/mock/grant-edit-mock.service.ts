@@ -500,9 +500,12 @@ export class GrantEditMockService implements GrantEditApi {
     // `taxRatePercent` (or anything else not listed) is never applied.
     const raw = body as unknown as Rec
     const errors = new FieldErrors()
+    // An omitted `currency` means "unchanged"; a present one must be valid.
+    const currencySent = raw['currency'] !== undefined
     if (
-      typeof raw['currency'] !== 'string' ||
-      !CURRENCIES.includes(raw['currency'])
+      currencySent &&
+      (typeof raw['currency'] !== 'string' ||
+        !CURRENCIES.includes(raw['currency']))
     ) {
       errors.add('currency')
     }
@@ -522,7 +525,7 @@ export class GrantEditMockService implements GrantEditApi {
     }
     errors.throwIfAny()
     const settings = details.settings
-    settings.currency = body.currency
+    if (currencySent) settings.currency = body.currency as string
     settings.enableTax = body.enableTax
     settings.enableOnlinePayment = body.enableOnlinePayment
     settings.enableCashOnDelivery = body.enableCashOnDelivery
