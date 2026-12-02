@@ -1,6 +1,6 @@
-# Proposed: sort on `GET SuperAdmin/Restaurants/List`
+# Sort on `GET SuperAdmin/Restaurants/List` (ACCEPTED by backend, additive)
 
-**Status**: PROPOSED - needs backend team decision (2026-11-30). Not part of the agreed Draft v2 dashboards contract. The portal ships the UI and the mock against it; the HTTP service sends the two query parameters only when the user clicks a sortable header.
+**Status**: ACCEPTED by the backend as an ADDITIVE change to Endpoint 5 (decision 2026-12-02; proposed 2026-11-30). It is not part of the original Draft v2 dashboards contract and has no endpoint number of its own. The portal ships the UI and the mock against it; the HTTP service sends the two query parameters only when the user clicks a sortable header.
 
 **Parent contract**: [../superadmin-dashboards-api.md](../superadmin-dashboards-api.md), Endpoint 5. **Feature**: [../../spec.md](../../spec.md) FR-036.
 
@@ -32,7 +32,7 @@ Rules:
 
 - Clicking a sortable header (name, active status, branches) sorts ascending; clicking the same header again flips to descending; the page returns to 1. `aria-sort` reflects the state.
 - No sort params are sent until the user clicks (the default order applies).
-- If the backend declines the proposal, remove the three header buttons (`restaurants-table.component.html`), `sortBy`/`sortDir` from `RestaurantsQuery`, the HTTP service and the mock, and this file; nothing else depends on them.
+- The backend accepted the parameters, so the three header buttons, `sortBy`/`sortDir` in `RestaurantsQuery`, the HTTP service and the mock stay as built.
 
 ## Mock obligations
 

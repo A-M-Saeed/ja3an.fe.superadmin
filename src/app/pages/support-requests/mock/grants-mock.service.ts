@@ -140,7 +140,7 @@ export class GrantsMockService implements GrantsApi {
         pageSize < 1 ||
         pageSize > MAX_GRANTS_PAGE_SIZE
       ) {
-        invalidField('pageSize')
+        throw fail('SuperAdmin.Paging.Invalid', 400)
       }
       const tab = query.tab ?? 'all'
       if (!GRANT_TABS.includes(tab)) invalidField('tab')
@@ -280,14 +280,14 @@ export class GrantsMockService implements GrantsApi {
       mockGuard('grants', 'Grants.getChanges')
       const grant = this.requireGrant(id)
       if (!Number.isInteger(pageNumber) || pageNumber < 1) {
-        invalidField('pageNumber')
+        throw fail('SuperAdmin.Paging.Invalid', 400)
       }
       if (
         !Number.isInteger(pageSize) ||
         pageSize < 1 ||
         pageSize > CHANGES_PAGE_SIZE
       ) {
-        invalidField('pageSize')
+        throw fail('SuperAdmin.Paging.Invalid', 400)
       }
       const sorted = [...loadChanges(id)].sort(
         (a, b) => a.atMs - b.atMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)

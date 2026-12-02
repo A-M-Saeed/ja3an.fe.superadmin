@@ -80,13 +80,17 @@ export class UserAccountsMockService implements UserAccountsApi {
     return respond(() => {
       mockGuard('edit', 'UserAccounts.resetPassword')
       const actor = this.actor()
-      // Order: permission, existence, own account, then the matrix.
+      // Fixed backend order: permission, existence (404), own account (409),
+      // then the matrix (403; a platform target is refused for now).
       if (!canChangePlatformRoles(actor.permissions)) {
         throw forbidden(MANAGE_PLATFORM_USERS)
       }
       const target = this.find(id)
       if (target.id === actor.id) {
         throw fail(USER_ACCOUNT_ERROR.cannotResetOwnPassword, 409)
+      }
+      if (target.userType === 'PlatformUser') {
+        throw fail(USER_ACCOUNT_ERROR.resetNotAllowed, 403)
       }
       const targetKind = RESET_KIND[target.userType]
       if (!targetKind) throw fail(USER_ACCOUNT_ERROR.resetNotAllowed, 403)

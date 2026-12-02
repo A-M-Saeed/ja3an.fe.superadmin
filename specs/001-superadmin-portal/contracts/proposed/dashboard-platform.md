@@ -171,7 +171,7 @@ The period is `[from, to]`; the **previous period** is the same number of days e
 - `payments.other` is `null` or omitted when there are no such orders. `payments.refunded` counts refunded orders and amounts of the **period** (by refund processed date) and is never subtracted from `revenue`.
 - `restaurantCount` (top level) = restaurants of the **selection** with sales in the period.
 - `series.byRestaurant`, `byRestaurantTruncated` and `totalSelected` are **additive** and optional: sent only with 2 or more `restaurantIds` (see "Restaurant lines"). `platformAverage.kpis` and `platformAverage.series` (current **and** previous) are what the portal renders when nothing is selected, so they must always be filled (an unchanged definition: restaurants of the currency with sales greater than 0, the selected ones included).
-- **Open decision: the 6-line cap.** More than 6 colour-distinct lines are unreadable, so the portal draws the top 6 by revenue and shows "Showing top 6 of N". The alternatives are a different cap (4 or 8), letting the user choose which restaurants to plot, or one stacked/total line above a threshold. Until decided the cap is 6 (`MAX_RESTAURANT_LINES` in the portal; the server applies it so the payload stays small).
+- **Decided: the 6-line cap (accepted by the backend, 2026-12-02).** More than 6 colour-distinct lines are unreadable, so the top 6 by revenue are drawn with "Showing top 6 of N". The server applies the cap so the payload stays small (`MAX_RESTAURANT_LINES = 6` in the portal, which also keeps its own slice).
 - Errors: see the table below.
 
 ### #36 GET `SuperAdmin/Dashboard/RestaurantsRanking` (phase 1)

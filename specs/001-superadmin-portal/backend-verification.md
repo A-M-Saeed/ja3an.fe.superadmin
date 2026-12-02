@@ -153,7 +153,7 @@ Abbreviations: `CB/` = `Ja3an_CoreBussiness/`; Domain entities are in `CB/Ja3an_
       3. New super-admin handlers insert their own audit row before commit.
       4. A column or separate store for the grant number and for values larger than 8,000 characters.
       5. Leave `restaurant_id` null for platform-only rows.
-14. **Idempotency-Key**
+14. **Idempotency-Key** (the super-admin API has none; the restaurant-side `CreateSupport` accepts an OPTIONAL `Idempotency-Key` header, absent = current behaviour, and returns `number`; backend decision 2026-12-02)
     - A table exists, but no filter or attribute. `IdempotencyRecord` has a unique `Key` (Guid) and a `Response` string, and `LockAsync` takes an advisory lock inside an open transaction.
     - Header handling is per controller (`WebOrderController`, `PosOrdersController`). The pattern to copy is `Application/PosOrders/PosOrderIdempotency.cs`.
     - Not implemented: a 24-hour retention (no expiry column and no cleanup), route or user scoping, and a 422 `KeyReused` (a mismatch becomes 400).
@@ -488,3 +488,5 @@ Never return phone, mobile, `national_id` or `pin_code`.
 9. Login: should the backend reject non-platform users on the portal login (affects the shared `User/Login`), and should captcha be enforced?
 10. Which error envelope does the frontend mock use: the real `Result<T>` or a new one that this backend must implement?
 11. Not verified by the agents: `GetRestaurantSettings` and `GetAllRestaurantSettings` authorization (the `[Authorize]` lines are commented out; earlier I reported them as anonymous), whether delivery-zone deletion is soft, and the live JSON form of dates (`Z` vs `+00:00`).
+
+**Update 2026-12-02 (backend decisions).** One paging error for every paged list: 400 `SuperAdmin.Paging.Invalid`. Reset password for PlatformUser targets is refused for now (403 `SuperAdmin.Users.ResetNotAllowed`, Result body) until the Keycloak realm for platform users is confirmed. `Restaurants/List` `sortBy`/`sortDir` (additive) and the 6-line cap of `series.byRestaurant` are accepted. `ManagePlatformUsers` stays held by SystemOwner, SystemAdmin and SystemSupport; product confirms or narrows before production. `CreateSupport` (restaurant side) accepts an optional `Idempotency-Key` and returns `number`. Data-quality Items of `duplicateInvoiceRows` list the surplus rows only.

@@ -609,7 +609,6 @@
     "platformStaff": {
       "title": "موظفو المنصة",
       "empty": "لا يوجد موظفون للمنصة.",
-      "actions": "الإجراءات",
       "you": "أنت",
       "changeRole": "تغيير الدور",
       "changeRoleTitle": "تغيير الدور",

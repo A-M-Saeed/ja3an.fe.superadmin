@@ -266,30 +266,40 @@ describe('UserAccountsMockService', () => {
   })
 
   describe('resetPassword matrix', () => {
-    it('SystemOwner and SystemAdmin reset owners, staff and platform users', async () => {
+    it('SystemOwner and SystemAdmin reset owners and staff', async () => {
       for (const who of [OWNER, ADMIN]) {
         actor = who
         await reset(owners()[0].id)
         await reset(staff()[0].id)
-        await reset(plain('SystemSupport').id)
       }
-      expect(svc.resets).toHaveLength(6)
+      expect(svc.resets).toHaveLength(4)
       expect(svc.resets[0]).toEqual({ targetId: owners()[0].id, byId: OWNER })
     })
 
-    it('SystemSupport resets owners and staff, never platform users', async () => {
+    it('SystemSupport resets owners and staff', async () => {
       actor = SUPPORT
       await reset(owners()[0].id)
       await reset(staff()[0].id)
-      for (const t of [plain('SystemAdmin'), platform()[0]]) {
-        const e = await errorOf(reset(t.id))
-        expect(e.code).toBe('SuperAdmin.Users.ResetNotAllowed')
-        expect(e.status).toBe(403)
-      }
       expect(svc.resets).toHaveLength(2)
     })
 
-    it('nobody resets himself', async () => {
+    it('a PlatformUser target is refused for every actor (403 ResetNotAllowed)', async () => {
+      for (const who of [OWNER, ADMIN, SUPPORT]) {
+        actor = who
+        for (const t of [
+          plain('SystemAdmin'),
+          plain('SystemSupport'),
+          ...platform().filter((u) => u.id !== who)
+        ]) {
+          const e = await errorOf(reset(t.id))
+          expect(e.code).toBe('SuperAdmin.Users.ResetNotAllowed')
+          expect(e.status).toBe(403)
+        }
+      }
+      expect(svc.resets).toHaveLength(0)
+    })
+
+    it('nobody resets himself (409, own account before the matrix)', async () => {
       for (const who of [OWNER, ADMIN, SUPPORT]) {
         actor = who
         const e = await errorOf(reset(who))
@@ -297,6 +307,14 @@ describe('UserAccountsMockService', () => {
         expect(e.status).toBe(409)
       }
       expect(svc.resets).toHaveLength(0)
+    })
+
+    it('checks the own account before the matrix', async () => {
+      // SystemSupport resetting himself: 409, not the matrix 403.
+      actor = SUPPORT
+      const e = await errorOf(reset(SUPPORT))
+      expect(e.code).toBe('SuperAdmin.Users.CannotResetOwnPassword')
+      expect(e.status).toBe(409)
     })
 
     it('refuses an actor without ManagePlatformUsers with the permission 403', async () => {
@@ -320,16 +338,8 @@ describe('UserAccountsMockService', () => {
       }
     })
 
-    it('checks the own account before the matrix', async () => {
-      // SystemSupport resetting himself: 409, not the matrix 403.
-      actor = SUPPORT
-      const e = await errorOf(reset(SUPPORT))
-      expect(e.code).toBe('SuperAdmin.Users.CannotResetOwnPassword')
-      expect(e.status).toBe(409)
-    })
-
     it('answers the matrix refusal as a Result body, unlike the permission 403', async () => {
-      actor = SUPPORT
+      actor = OWNER
       const e = await errorOf(reset(plain('SystemAdmin').id))
       expect(e.status).toBe(403)
       expect(e.code).toBe('SuperAdmin.Users.ResetNotAllowed')

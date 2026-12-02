@@ -609,7 +609,6 @@
     "platformStaff": {
       "title": "Platform staff",
       "empty": "No platform staff found.",
-      "actions": "Actions",
       "you": "You",
       "changeRole": "Change role",
       "changeRoleTitle": "Change role",

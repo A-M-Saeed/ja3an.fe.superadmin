@@ -44,7 +44,7 @@ describe('user admin rules', () => {
       })
 
     it('needs the permission even when the matrix allows', () => {
-      expect(run([MANAGE_PLATFORM_USERS], 'SystemOwner', 'platform')).toBe(true)
+      expect(run([MANAGE_PLATFORM_USERS], 'SystemOwner', 'owner')).toBe(true)
       expect(run(['PlatformAdministration'], 'SystemOwner', 'owner')).toBe(
         false
       )
@@ -52,7 +52,7 @@ describe('user admin rules', () => {
     })
 
     it('needs the matrix even when the permission is held', () => {
-      expect(run([MANAGE_PLATFORM_USERS], 'SystemSupport', 'platform')).toBe(
+      expect(run([MANAGE_PLATFORM_USERS], 'SystemOwner', 'platform')).toBe(
         false
       )
       expect(run([MANAGE_PLATFORM_USERS], 'SystemSupport', 'owner')).toBe(true)
@@ -72,18 +72,22 @@ describe('user admin rules', () => {
         targetKind
       })
 
-    it('SystemOwner and SystemAdmin reset owners, staff and platform users', () => {
+    it('SystemOwner and SystemAdmin reset owners and staff', () => {
       for (const role of ['SystemOwner', 'SystemAdmin']) {
         expect(check(role, 'owner')).toBe('allowed')
         expect(check(role, 'staff')).toBe('allowed')
-        expect(check(role, 'platform')).toBe('allowed')
       }
     })
 
-    it('SystemSupport resets owners and staff, never platform users', () => {
+    it('SystemSupport resets owners and staff', () => {
       expect(check('SystemSupport', 'owner')).toBe('allowed')
       expect(check('SystemSupport', 'staff')).toBe('allowed')
-      expect(check('SystemSupport', 'platform')).toBe('forbidden')
+    })
+
+    it('platform users are refused for every actor for now', () => {
+      for (const role of ['SystemOwner', 'SystemAdmin', 'SystemSupport']) {
+        expect(check(role, 'platform')).toBe('forbidden')
+      }
     })
 
     it('nobody resets himself', () => {
@@ -97,7 +101,8 @@ describe('user admin rules', () => {
     it('a non-platform role is refused and the legacy Admin counts as owner', () => {
       expect(check('RestaurantOwner', 'owner')).toBe('forbidden')
       expect(check('RestaurantOwner', 'staff')).toBe('forbidden')
-      expect(check('Admin', 'platform')).toBe('allowed')
+      expect(check('Admin', 'owner')).toBe('allowed')
+      expect(check('Admin', 'platform')).toBe('forbidden')
     })
   })
 })

@@ -167,7 +167,7 @@ A super admin opens page 4 to browse and search all restaurants, and opens one t
 
 **Acceptance Scenarios**:
 
-1. **Given** page 4, **Then** restaurants appear in one table (logo, name, plan, status, branch count); there is no view toggle. The name, status and branches headers are clickable to sort (proposed server sort); the plan header is not.
+1. **Given** page 4, **Then** restaurants appear in one table (logo, name, plan, status, branch count); there is no view toggle. The name, status and branches headers are clickable to sort (server sort, accepted by the backend); the plan header is not.
 2. **Given** each card/row, **Then** it shows logo (with a placeholder if missing), name (in the current language), current plan (the product name, Ja3an or Ja3an Connect, plus paid or free), active status, and number of branches.
 3. **Given** the search box, **When** the user types, **Then** the list filters by restaurant name (Arabic or English; up to 100 characters, leading and trailing spaces ignored, whitespace-only means no filter); the list is paged (20 per page by default, with 10, 20 or 50 available) and the page count/total is shown.
 4. **Given** a restaurant is opened, **Then** its details are shown read-only in sections:
@@ -341,7 +341,7 @@ _History and notifications_
 
 **Restaurants directory (P5)**
 
-- **FR-036**: Page 4 MUST list restaurants in one table (no cards, no view toggle), with search and paging (20 per page by default, with 10, 20 or 50 available); columns are logo, name, current plan (product name plus paid/free), active status, and number of branches. The name, active and branch-count headers sort on the server (PROPOSED, not yet backend-approved: see `contracts/proposed/restaurants-list-sort.md`); the plan column is not sortable because the plan comes from Kill Bill for the visible page only. The default order is name, then id.
+- **FR-036**: Page 4 MUST list restaurants in one table (no cards, no view toggle), with search and paging (20 per page by default, with 10, 20 or 50 available); columns are logo, name, current plan (product name plus paid/free), active status, and number of branches. The name, active and branch-count headers sort on the server (ACCEPTED by the backend as additive: see `contracts/proposed/restaurants-list-sort.md`); the plan column is not sortable because the plan comes from Kill Bill for the visible page only. The default order is name, then id.
 - **FR-037**: Opening a restaurant MUST show read-only sections: Basics, Branches, Settings, Current plan, Menu counts, Devices, Shifts and expenses (with its own period filter), with the fields listed in User Story 5 (view-only delivery-zones map, per-day working hours, ordering settings, branch flags, call-center number, six social links, devices, shifts and expenses fields). Each section is its own page: Basics at `/restaurants/:id`, then `/branches`, `/settings`, `/plan`, `/menu`, `/devices`, `/shifts`, with a section navigation under the restaurant name; edit mode uses the same sections under `/restaurants/:id/edit/:grantId`, opens on Basics, and warns before leaving a section with unsaved changes.
 - **FR-038**: The portal MUST NEVER show payment provider credentials, KYC data, device tokens, IP/MAC addresses, custom script content, raw payment provider payloads, PIN codes, or customers' personal data, anywhere.
 

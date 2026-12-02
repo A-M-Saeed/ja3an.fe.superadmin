@@ -57,9 +57,19 @@ export interface MockParentPayment {
 
 /** One flagged row behind a data quality check (period checks are dated). */
 export interface MockQualityIssue {
-  code: 'taxMismatch' | 'taxRateNot14' | 'nonEgpOrEmptyCurrency'
+  code:
+    | 'taxMismatch'
+    | 'taxRateNot14'
+    | 'nonEgpOrEmptyCurrency'
+    | 'duplicateInvoiceRows'
   date: string
   amount: number
+  /**
+   * Invoice the payment belongs to. Only `duplicateInvoiceRows` uses it: the
+   * rows that share an `invoiceId` form one duplicate group (the default seed
+   * has none).
+   */
+  invoiceId?: string
   /** Stored tax rate as a fraction; 0.14 is the normal rate. */
   taxRate: number
 }
@@ -324,7 +334,8 @@ function qualityItem(
   date: string,
   restaurant: number,
   amount: number,
-  taxRate: number = NORMAL_TAX_RATE
+  taxRate: number = NORMAL_TAX_RATE,
+  invoiceId = `inv-dq-${n}`
 ): MockQualityItem {
   const split = splitVat(amount)
   let subtotal = split.subtotal
@@ -354,20 +365,62 @@ function qualityItem(
     currency,
     status: 'Paid',
     paidAt: `${date}T10:30:00+02:00`,
-    invoiceId: `inv-dq-${n}`,
+    invoiceId,
     createdAt: `${date}T10:00:00+02:00`
   }
 }
 
 /**
+ * `duplicateInvoiceRows` lists the SURPLUS rows only (backend rule): in every
+ * group of rows sharing an `invoiceId`, all but the oldest (`createdAt`, then
+ * `paymentId`) are surplus, so the check count equals the Items `totalCount`.
+ */
+export function surplusDuplicateRows(
+  rows: readonly MockQualityItem[]
+): MockQualityItem[] {
+  const groups = new Map<string, MockQualityItem[]>()
+  for (const r of rows) {
+    const key = r.invoiceId ?? r.paymentId
+    groups.set(key, [...(groups.get(key) ?? []), r])
+  }
+  const surplus: MockQualityItem[] = []
+  for (const group of groups.values()) {
+    group
+      .sort(
+        (a, b) =>
+          a.createdAt.localeCompare(b.createdAt) ||
+          a.paymentId.localeCompare(b.paymentId)
+      )
+      .slice(1)
+      .forEach((r) => surplus.push(r))
+  }
+  return surplus
+}
+
+/**
  * Every payment behind a data quality check: one row per seeded issue, plus
  * the all-time legacy rows. Counts and amounts of the card come from the same
- * rows, so the dialog always lists exactly as many as the card says.
+ * rows, so the dialog always lists exactly as many as the card says. For
+ * `duplicateInvoiceRows` only the surplus rows are returned.
  */
 export function qualityItemRows(seed: RevenueSeed): MockQualityItem[] {
-  const rows = seed.qualityIssues.map((i, idx) =>
-    qualityItem(idx + 1, i.code, i.date, (idx % 6) + 2, i.amount, i.taxRate)
+  const all = seed.qualityIssues.map((i, idx) =>
+    qualityItem(
+      idx + 1,
+      i.code,
+      i.date,
+      (idx % 6) + 2,
+      i.amount,
+      i.taxRate,
+      i.invoiceId
+    )
   )
+  const rows = [
+    ...all.filter((r) => r.code !== 'duplicateInvoiceRows'),
+    ...surplusDuplicateRows(
+      all.filter((r) => r.code === 'duplicateInvoiceRows')
+    )
+  ]
   MISSING_RESTAURANT_AMOUNTS.forEach((amount, idx) =>
     rows.push(
       qualityItem(

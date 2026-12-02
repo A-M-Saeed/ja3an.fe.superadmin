@@ -105,7 +105,7 @@ export interface ApiRestaurantSeries {
   current: ApiSeriesPoint[]
 }
 
-/** The most restaurant lines the overview carries (open decision, see contract). */
+/** The most restaurant lines the overview carries (accepted by the backend; the server applies it too, see contract). */
 export const MAX_RESTAURANT_LINES = 6
 
 export interface OverviewResult {

@@ -30,7 +30,7 @@ All 13 numbered endpoints below (12 live reads plus the retired `RestaurantsSale
 
   On success `error` is an empty object (`{}`, never `null`), `validationErrors` is `[]` and `value` holds the payload documented as "200 response" below (examples show the content of `value`). On failure `value` is `null` and `isFailure` is `true`. Field errors use the property name as `code`. `error.message` is a fallback only (an i18n key or localised text); the browser maps `ERRORS.<code>` i18n keys first.
 
-  **Field error codes** (the property name used as `validationErrors[].code`; the backend must confirm the exact strings): `from`, `to`, `currency`, `restaurantIds`, `branchIds`, `userType`, `roles`, `plan`, `signedUpFrom`, `signedUpTo`, `q`, `pageNumber`, `pageSize`, `isBlocked`, `restaurantId`. The browser maps each to an `ERRORS.<code>` or field message and falls back to `error.message`.
+  **Field error codes** (the property name used as `validationErrors[].code`; the backend must confirm the exact strings): `from`, `to`, `currency`, `restaurantIds`, `branchIds`, `userType`, `roles`, `plan`, `signedUpFrom`, `signedUpTo`, `q`, `isBlocked`, `restaurantId`. (Paging is not a field code: a bad `pageNumber` or `pageSize` is 400 `SuperAdmin.Paging.Invalid` on every paged list, grants included.) The browser maps each to an `ERRORS.<code>` or field message and falls back to `error.message`.
 
 - **Status behaviour**. The existing API is not consistent (see `backend-verification.md`, check 12). The new super-admin controller therefore maps its own error codes explicitly, and the mocks reproduce exactly this table:
 
@@ -69,7 +69,7 @@ All 13 numbered endpoints below (12 live reads plus the retired `RestaurantsSale
 - **Opaque URLs**: every `logoUrl` is an opaque string. The browser never parses, appends to, strips or rewrites it (a presigned URL carries a signature, so any change breaks it). After a logo change it uses the new URL from the edit response or refetches the section.
 - **Text matching (`q`)** for `Restaurants/List` and `Users/Search` (server side): **contains**, case-insensitive, after trimming (max 100 chars; whitespace-only = no filter). Arabic normalisation is applied to the stored names and to `q`: remove tashkeel and tatweel, fold alef variants (`أ إ آ` to `ا`), `ى` to `ي`, `ة` to `ه`, collapse whitespace; Latin: invariant lower-case. The portal's search over `Restaurants/Options` (the page 2 search box and the restaurant filters) runs **in the browser** with a client helper that implements the **same algorithm**, so both sides agree.
 - **`X-Skip-Success-Message`**: a client hint header to suppress the success toast; the server ignores it.
-- **No `Idempotency-Key`** anywhere in this contract (all endpoints are reads).
+- **No `Idempotency-Key`** anywhere in this contract (all endpoints are reads). **"No `Idempotency-Key`" applies to the super-admin API only.** The restaurant-side `CreateSupport` endpoint (not a super-admin screen, not called by this portal) accepts an OPTIONAL `Idempotency-Key` header (absent = current behaviour) and returns `number` in its response (backend decision, 2026-12-02).
 
 ### Mock obligations
 
@@ -583,7 +583,7 @@ The full contract is [proposed/dashboard-platform.md](proposed/dashboard-platfor
 - Codes (all 400 `Result` failures): `SuperAdmin.Dashboard.TooManyIds` (more than 50 distinct `restaurantIds` or more than 50 distinct `branchIds`), `SuperAdmin.Dashboard.BranchesRequireSingleRestaurant` (`branchIds` without exactly one restaurant), `SuperAdmin.Dashboard.BranchNotInRestaurant`, `SuperAdmin.Dashboard.CurrencyMismatch` (a selected restaurant uses another currency, or has no currency at all) and `SuperAdmin.Dashboard.TopItemsRequireSingleRestaurant` (TopItems with zero OR several restaurants). A selected restaurant that does not exist is 404 `Restaurant.NotFound`.
 - Heatmap: ALWAYS returns all 7 days with 24 hours each. `Operations.live` is real "now" counts (test orders excluded; independent of the period). `payments.refunded` excludes refunds of deleted or inactive orders.
 - `series.byRestaurant`: restaurants without sales have no line; `byRestaurantTruncated` is `true` when more restaurants WITH sales exist than lines returned; ties by name, then id. The ranking uses the same tie-break. TopItems `itemId` is a GUID. `topRejectionReasons[].reason` is a `string`, never null (an empty or null stored reason comes back as the empty string group).
-- A restaurant without a `Currency` setting has `currency: null` (no default EGP): it is excluded from every currency-specific dashboard, and its id passed explicitly is 400 `CurrencyMismatch`. The 6-line cap of `series.byRestaurant` stays an OPEN decision; the real-environment test of a 50-id URL is pending (the backend will run it).
+- A restaurant without a `Currency` setting has `currency: null` (no default EGP): it is excluded from every currency-specific dashboard, and its id passed explicitly is 400 `CurrencyMismatch`. The 6-line cap of `series.byRestaurant` is ACCEPTED by the backend (the server applies it, `MAX_RESTAURANT_LINES = 6` in the portal); the real-environment test of a 50-id URL is pending (the backend will run it).
 
 ---
 
@@ -741,7 +741,7 @@ All filters combine with AND.
 - `restaurantId` and `restaurantNameAr/En` come from `user.restaurant_id` or the assignment; `null` for platform users (client shows "not applicable"). For an owner of several restaurants they describe the first one.
 - `restaurantCount` (int): **ALWAYS returned for owner rows** (`1` when the owner owns one restaurant) and **absent for non-owner rows** (staff, platform users).
 - `signUpDate`: nullable instant (`created_date`). `isBlocked`: non-null bool (`is_blocked == true`); the UI shows Active / Blocked from it.
-- Order (fixed, **no `sortBy` / `sortDir`**: not built; the portal has no sort control on this table): sign-up date descending, nulls last, then `id` ascending. (Sorting stays proposed only for `Restaurants/List`, see [proposed/restaurants-list-sort.md](proposed/restaurants-list-sort.md).)
+- Order (fixed, **no `sortBy` / `sortDir`**: not built; the portal has no sort control on this table): sign-up date descending, nulls last, then `id` ascending. (Sorting exists only on `Restaurants/List`, accepted by the backend as additive, see [proposed/restaurants-list-sort.md](proposed/restaurants-list-sort.md).)
 - **Plan filter slow path**: the backend resolves the paid (or free) restaurant set from Kill Bill through the existing subscription lookup and 5-minute cache, then filters. The first call over all restaurants may be slow; the response must still be correct. The client uses a **long timeout** for any call with `plan`, does not retry it automatically, shows the table loading state and allows cancelling by changing the filter. Local mirror = proposed later optimisation (see endpoint 11).
 - **Never returned**: phone, mobile, `national_id`, `pin_code`, addresses, last login, usage time, IP, any customer, any credential.
 - `totalCount`: after all filters.

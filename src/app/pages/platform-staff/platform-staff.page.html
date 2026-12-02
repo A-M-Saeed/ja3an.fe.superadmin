@@ -35,7 +35,6 @@
             <th scope="col">{{ t('USERS.table.headers.role') }}</th>
             <th scope="col">{{ t('USERS.table.headers.status') }}</th>
             <th scope="col">{{ t('USERS.table.headers.signUpDate') }}</th>
-            <th scope="col">{{ t('USERS.platformStaff.actions') }}</th>
           </tr>
         </ng-template>
         <ng-template #body let-row>
@@ -91,19 +90,6 @@
                 <bdi dir="ltr">{{ row.signUpDate | appDate }}</bdi>
               } @else {
                 <span class="ps__muted">{{ t('COMMON.notAvailable') }}</span>
-              }
-            </td>
-            <td>
-              @if (canReset(row)) {
-                <p-button
-                  size="small"
-                  severity="secondary"
-                  icon="pi pi-key"
-                  [outlined]="true"
-                  [label]="t('USERS.resetPassword.action')"
-                  [disabled]="reset.busy()"
-                  [loading]="reset.inFlightId() === row.id"
-                  (onClick)="resetPassword(row)" />
               }
             </td>
           </tr>

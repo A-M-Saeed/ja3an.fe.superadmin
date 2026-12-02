@@ -468,6 +468,50 @@ describe('RevenueMockService', () => {
         expect(page).toMatchObject({ items: [], totalCount: 0 })
       })
 
+      it('duplicateInvoiceRows lists the surplus rows only, so totalCount equals the check count', async () => {
+        const issues = revenueSeed().qualityIssues
+        const before = issues.length
+        const dup = (date: string, invoiceId: string, amount: number) => ({
+          code: 'duplicateInvoiceRows' as const,
+          date,
+          amount,
+          taxRate: 0.14,
+          invoiceId
+        })
+        // Group A: 3 rows (2 surplus). Group B: 2 rows (1 surplus).
+        issues.push(
+          dup(day(30), 'inv-a', 100),
+          dup(day(20), 'inv-a', 100),
+          dup(day(10), 'inv-a', 100),
+          dup(day(25), 'inv-b', 50),
+          dup(day(15), 'inv-b', 50)
+        )
+        try {
+          for (const q of [
+            { from: day(364), to: day(1) },
+            { from: day(1), to: day(1) }
+          ]) {
+            const check = (await quality(q)).checks.find(
+              (k) => k.code === 'duplicateInvoiceRows'
+            )
+            const page = await items('duplicateInvoiceRows', q, 1, 50)
+            expect(check?.count).toBe(3)
+            expect(page.totalCount).toBe(check?.count)
+            expect(page.items).toHaveLength(3)
+            expect(c(check?.amountAffected ?? 0)).toBe(c(250))
+            expect(page.items.reduce((a, i) => a + c(i.amount), 0)).toBe(
+              c(check?.amountAffected ?? 0)
+            )
+            // The oldest row of each group is not listed.
+            const created = page.items.map((i) => i.createdAt.slice(0, 10))
+            expect(created).not.toContain(day(30))
+            expect(created).not.toContain(day(25))
+          }
+        } finally {
+          issues.splice(before)
+        }
+      })
+
       it('rejects an unknown code with InvalidCheckCode (400)', async () => {
         const e = await errorOf(
           items('bogus' as DataQualityCode, { from: day(6), to: today })

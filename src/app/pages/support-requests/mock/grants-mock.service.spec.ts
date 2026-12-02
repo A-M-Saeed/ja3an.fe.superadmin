@@ -327,13 +327,14 @@ describe('GrantsMockService (reads)', () => {
       }
     })
 
-    it('a bad tab or pageSize gives a field error', async () => {
+    it('a bad tab gives the field error tab, a bad pageSize Paging.Invalid', async () => {
       const tab = await errorOf(getAll({ tab: 'blue' as GrantTab }))
       expect(tab.status).toBe(400)
       expect(tab.validationErrors.map((f) => f.code)).toEqual(['tab'])
       for (const size of [0, 51, 2.5]) {
         const e = await errorOf(getAll({ pageSize: size }))
-        expect(e.validationErrors.map((f) => f.code)).toEqual(['pageSize'])
+        expect(e.status).toBe(400)
+        expect(e.code).toBe('SuperAdmin.Paging.Invalid')
       }
     })
 
@@ -545,13 +546,14 @@ describe('GrantsMockService (reads)', () => {
       expect(prog.items[0].actor.id).toBe(MOCK_ADMIN_B.id)
     })
 
-    it('bad pageNumber or pageSize gives a field error', async () => {
+    it('bad pageNumber or pageSize gives Paging.Invalid', async () => {
       const n = await errorOf(changes(GRANT_IDS.done, 0))
       expect(n.status).toBe(400)
-      expect(n.validationErrors.map((f) => f.code)).toEqual(['pageNumber'])
+      expect(n.code).toBe('SuperAdmin.Paging.Invalid')
       for (const size of [0, 51]) {
         const e = await errorOf(changes(GRANT_IDS.done, 1, size))
-        expect(e.validationErrors.map((f) => f.code)).toEqual(['pageSize'])
+        expect(e.status).toBe(400)
+        expect(e.code).toBe('SuperAdmin.Paging.Invalid')
       }
     })
 

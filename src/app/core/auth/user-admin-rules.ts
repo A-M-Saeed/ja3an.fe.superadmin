@@ -47,14 +47,19 @@ export function canChangePlatformRoles(
 }
 
 /**
- * The reset-password matrix. Nobody resets himself. SystemSupport resets
- * restaurant owners and restaurant staff, never platform users; SystemOwner
- * and SystemAdmin reset all three. Client checks only hide UI; the backend enforces them.
+ * The reset-password decision. Fixed backend order: own account first (409)
+ * for every target type, then the matrix. Platform users are refused for
+ * EVERY actor for
+ * now (backend: 403 `SuperAdmin.Users.ResetNotAllowed` until the Keycloak
+ * realm for platform users is confirmed). Nobody resets himself. SystemSupport
+ * resets restaurant owners and restaurant staff; SystemOwner and SystemAdmin
+ * reset owners and staff. Client checks only hide UI; the backend enforces them.
  */
 export function resetPasswordDecision(
   check: ResetPasswordCheck
 ): ResetDecision {
   if (check.actorId && check.actorId === check.targetId) return 'own'
+  if (check.targetKind === 'platform') return 'forbidden'
   const roles = normalizeRoles(check.actorRoles)
   if (roles.includes('SystemOwner') || roles.includes('SystemAdmin')) {
     return 'allowed'

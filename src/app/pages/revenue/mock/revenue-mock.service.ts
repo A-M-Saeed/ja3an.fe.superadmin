@@ -154,6 +154,11 @@ export class RevenueMockService implements RevenueApi {
           scope: 'period'
         }
       }
+      // Surplus duplicate rows (all but the oldest of each group): the same
+      // rows the Items endpoint lists, so count and totalCount agree.
+      const duplicates = qualityItemRows(revenueSeed()).filter(
+        (r) => r.code === 'duplicateInvoiceRows'
+      )
       const allTime = (
         code: DataQualityCheck['code'],
         count: number,
@@ -178,7 +183,11 @@ export class RevenueMockService implements RevenueApi {
           ),
           allTime('paidWithoutPaidAt', 0, 0),
           period('nonEgpOrEmptyCurrency'),
-          allTime('duplicateInvoiceRows', 0, 0)
+          allTime(
+            'duplicateInvoiceRows',
+            duplicates.length,
+            toMoney(duplicates.reduce((a, r) => a + cents(r.amount), 0))
+          )
         ]
       }
     }, this.latency)

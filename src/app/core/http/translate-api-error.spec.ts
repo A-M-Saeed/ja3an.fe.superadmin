@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing'
 import { TranslocoService } from '@jsverse/transloco'
 import { ApiError } from './api-error'
 import { translateApiError } from './translate-api-error'
+import arJson from '../../../assets/i18n/ar.json'
+import enJson from '../../../assets/i18n/en.json'
 
 const en = {
   ERRORS: {
@@ -125,4 +127,39 @@ describe('translateApiError', () => {
     expect(text).toBe('Unknown text')
     expect(text).not.toMatch(/^[A-Za-z]+(\.\w+)+$/)
   })
+})
+
+describe('translateApiError with the real dictionaries', () => {
+  const CODES: [string, number][] = [
+    ['SuperAdmin.Paging.Invalid', 400],
+    ['SuperAdmin.Range.Invalid', 400],
+    ['SuperAdmin.Range.TooLong', 400],
+    ['SuperAdmin.Range.FutureDate', 400],
+    ['SuperAdmin.Validation.Failed', 400],
+    ['SuperAdmin.Users.InvalidUserType', 400],
+    ['SuperAdmin.Revenue.InvalidCheckCode', 400],
+    ['SuperAdmin.Users.ResetNotAllowed', 403],
+    ['Restaurant.NotFound', 404]
+  ]
+
+  it.each([
+    ['en', enJson],
+    ['ar', arJson]
+  ] as const)(
+    '%s has a text for every super-admin error code',
+    (lang, dict) => {
+      const transloco = TestBed.inject(TranslocoService)
+      transloco.setTranslation(dict as never, lang)
+      transloco.setActiveLang(lang)
+      for (const [code, status] of CODES) {
+        const text = translateApiError(
+          new ApiError({ status, code, message: 'SERVER-MESSAGE' }),
+          transloco
+        )
+        expect(text).not.toBe('SERVER-MESSAGE')
+        expect(text).not.toBe(dict.ERRORS.Unknown)
+        expect(text).not.toBe(code)
+      }
+    }
+  )
 })

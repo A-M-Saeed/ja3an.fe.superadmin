@@ -117,7 +117,7 @@ Path: `code` is one of the six check codes (`taxMismatch`, `taxRateNot14`, `rest
 
 - **Period checks** (`taxMismatch`, `taxRateNot14`, `nonEgpOrEmptyCurrency`) honour `from`/`to`; **all-time checks** (`restaurantMissing`, `paidWithoutPaidAt`, `duplicateInvoiceRows`) ignore them (the range is still validated).
 - Sorted by `paidAt` descending (`createdAt` when `paidAt` is null), then `paymentId` ascending, so paging is stable.
-- **Consistency**: for the same `from`/`to`, `totalCount` equals `checks[code].count` of #31 and the sum of `amount` over all pages equals `checks[code].amountAffected`.
+- **Consistency**: for the same `from`/`to`, `totalCount` equals `checks[code].count` of #31 (for `duplicateInvoiceRows` this holds because only the SURPLUS rows are listed: all but the oldest of each duplicate group) and the sum of `amount` over all pages equals `checks[code].amountAffected`.
 
 ### 200 response (`value`)
 
@@ -187,7 +187,7 @@ Permission: `PlatformAdministration`. The dialog calls it with its own error and
 ### Open questions for the backend
 
 1. **`tax_rate` column: ANSWERED.** It exists as `decimal(5,4)` and stores a fraction (`0.14`). `taxRateNot14` (code and name unchanged) compares against `0.14` with a small tolerance, because the stored rate may be rounded to 4 decimals from the invoice. **Decided tolerances:** `0.0001` on the stored rate (fraction `0.14`, so a 4-decimal rounding never flags a row) and `0.005` on the derived `tax / subtotal` fallback when a row has no stored rate.
-2. For `duplicateInvoiceRows`, #40 is specified to list the surplus rows only (`totalCount == count`). If the backend prefers to return every row of the duplicated invoices, say so: the browser works with either, but the consistency rule would not hold.
+2. **`duplicateInvoiceRows` Items: ANSWERED (backend, 2026-12-02).** #40 lists the SURPLUS rows only (all but the oldest row of each duplicate group, oldest by `createdAt`, then `paymentId`), so `totalCount` equals the check `count` and the `amount` sum equals `amountAffected`. The mock applies the same rule (`surplusDuplicateRows` in `pages/revenue/mock/revenue-mock.data.ts`; the default seed has no duplicate group, a spec seeds some) and the items dialog needs no change: it renders whatever rows and `totalCount` come back.
 
 ## Additive: `Revenue/Summary.failedAttempts`
 

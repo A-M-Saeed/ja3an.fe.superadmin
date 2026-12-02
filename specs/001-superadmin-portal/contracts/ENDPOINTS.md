@@ -4,7 +4,7 @@ One table for every numbered endpoint of the super admin portal. The numbers are
 
 **Totals: 40 numbered = 30 original (D1-D13 and G1-G17) + 10 proposed (#31 to #40). Endpoint D9 `RestaurantsSales` is RETIRED (the backend does not build it), so 39 are live (originally 30; #9 retired = 29 live from the original set, plus the 10 proposed).**
 
-_Last updated 2026-12-02._ **Paging rule for every paged list** (`Restaurants/List` D5, `Users/Search` D13, `Revenue/DataQuality/{code}/Items` #40, `Grants/All`, `Grants/{id}/Changes`): integer `pageSize` 1..50 and `pageNumber >= 1`, anything else is 400 `SuperAdmin.Paging.Invalid`; the portal UI offers 10, 20 or 50. `Restaurants/Options` returns `currency: string | null` (no default EGP; a restaurant without a currency is excluded from every currency-specific dashboard).
+_Last updated 2026-12-02._ **"No `Idempotency-Key`" applies to the super-admin API only.** The restaurant-side `CreateSupport` endpoint (not a super-admin screen, not called by this portal) accepts an OPTIONAL `Idempotency-Key` header (absent = current behaviour) and returns `number` in its response (backend decision, 2026-12-02). **Paging rule for every paged list** (`Restaurants/List` D5, `Users/Search` D13, `Revenue/DataQuality/{code}/Items` #40, `Grants/All`, `Grants/{id}/Changes`): integer `pageSize` 1..50 and `pageNumber >= 1`, anything else is 400 `SuperAdmin.Paging.Invalid`; the portal UI offers 10, 20 or 50. `Restaurants/Options` returns `currency: string | null` (no default EGP; a restaurant without a currency is excluded from every currency-specific dashboard).
 
 Files: [superadmin-dashboards-api.md](superadmin-dashboards-api.md) (D), [superadmin-grants-api.md](superadmin-grants-api.md) (G), and the proposed contracts in [proposed/](proposed/). The `file:line` references are the section headings (line numbers move when a file is edited; the headings are the anchor).
 
@@ -52,7 +52,7 @@ Files: [superadmin-dashboards-api.md](superadmin-dashboards-api.md) (D), [supera
 
 ## Proposed: #31 to #40
 
-All are `PlatformAdministration` reads except #38 and #39 (`ManagePlatformUsers`). "Proposed" means outside the 30 original endpoints; the backend decisions are already applied in the files.
+All are `PlatformAdministration` reads except #38 and #39 (`ManagePlatformUsers`, held by SystemOwner, SystemAdmin and SystemSupport for now; product confirms or narrows it before production). #38 refuses PlatformUser targets for now (403 `SuperAdmin.Users.ResetNotAllowed`) until the Keycloak realm for platform users is confirmed. "Proposed" means outside the 30 original endpoints; the backend decisions are already applied in the files.
 
 | #   | Method and path                                   | Phase | Contract (file:line)                                | Status                      |
 | --- | ------------------------------------------------- | ----- | --------------------------------------------------- | --------------------------- |
@@ -71,5 +71,5 @@ Phase applies to the platform dashboard only: phase 1 is the minimum for the Res
 
 ## Not numbered
 
-- `Restaurants/List` sorting (`sortBy` / `sortDir`) stays proposed in [proposed/restaurants-list-sort.md](proposed/restaurants-list-sort.md) (additive parameters of D5, no endpoint of its own). `Users/Search` has no sort parameters.
+- `Restaurants/List` sorting (`sortBy` / `sortDir`) is ACCEPTED by the backend as additive parameters of D5 (no endpoint of its own), see [proposed/restaurants-list-sort.md](proposed/restaurants-list-sort.md). `Users/Search` has no sort parameters.
 - The additive field `Revenue/Summary.failedAttempts` belongs to D1 (see `proposed/revenue-data-quality-and-failures.md`). `failedAttempts.retried` (final, 2026-12-02) = failed sessions in the period whose parent payment has `retry_count >= 2` (not distinct invoices).
