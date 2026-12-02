@@ -26,9 +26,12 @@ export interface RevenueSummary {
   failedAttempts?: FailedAttempts
 }
 
-/** One failure reason: fixed server text, shown as plain text only. */
+/**
+ * One failure reason: fixed server text, shown as plain text only. An empty
+ * or missing reason comes back as the empty-string group `''`.
+ */
 export interface FailedReasonCount {
-  reason: string | null
+  reason: string
   count: number
   /** Fraction of `total` in `0..1`. */
   share: number

@@ -27,19 +27,13 @@ import type { ResourceStatus } from '@shared/models/resource'
 import { USER_PLANS, type UserPlan, type UsersQuery } from '../users-api.types'
 
 /**
- * The filters of the users table: a `UsersQuery` without paging and sort.
+ * The filters of the users table: a `UsersQuery` without paging.
  * Absent keys mean "no filter". `q` is trimmed and never blank; the date
  * range is either both ends or none.
  */
 export type UsersFilters = Omit<
   UsersQuery,
-  | 'pageNumber'
-  | 'pageSize'
-  | 'sortBy'
-  | 'sortDir'
-  | 'userType'
-  | 'roles'
-  | 'ownerId'
+  'pageNumber' | 'pageSize' | 'userType' | 'roles' | 'ownerId'
 >
 
 export const USER_SEARCH_MAX_LENGTH = 100

@@ -33,6 +33,7 @@ import { RESTAURANTS_REVENUE_API } from './restaurants-revenue-api'
 import {
   DashboardQuery,
   HeatmapResult,
+  MAX_RESTAURANT_IDS,
   OperationsResult,
   OverviewResult,
   RestaurantsRankingResult,
@@ -150,12 +151,11 @@ export class RestaurantsRevenueStore {
   readonly lastUpdated = signal<Date | null>(null)
   readonly refreshing = signal(false)
 
-  /** A restaurant without a Currency setting counts as EGP. */
-  private readonly allOptions = computed(() =>
-    (this.options().data ?? []).map((o) =>
-      (o.currency ?? '').trim() ? o : { ...o, currency: DEFAULT_CURRENCY }
-    )
-  )
+  /**
+   * A restaurant without a Currency (null) belongs to no currency: it is never
+   * offered, suggested or kept for any currency, EGP included.
+   */
+  private readonly allOptions = computed(() => this.options().data ?? [])
 
   /** Distinct normalised currencies of the options (the selected one too). */
   readonly currencies = computed(() => {
@@ -171,7 +171,7 @@ export class RestaurantsRevenueStore {
     const currency = this._currency()
     return filterRestaurants(
       this.allOptions().filter(
-        (o) => (normalizeCurrency(o.currency) || DEFAULT_CURRENCY) === currency
+        (o) => normalizeCurrency(o.currency) === currency
       ),
       '',
       this.lang()
@@ -369,7 +369,7 @@ export class RestaurantsRevenueStore {
 
   /** The one selected-ids model the search box and the filter share. */
   selectRestaurants(ids: readonly string[]): void {
-    const next = [...new Set(ids)]
+    const next = [...new Set(ids)].slice(0, MAX_RESTAURANT_IDS)
     const previous = this.branchRestaurantId()
     this._restaurantIds.set(next)
     this.afterSelectionChange(previous)
@@ -508,9 +508,7 @@ export class RestaurantsRevenueStore {
     const byId = new Map(this.allOptions().map((o) => [o.id, o]))
     return ids.filter((id) => {
       const o = byId.get(id)
-      return (
-        !o || (normalizeCurrency(o.currency) || DEFAULT_CURRENCY) === currency
-      )
+      return !o || normalizeCurrency(o.currency) === currency
     })
   }
 

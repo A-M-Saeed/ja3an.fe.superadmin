@@ -47,7 +47,7 @@ export interface Financials {
   /** Cairo `yyyy-MM-dd`, inclusive. */
   from: string
   to: string
-  currency: string
+  currency: string | null
   /** At most 1000, newest first. */
   shifts: Shift[]
   /** At most 1000, newest first. */

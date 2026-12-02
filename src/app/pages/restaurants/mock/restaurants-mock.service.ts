@@ -29,7 +29,7 @@ import {
 } from '../restaurants-api.types'
 
 export const MAX_Q_LENGTH = 100
-export const MAX_PAGE_SIZE = 100
+export const MAX_PAGE_SIZE = 50
 /** The cap of each financials list. */
 export const FINANCIALS_CAP = 1000
 
@@ -178,13 +178,15 @@ export class RestaurantsMockService implements RestaurantsApi {
 
   getList(query: RestaurantsQuery): Observable<RestaurantsPage> {
     return respond(() => {
+      mockGuard('dashboard', 'Restaurants.getList')
       const pageNumber = query.pageNumber ?? 1
       const pageSize = query.pageSize ?? 10
       if (
         !Number.isInteger(pageNumber) ||
         pageNumber < 1 ||
         !Number.isInteger(pageSize) ||
-        pageSize < 1
+        pageSize < 1 ||
+        pageSize > MAX_PAGE_SIZE
       ) {
         throw fail('SuperAdmin.Paging.Invalid', 400)
       }
@@ -203,7 +205,6 @@ export class RestaurantsMockService implements RestaurantsApi {
       ) {
         invalid('sortDir')
       }
-      mockGuard('dashboard', 'Restaurants.getList')
       const needle = normalizeArabic(q)
       const matches = RESTAURANTS_SEED.filter((r) => {
         if (!needle) return true
@@ -228,12 +229,13 @@ export class RestaurantsMockService implements RestaurantsApi {
         if (x !== y) return x < y ? -1 : 1
         return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
       })
-      const size = Math.min(pageSize, MAX_PAGE_SIZE)
-      const start = (pageNumber - 1) * size
+      const start = (pageNumber - 1) * pageSize
       return {
-        items: matches.slice(start, start + size).map((r) => this.toItem(r)),
+        items: matches
+          .slice(start, start + pageSize)
+          .map((r) => this.toItem(r)),
         pageNumber,
-        pageSize: size,
+        pageSize,
         totalCount: matches.length
       }
     }, this.latency)

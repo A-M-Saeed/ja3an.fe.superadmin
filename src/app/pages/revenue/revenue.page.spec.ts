@@ -316,8 +316,8 @@ describe('RevenuePageComponent', () => {
             failedAttempts: {
               ...summary.failedAttempts!,
               byReason: [
-                { reason: null, count: 1, share: 0.5 },
-                { reason: null, count: 1, share: 0.5 }
+                { reason: '', count: 1, share: 0.5 },
+                { reason: '', count: 1, share: 0.5 }
               ]
             }
           })

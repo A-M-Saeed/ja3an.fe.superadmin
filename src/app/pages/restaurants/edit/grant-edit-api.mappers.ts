@@ -90,7 +90,8 @@ export function toOrderingSettingsRequest(
 /** The tax rate is never sent. */
 export function toSettingsRequest(form: Settings): SettingsRequest {
   return {
-    currency: form.currency,
+    // A null currency is sent blank: the server refuses it (field error).
+    currency: form.currency ?? '',
     enableTax: form.enableTax,
     enableOnlinePayment: form.enableOnlinePayment,
     enableCashOnDelivery: form.enableCashOnDelivery,

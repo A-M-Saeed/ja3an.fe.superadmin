@@ -1,5 +1,5 @@
 import type { LoginValue } from '../auth-api.types'
-import { MANAGE_PLATFORM_USERS } from '../user-admin-rules'
+import { mockPermissionsForRole } from '../user-admin-rules'
 
 /** Mock-only. Reached through the mock registry, never by production code. */
 
@@ -29,8 +29,6 @@ export interface MockFailureAccount {
   code: string
 }
 
-const PLATFORM_PERMISSIONS = ['PlatformAdministration']
-
 /** Three platform admins so takeover can be shown in two browsers. */
 export const MOCK_ADMINS: readonly MockAccount[] = [
   {
@@ -39,7 +37,7 @@ export const MOCK_ADMINS: readonly MockAccount[] = [
     email: 'admin.one' + MOCK_EMAIL_DOMAIN,
     password: 'AdminOne#2026',
     roles: ['SystemOwner'],
-    permissions: [...PLATFORM_PERMISSIONS, MANAGE_PLATFORM_USERS]
+    permissions: mockPermissionsForRole('SystemOwner')
   },
   {
     id: '22222222-2222-4222-8222-bbbbbbbbbbb2',
@@ -47,7 +45,7 @@ export const MOCK_ADMINS: readonly MockAccount[] = [
     email: 'admin.two' + MOCK_EMAIL_DOMAIN,
     password: 'AdminTwo#2026',
     roles: ['SystemAdmin'],
-    permissions: PLATFORM_PERMISSIONS
+    permissions: mockPermissionsForRole('SystemAdmin')
   },
   {
     id: '33333333-3333-4333-8333-ccccccccccc3',
@@ -55,7 +53,7 @@ export const MOCK_ADMINS: readonly MockAccount[] = [
     email: 'admin.three' + MOCK_EMAIL_DOMAIN,
     password: 'AdminThree#2026',
     roles: ['SystemSupport'],
-    permissions: PLATFORM_PERMISSIONS
+    permissions: mockPermissionsForRole('SystemSupport')
   }
 ]
 

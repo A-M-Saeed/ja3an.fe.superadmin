@@ -6,7 +6,7 @@ import {
 import { mockNow } from '../mock-clock'
 import { createSeededRandom, SeededRandom } from '../seeded-random'
 import { getRestaurantDetailsSeed } from './restaurant-details-seed'
-import { RESTAURANTS_SEED } from './restaurants-seed'
+import { RESTAURANTS_SEED, seedCurrency } from './restaurants-seed'
 
 /**
  * Mock-only financials seed: the COMPLETE shift and expense history of one
@@ -35,7 +35,7 @@ export const BIG_FINANCIALS_RESTAURANT = 'Abu Ali Grill'
 export const BIG_FINANCIALS_SHIFT_COUNT = 1080
 
 export interface FinancialsSeed {
-  currency: string
+  currency: string | null
   /** Newest `openedAt` first, then `id`. */
   shifts: Shift[]
   /** Newest `date` first, then `id`. */
@@ -72,7 +72,7 @@ function build(index: number): FinancialsSeed {
   const details = getRestaurantDetailsSeed(r.id)
   const branches = details?.branches ?? []
   const result: FinancialsSeed = {
-    currency: details?.settings.currency ?? r.currency,
+    currency: details?.settings.currency ?? seedCurrency(r),
     shifts: [],
     expenses: []
   }

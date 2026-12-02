@@ -124,25 +124,7 @@ describe('UsersHttpService', () => {
     expect(params.get('pageNumber')).toBe('3')
     expect(params.get('pageSize')).toBe('50')
     expect(params.has('plan')).toBe(false)
-    expect(params.has('sortBy')).toBe(false)
-    expect(params.has('sortDir')).toBe(false)
     expect(req.request.context.get(LONG_TIMEOUT)).toBe(false)
-    req.flush(ok(page))
-    await p
-  })
-
-  it('Search never forwards sortBy or sortDir even when given', async () => {
-    const p = firstValueFrom(
-      svc.search({
-        pageNumber: 1,
-        pageSize: 10,
-        sortBy: 'name',
-        sortDir: 'asc'
-      })
-    )
-    const req = expectUrl('SuperAdmin/Users/Search')
-    expect(req.request.params.has('sortBy')).toBe(false)
-    expect(req.request.params.has('sortDir')).toBe(false)
     req.flush(ok(page))
     await p
   })

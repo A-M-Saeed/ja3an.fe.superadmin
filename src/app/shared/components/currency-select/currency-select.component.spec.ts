@@ -53,6 +53,20 @@ describe('CurrencySelectComponent', () => {
     ])
   })
 
+  it('never lists null or a blank currency (no default EGP, no blank option)', () => {
+    fixture.componentRef.setInput('currencies', [
+      null,
+      undefined,
+      '',
+      ' ',
+      'USD'
+    ])
+    fixture.detectChanges()
+    expect(options()).toEqual([
+      { value: 'USD', label: en.COMMON.currencyName.USD }
+    ])
+  })
+
   it('falls back to the raw code when there is no label', () => {
     fixture.componentRef.setInput('currencies', ['EGP', 'AED', 'x1'])
     fixture.detectChanges()

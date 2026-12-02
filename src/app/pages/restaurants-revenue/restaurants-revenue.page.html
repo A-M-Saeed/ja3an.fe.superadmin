@@ -60,6 +60,7 @@
         <app-restaurant-picker
           [restaurants]="store.offeredRestaurants()"
           [suggestions]="store.suggestions()"
+          [maxSelected]="maxRestaurants"
           [selectedIds]="store.restaurantIds()"
           (selectedIdsChange)="store.selectRestaurants($event)"
           [searchText]="store.searchText()"

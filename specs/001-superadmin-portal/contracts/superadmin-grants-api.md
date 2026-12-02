@@ -163,7 +163,7 @@ Table 1 "New requests": grants created less than 3 days ago with status New or I
 - `number`: human-readable, sequential from a database sequence, unique, never reused; shown in tables, edit banner, audit log.
 - `status`: `New` or `InProgress` only here. `isUrgent` is always `false` here in practice (urgency needs > 6 days of age) but the field is present and the client must not assume it.
 - `holder`: `null` while `New`; the current holder (`id`, `name` from `user.full_name`) while `InProgress`.
-- `message`: the restaurant owner's free text, up to 2000 chars, returned in full (the client truncates for display). Plain text; the client must not render it as HTML.
+- `message`: the restaurant owner's free text, up to **2000** characters, returned in full (the client truncates for display). Plain text; the client must not render it as HTML.
 - `restaurantNameAr` is `restaurants.name_ar` and `restaurantNameEn` is `restaurants.name`; both can be null.
 - Order: `createdAt` descending, then `id`.
 - Errors: 401; 403.
@@ -277,7 +277,7 @@ Full detail of one request, including what the **caller** may do (used only to s
 }
 ```
 
-- `complainType` (string, `suggestion` | `complaint` | `support`): the kind of request the restaurant owner chose. Closed enum, never null for new grants (the backend has no legacy rows without a value); the browser still tolerates an unknown or missing value and shows a neutral label, never the raw text. Present on every item of Endpoints 1 and 2 and on this detail (and so on the detail returned by Start, TakeOver and Complete). Additive in Draft v2.
+- `complainType` (string, `suggestion` | `complaint` | `support`): the kind of request the restaurant owner chose. Closed string enum and **NEVER null** (the backend has no legacy rows without a value); the portal still shows a neutral label for an unexpected value as a safety net, never the raw text. **It is a LABEL ONLY (backend decision): every type can be started, taken over, edited and completed, and no behaviour differs by type.** Present on every item of Endpoints 1 and 2 and on this detail (and so on the detail returned by Start, TakeOver and Complete). Additive in Draft v2.
 - `startedAt`: set on first Start, not changed by takeovers; `null` while New. `completedAt`: set on Complete; else `null`.
 - `permissions` (for the caller): `canStart` = status New and not expired; `canContinue` = InProgress, not expired and caller is the holder; `canTakeOver` = InProgress, not expired and caller is not the holder; `canComplete` = same as `canContinue`. All `false` for Done and Expired.
 - Errors: 404 `Grant.NotFound`; 401; 403.
@@ -748,7 +748,7 @@ Categories are seeded with EF `HasData` in `NotificationCategorySeeder`, with fi
 
 `Digest` is not used by these three categories. Priority and colour values are suggestions; the backend may adjust to match the existing categories' conventions.
 
-- **`actionLink` and `NotificationTargets`**: format `superadmin:support-requests/{grantId}`. `NotificationTargets` (the validator in `Application/Services/Notifications/NotificationTargets.cs`) today allows only `admin:{path}` and the `pos:` targets for staff audiences and would refuse `superadmin:`. **The backend must extend it to accept `superadmin:support-requests/{id}`** (max 500 characters). The portal parses the link, marks the notification read and opens page 5 with that request in view and highlighted. A link to a missing request shows a "request not found" state (the endpoint 3 404).
+- **`actionLink` and `NotificationTargets`**: the decided link is `superadmin:support-requests/{grantId}` (not an `admin:` path). `NotificationTargets` (the validator in `Application/Services/Notifications/NotificationTargets.cs`) today allows only `admin:{path}` and the `pos:` targets for staff audiences and would refuse `superadmin:`. **The backend must extend it to accept `superadmin:support-requests/{id}`** (max 500 characters). The portal parses the link, marks the notification read and opens page 5 with that request in view and highlighted. A link to a missing request shows a "request not found" state (the endpoint 3 404).
 - `categoryName` examples: ar `طلبات الدعم` / en `Support requests`.
 - Title/body examples (stored as pairs, picked per `Accept-Language`):
 
@@ -857,7 +857,7 @@ Removed from the draft's assumption table because the backend contradicts them: 
 
 ## Changes from Draft v1
 
-**complainType (2026-11-30, still Draft v2, additive)**: every item of `Grants/New` and `Grants/All` and the detail of `Grants/{id}` (and of Start, TakeOver, Complete) carries `complainType` (`suggestion` | `complaint` | `support`, closed enum, never null for new grants; the browser tolerates unknown or missing values with a neutral label). The "at most one open grant per restaurant" rule is removed: grants are created by the existing `POST api/ContactUs/CreateSupport` (form fields `Message` and `ComplainType`) and several per restaurant are allowed. Confirmed by the backend: no legacy rows without a value, `support_request_new` does not carry the type, no new restaurant permission. Endpoint count unchanged.
+**complainType (2026-11-30, still Draft v2, additive)**: every item of `Grants/New` and `Grants/All` and the detail of `Grants/{id}` (and of Start, TakeOver, Complete) carries `complainType` (`suggestion` | `complaint` | `support`, closed string enum, never null, a label only with no behaviour difference by type; the portal shows a neutral label for an unexpected value as a safety net). The "at most one open grant per restaurant" rule is removed: grants are created by the existing `POST api/ContactUs/CreateSupport` (form fields `Message` and `ComplainType`) and several per restaurant are allowed. Confirmed by the backend: no legacy rows without a value, `support_request_new` does not carry the type, no new restaurant permission. Endpoint count unchanged.
 
 **Remediation round (this revision)**: `Grants/{id}/Changes` documented as paged with its wrapper and ordering; table membership declared server-authoritative with boundary-triggered refetch (Assumption 8); device `deviceType` is `Pc` and `osVersion` is included; Start by another admin on an InProgress grant is `Grant.AlreadyStarted` with `value.holder`; `Grant.StaleVersion` reachability documented honestly; Basics validates only changed fields (nested request, flat response, codes valid per `Lookups`); Location carries the real Egypt bounding box (lon 24.6..37.0, lat 21.9..31.8, inclusive) plus the server-only border polygon; `Device.NotFound` mapped to `Grant.TargetNotFound`; the 403 permission-denial body is told apart from the `Grant.NotHolder` Result body. Endpoint count unchanged at 17.
 

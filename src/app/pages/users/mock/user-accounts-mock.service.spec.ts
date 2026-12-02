@@ -119,15 +119,48 @@ describe('UserAccountsMockService', () => {
       expect(target.roles).toEqual(['SystemAdmin'])
     })
 
-    it('refuses SystemAdmin and SystemSupport (no ManagePlatformUsers) with 403', async () => {
-      const target = plain('SystemSupport')
+    it('lets SystemAdmin and SystemSupport change another user role (team decision)', async () => {
       for (const who of [ADMIN, SUPPORT]) {
         actor = who
-        const e = await errorOf(changeRole(target.id, 'SystemOwner'))
+        const target = plain('SystemSupport')
+        await changeRole(target.id, 'SystemAdmin')
+        expect(target.roles).toEqual(['SystemAdmin'])
+        await changeRole(target.id, 'SystemSupport')
+        expect(target.roles).toEqual(['SystemSupport'])
+      }
+    })
+
+    it('nobody can change his own role', async () => {
+      await changeRole(plain('SystemAdmin').id, 'SystemOwner')
+      for (const who of [OWNER, ADMIN, SUPPORT]) {
+        actor = who
+        const e = await errorOf(changeRole(who, 'SystemSupport'))
+        expect(e.code).toBe('SuperAdmin.Users.CannotChangeOwnRole')
+        expect(e.status).toBe(409)
+      }
+    })
+
+    it('SystemSupport cannot demote the last SystemOwner', async () => {
+      actor = SUPPORT
+      const e = await errorOf(changeRole(OWNER, 'SystemAdmin'))
+      expect(e.code).toBe('SuperAdmin.Users.LastSystemOwner')
+      expect(e.status).toBe(409)
+    })
+
+    it('refuses an actor without ManagePlatformUsers with 403', async () => {
+      const account = MOCK_ADMINS.find((a) => a.id === ADMIN)!
+      const saved = account.permissions
+      account.permissions = ['PlatformAdministration']
+      try {
+        actor = ADMIN
+        const e = await errorOf(
+          changeRole(plain('SystemSupport').id, 'SystemAdmin')
+        )
         expect(e.status).toBe(403)
         expect(e.permission).toBe('ManagePlatformUsers')
+      } finally {
+        account.permissions = saved
       }
-      expect(target.roles).toEqual(['SystemSupport'])
     })
 
     it('LastSystemOwner when the only SystemOwner is demoted, even by himself', async () => {
@@ -156,14 +189,71 @@ describe('UserAccountsMockService', () => {
       expect(e.status).toBe(409)
     })
 
-    it('is 400 for an unknown role and 404 for a non platform user', async () => {
+    it('is 400 for an unknown role', async () => {
       const bad = await errorOf(
         changeRole(plain('SystemAdmin').id, 'Root' as PlatformRole)
       )
       expect(bad.code).toBe('SuperAdmin.Users.InvalidRole')
       expect(bad.status).toBe(400)
-      const missing = await errorOf(changeRole(owners()[0].id, 'SystemAdmin'))
+      expect(bad.validationErrors?.[0]?.code).toBe('role')
+    })
+
+    it('is 404 for an unknown id', async () => {
+      const missing = await errorOf(
+        changeRole('00000000-0000-4000-8000-000000000000', 'SystemAdmin')
+      )
       expect(missing.code).toBe('SuperAdmin.Users.NotFound')
+      expect(missing.status).toBe(404)
+    })
+
+    it('is 400 NotPlatformUser for an owner, staff or customer target', async () => {
+      for (const t of [owners()[0], staff()[0]]) {
+        const e = await errorOf(changeRole(t.id, 'SystemAdmin'))
+        expect(e.code).toBe('SuperAdmin.Users.NotPlatformUser')
+        expect(e.status).toBe(400)
+      }
+      const odd = staff()[1]
+      ;(odd as { userType: string }).userType = 'Customer'
+      const e = await errorOf(changeRole(odd.id, 'SystemAdmin'))
+      expect(e.code).toBe('SuperAdmin.Users.NotPlatformUser')
+    })
+
+    it('checks the platform target before the role validity', async () => {
+      const e = await errorOf(
+        changeRole(owners()[0].id, 'Root' as PlatformRole)
+      )
+      expect(e.code).toBe('SuperAdmin.Users.NotPlatformUser')
+    })
+
+    it('own account with the SAME role is 409, never a no-op 200', async () => {
+      await changeRole(plain('SystemAdmin').id, 'SystemOwner')
+      for (const [who, role] of [
+        [OWNER, 'SystemOwner'],
+        [ADMIN, 'SystemAdmin'],
+        [SUPPORT, 'SystemSupport']
+      ] as const) {
+        actor = who
+        const e = await errorOf(changeRole(who, role))
+        expect(e.code).toBe('SuperAdmin.Users.CannotChangeOwnRole')
+        expect(e.status).toBe(409)
+      }
+    })
+
+    it('the sole SystemOwner changing his own role: same role is CannotChangeOwnRole, a lower role is LastSystemOwner', async () => {
+      actor = OWNER
+      const same = await errorOf(changeRole(OWNER, 'SystemOwner'))
+      expect(same.code).toBe('SuperAdmin.Users.CannotChangeOwnRole')
+      expect(same.status).toBe(409)
+      for (const lower of ['SystemAdmin', 'SystemSupport'] as const) {
+        const e = await errorOf(changeRole(OWNER, lower))
+        expect(e.code).toBe('SuperAdmin.Users.LastSystemOwner')
+        expect(e.status).toBe(409)
+      }
+    })
+
+    it('checks the last SystemOwner before the own account', async () => {
+      const e = await errorOf(changeRole(OWNER, 'SystemSupport'))
+      expect(e.code).toBe('SuperAdmin.Users.LastSystemOwner')
     })
 
     it('answers 401 for an unknown session', async () => {
@@ -207,6 +297,43 @@ describe('UserAccountsMockService', () => {
         expect(e.status).toBe(409)
       }
       expect(svc.resets).toHaveLength(0)
+    })
+
+    it('refuses an actor without ManagePlatformUsers with the permission 403', async () => {
+      const account = MOCK_ADMINS.find((a) => a.id === SUPPORT)!
+      const saved = account.permissions
+      account.permissions = ['PlatformAdministration']
+      try {
+        actor = SUPPORT
+        const e = await errorOf(reset(owners()[0].id))
+        expect(e.status).toBe(403)
+        expect(e.permission).toBe('ManagePlatformUsers')
+        expect(e.code).not.toBe('SuperAdmin.Users.ResetNotAllowed')
+        // The permission comes before existence and own account.
+        expect((await errorOf(reset('nope'))).status).toBe(403)
+        expect((await errorOf(reset(SUPPORT))).permission).toBe(
+          'ManagePlatformUsers'
+        )
+        expect(svc.resets).toHaveLength(0)
+      } finally {
+        account.permissions = saved
+      }
+    })
+
+    it('checks the own account before the matrix', async () => {
+      // SystemSupport resetting himself: 409, not the matrix 403.
+      actor = SUPPORT
+      const e = await errorOf(reset(SUPPORT))
+      expect(e.code).toBe('SuperAdmin.Users.CannotResetOwnPassword')
+      expect(e.status).toBe(409)
+    })
+
+    it('answers the matrix refusal as a Result body, unlike the permission 403', async () => {
+      actor = SUPPORT
+      const e = await errorOf(reset(plain('SystemAdmin').id))
+      expect(e.status).toBe(403)
+      expect(e.code).toBe('SuperAdmin.Users.ResetNotAllowed')
+      expect(e.permission).toBeUndefined()
     })
 
     it('refuses an unknown user type and an unknown id', async () => {

@@ -55,8 +55,8 @@ export interface Basics {
 }
 
 export interface Settings {
-  /** Free string, default `EGP`. */
-  currency: string
+  /** Free string; null when the restaurant has none (no default). */
+  currency: string | null
   enableTax: boolean
   /** Always 14, read-only. */
   taxRatePercent: number

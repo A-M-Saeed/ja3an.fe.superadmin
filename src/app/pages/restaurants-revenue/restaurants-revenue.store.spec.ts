@@ -12,6 +12,7 @@ import { RESTAURANTS_REVENUE_API } from './restaurants-revenue-api'
 import {
   DashboardQuery,
   HeatmapResult,
+  MAX_RESTAURANT_IDS,
   OperationsResult,
   OverviewResult,
   RestaurantsRankingResult,
@@ -42,7 +43,7 @@ const OPTIONS: RestaurantOption[] = [
   opt('b', 'Beta Cafe'),
   opt('c', 'Gamma House'),
   opt('d', 'Dollar Diner', { currency: 'USD' }),
-  opt('e', 'Blank Currency', { currency: '' })
+  opt('e', 'No Currency', { currency: null })
 ]
 
 const kpi = (current: number, previous: number) => ({
@@ -309,6 +310,20 @@ describe('RestaurantsRevenueStore', () => {
   })
 
   describe('selection and filters', () => {
+    it('never sends more than 50 ids and sends [] for no selection', () => {
+      const { store, calls } = setup()
+      const many = Array.from({ length: 60 }, (_, i) => `r${i}`)
+      store.selectRestaurants(many)
+      expect(store.restaurantIds()).toHaveLength(MAX_RESTAURANT_IDS)
+      for (const q of calls.overview) {
+        expect(q.restaurantIds.length).toBeLessThanOrEqual(MAX_RESTAURANT_IDS)
+      }
+      store.selectRestaurants([])
+      expect(calls.overview[calls.overview.length - 1].restaurantIds).toEqual(
+        []
+      )
+    })
+
     it('loads the top items only with exactly one restaurant', () => {
       const { store, calls } = setup()
       store.selectRestaurants(['b'])
@@ -367,6 +382,16 @@ describe('RestaurantsRevenueStore', () => {
       expect(calls.overview[calls.overview.length - 1].branchIds).toEqual([])
     })
 
+    it('removes duplicate branch ids', () => {
+      const { store, calls } = setup()
+      store.selectRestaurants(['a'])
+      store.setBranchIds(['br1', 'br1'])
+      expect(store.branchIds()).toEqual(['br1'])
+      expect(calls.overview[calls.overview.length - 1].branchIds).toEqual([
+        'br1'
+      ])
+    })
+
     it('ignores branch picks without a single branched restaurant', () => {
       const { store, calls } = setup()
       const before = calls.overview.length
@@ -386,13 +411,37 @@ describe('RestaurantsRevenueStore', () => {
       expect(store.suggestions().map((o) => o.id)).toEqual(['d'])
     })
 
-    it('counts a restaurant without a currency as EGP', () => {
+    it('a restaurant without a currency belongs to no currency', () => {
       const { store } = setup()
       expect(store.offeredRestaurants().map((o) => o.id)).toEqual(
-        expect.arrayContaining(['a', 'b', 'c', 'e'])
+        expect.arrayContaining(['a', 'b', 'c'])
       )
       expect(store.offeredRestaurants().map((o) => o.id)).not.toContain('d')
+      expect(store.offeredRestaurants().map((o) => o.id)).not.toContain('e')
+      store.setSearchText('no currency')
+      expect(store.suggestions()).toEqual([])
+      store.setCurrency('USD')
+      expect(store.offeredRestaurants().map((o) => o.id)).toEqual(['d'])
+    })
+
+    it('never lists null as a currency (not EGP, not a blank option)', () => {
+      const { store } = setup()
       expect(store.currencies()).toEqual(['EGP', 'USD'])
+    })
+
+    it('with only a null-currency restaurant, only the selected currency is listed', () => {
+      const { store } = setup({
+        getOptions: () => of([opt('e', 'No Currency', { currency: null })])
+      })
+      expect(store.currencies()).toEqual(['EGP'])
+      expect(store.offeredRestaurants()).toEqual([])
+    })
+
+    it('changing the currency drops a selected null-currency restaurant', () => {
+      const { store } = setup()
+      store.selectRestaurants(['a', 'e'])
+      store.setCurrency('USD')
+      expect(store.restaurantIds()).toEqual([])
     })
 
     it('changing the currency drops other restaurants and never keeps old figures', () => {

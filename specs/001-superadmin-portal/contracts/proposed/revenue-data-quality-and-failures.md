@@ -91,14 +91,14 @@ The browser drops a code it does not know and renders the six known ones. "Unkno
 
 All run over `subscription_payments` joined to its invoice. Period checks use Paid rows with `paid_at` (Cairo date) inside `from..to`, the same set the Summary counts.
 
-| Code                    | Scope   | Flagged when                                                                                                                                            |
-| ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `taxMismatch`           | period  | `subtotal + tax_amount <> amount` (compared at 2 decimals)                                                                                              |
-| `taxRateNot14`          | period  | The stored tax rate is not 14%: `tax_rate <> 14`, or, when no rate is stored, `tax_amount <> amount - Round(amount / 1.14)` per the rounding rule below |
-| `restaurantMissing`     | allTime | `restaurant_id` has no matching restaurant row (there is no foreign key, so orphans are possible)                                                       |
-| `paidWithoutPaidAt`     | allTime | Status is Paid and `paid_at IS NULL`. Legacy data only: such rows are not in any period, which is why the check ignores the period                      |
-| `nonEgpOrEmptyCurrency` | period  | `currency IS NULL`, empty, or any value other than `EGP`                                                                                                |
-| `duplicateInvoiceRows`  | allTime | More than one row for the same invoice id (`count` = surplus rows, i.e. rows minus distinct invoice ids)                                                |
+| Code                    | Scope   | Flagged when                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `taxMismatch`           | period  | `subtotal + tax_amount <> amount` (compared at 2 decimals)                                                                                                                                                                                                                                                              |
+| `taxRateNot14`          | period  | The stored tax rate is not 14%: `abs(tax_rate - 0.14) > tolerance`. **`tax_rate` is a fraction** (`decimal(5,4)`, `0.14` means 14%), never `14`; the tolerance absorbs a rate rounded to 4 decimals from the invoice. When no rate is stored, `tax_amount <> amount - Round(amount / 1.14)` per the rounding rule below |
+| `restaurantMissing`     | allTime | `restaurant_id` has no matching restaurant row (there is no foreign key, so orphans are possible)                                                                                                                                                                                                                       |
+| `paidWithoutPaidAt`     | allTime | Status is Paid and `paid_at IS NULL`. Legacy data only: such rows are not in any period, which is why the check ignores the period                                                                                                                                                                                      |
+| `nonEgpOrEmptyCurrency` | period  | `currency IS NULL`, empty, or any value other than `EGP`                                                                                                                                                                                                                                                                |
+| `duplicateInvoiceRows`  | allTime | More than one row for the same invoice id (`count` = surplus rows, i.e. rows minus distinct invoice ids)                                                                                                                                                                                                                |
 
 ### Rounding rule (the reference the checks compare against)
 
@@ -113,7 +113,7 @@ Example: `gross = 10.00` gives `net = 8.77` and `tax = 1.23`. Three such payment
 
 **PROPOSED, outside the existing 30 endpoints and outside #31.** Lists the payment rows flagged by one check of #31, paged, for the "View affected payments" dialog of the data quality card. Same auth and `Result` conventions as above.
 
-Path: `code` is one of the six check codes (`taxMismatch`, `taxRateNot14`, `restaurantMissing`, `paidWithoutPaidAt`, `nonEgpOrEmptyCurrency`, `duplicateInvoiceRows`). Query: `from`, `to` (Cairo `yyyy-MM-dd`, same rules as #31), `pageNumber` (>= 1), `pageSize` (10, 20 or 50). The paging names are the ones every other list of the portal uses (`pageNumber`, not `page`) and the response is the shared `Paged` shape.
+Path: `code` is one of the six check codes (`taxMismatch`, `taxRateNot14`, `restaurantMissing`, `paidWithoutPaidAt`, `nonEgpOrEmptyCurrency`, `duplicateInvoiceRows`). Query: `from`, `to` (Cairo `yyyy-MM-dd`, same rules as #31), `pageNumber` (integer >= 1), `pageSize` (integer **1..50**; the portal UI offers 10, 20 or 50). Anything else is 400 `SuperAdmin.Paging.Invalid`. The paging names are the ones every other list of the portal uses (`pageNumber`, not `page`) and the response is the shared `Paged` shape.
 
 - **Period checks** (`taxMismatch`, `taxRateNot14`, `nonEgpOrEmptyCurrency`) honour `from`/`to`; **all-time checks** (`restaurantMissing`, `paidWithoutPaidAt`, `duplicateInvoiceRows`) ignore them (the range is still validated).
 - Sorted by `paidAt` descending (`createdAt` when `paidAt` is null), then `paymentId` ascending, so paging is stable.
@@ -161,32 +161,32 @@ No phone number, e-mail, name of a person or any other personal data is returned
 
 ### Row definitions per check
 
-| Code                    | The rows are                                                                                                                 | What the browser adds                              |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `taxMismatch`           | Paid payments in the period with `subtotal + tax <> amount`                                                                  | Nothing (the three amount columns show it)         |
-| `taxRateNot14`          | Paid payments in the period whose stored rate is not 14 (or whose tax differs from the rounding rule when no rate is stored) | Nothing                                            |
-| `restaurantMissing`     | Every payment whose `restaurant_id` has no restaurant row                                                                    | "Restaurant not found" in place of the name        |
-| `paidWithoutPaidAt`     | Every Paid payment with `paid_at IS NULL`                                                                                    | "No paid date" in the paid-on column               |
-| `nonEgpOrEmptyCurrency` | Paid payments in the period whose currency is null, empty or not `EGP`                                                       | A detail column with the currency or "No currency" |
-| `duplicateInvoiceRows`  | The surplus rows of an invoice that has more than one row (all but the oldest), so `totalCount == count`                     | A detail column with the shared invoice id         |
+| Code                    | The rows are                                                                                                                   | What the browser adds                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `taxMismatch`           | Paid payments in the period with `subtotal + tax <> amount`                                                                    | Nothing (the three amount columns show it)         |
+| `taxRateNot14`          | Paid payments in the period whose stored rate is not 0.14 (or whose tax differs from the rounding rule when no rate is stored) | Nothing                                            |
+| `restaurantMissing`     | Every payment whose `restaurant_id` has no restaurant row                                                                      | "Restaurant not found" in place of the name        |
+| `paidWithoutPaidAt`     | Every Paid payment with `paid_at IS NULL`                                                                                      | "No paid date" in the paid-on column               |
+| `nonEgpOrEmptyCurrency` | Paid payments in the period whose currency is null, empty or not `EGP`                                                         | A detail column with the currency or "No currency" |
+| `duplicateInvoiceRows`  | The surplus rows of an invoice that has more than one row (all but the oldest), so `totalCount == count`                       | A detail column with the shared invoice id         |
 
 ### Errors
 
-| Status | Body                                                         | When                                            |
-| ------ | ------------------------------------------------------------ | ----------------------------------------------- |
-| 200    | `Result<Paged<Item>>`                                        | Success (a clean check is 200 with `items: []`) |
-| 400    | `Result`, `error.code` `SuperAdmin.Revenue.InvalidCheckCode` | `code` is not one of the six                    |
-| 400    | `Result`, `error.code` `SuperAdmin.Range.*`                  | As #31 (`Invalid`, `TooLong`, `FutureDate`)     |
-| 400    | `Result`, `error.code` `SuperAdmin.Paging.Invalid`           | `pageNumber < 1` or `pageSize` not 10, 20 or 50 |
-| 401    | empty body                                                   | No, invalid or expired token                    |
-| 403    | `{ "error": "Forbidden", ... }`                              | Token without `PlatformAdministration`          |
-| 500    | ProblemDetails                                               | Unexpected failure                              |
+| Status | Body                                                         | When                                                   |
+| ------ | ------------------------------------------------------------ | ------------------------------------------------------ |
+| 200    | `Result<Paged<Item>>`                                        | Success (a clean check is 200 with `items: []`)        |
+| 400    | `Result`, `error.code` `SuperAdmin.Revenue.InvalidCheckCode` | `code` is not one of the six                           |
+| 400    | `Result`, `error.code` `SuperAdmin.Range.*`                  | As #31 (`Invalid`, `TooLong`, `FutureDate`)            |
+| 400    | `Result`, `error.code` `SuperAdmin.Paging.Invalid`           | `pageNumber < 1` or `pageSize` not an integer in 1..50 |
+| 401    | empty body                                                   | No, invalid or expired token                           |
+| 403    | `{ "error": "Forbidden", ... }`                              | Token without `PlatformAdministration`                 |
+| 500    | ProblemDetails                                               | Unexpected failure                                     |
 
 Permission: `PlatformAdministration`. The dialog calls it with its own error and Retry (`KEEP_HTTP_ERROR`); a failure never touches the rest of the revenue page.
 
 ### Open questions for the backend
 
-1. **Does the `tax_rate` column exist?** `taxRateNot14` is defined on it (`tax_rate <> 14`). If the column does not exist, derive the rate as `tax / subtotal` (that is `tax_amount / (amount - tax_amount)`) and flag the row when it differs from 0.14 by more than a tolerance (suggested: 0.005, to absorb the per-payment 2-decimal rounding), instead of the "when no rate is stored" fallback above. Please confirm which applies so #31 and #40 flag the same rows.
+1. **`tax_rate` column: ANSWERED.** It exists as `decimal(5,4)` and stores a fraction (`0.14`). `taxRateNot14` (code and name unchanged) compares against `0.14` with a small tolerance, because the stored rate may be rounded to 4 decimals from the invoice. **Decided tolerances:** `0.0001` on the stored rate (fraction `0.14`, so a 4-decimal rounding never flags a row) and `0.005` on the derived `tax / subtotal` fallback when a row has no stored rate.
 2. For `duplicateInvoiceRows`, #40 is specified to list the surplus rows only (`totalCount == count`). If the backend prefers to return every row of the duplicated invoices, say so: the browser works with either, but the consistency rule would not hold.
 
 ## Additive: `Revenue/Summary.failedAttempts`
@@ -199,9 +199,13 @@ Added to the existing `Revenue/Summary` response. Existing fields (including `fa
   "failedAttempts": {
     "total": 7,
     "byReason": [
-      { "reason": "Insufficient funds", "count": 4, "share": 0.5714 },
       {
-        "reason": "Payment session expired before completion",
+        "reason": "The payment gateway declined this payment (PAYMENT_FAILURE).",
+        "count": 4,
+        "share": 0.5714
+      },
+      {
+        "reason": "Kill Bill reported INVOICE_PAYMENT_FAILED (gateway status PLUGIN_FAILURE)",
         "count": 3,
         "share": 0.4286
       }
@@ -232,7 +236,7 @@ Added to the existing `Revenue/Summary` response. Existing fields (including `fa
 ### Definitions
 
 - **Set**: payment sessions with status Failed whose `closed_at` (Cairo date) is inside `from..to`. This is exactly the set `failedPaymentAttempts` counts, so `failedAttempts.total == failedPaymentAttempts`, `sum(byReason[].count) == total` and `sum(byRail[].count) == total`.
-- `byReason[]`: grouped by the exact `failure_reason` text. The backend only writes 3 to 4 fixed template strings (no numbers or ids inside), so identical texts group with no normalisation. Sorted by `count` descending. `share = count / total`, a fraction `0..1` rounded to 4 decimals. The text is rendered by the browser as **plain text only** (never HTML), truncated with the full text in a tooltip. A null or empty reason is returned as an empty string group.
+- `byReason[]`: grouped by the exact `failure_reason` text. The backend only stores 3 or 4 fixed **English** templates (for example "The payment gateway declined this payment (PAYMENT_FAILURE).", "Kill Bill reported INVOICE_PAYMENT_FAILED (gateway status PLUGIN_FAILURE)", "The gateway reported the payment as declined (...)"): no ids, amounts or emails, no provider payload, and no `reason_code` is planned. In the Arabic UI they show in English (accepted for now), so identical texts group with no normalisation. Sorted by `count` descending. `share = count / total`, a fraction `0..1` rounded to 4 decimals. The text is rendered by the browser as **plain text only** (never HTML), truncated with the full text in a tooltip. A null or empty reason is returned as an empty string group: `reason` is a `string`, never null.
 - `byRail[]`: grouped by the payment session `rail`: `Card`, `Fawry` or `MobileWallets`. A null rail (rare) is returned as `rail: null`; the browser shows it, and any unrecognised value, in an "Unknown" bucket. Sorted by `count` descending.
 - `retried`: number of distinct invoices in the set whose `retry_count >= 2`. `retry_count` increments on **every** failure (the first failure makes it 1), so `> 0` would count every failed invoice; `>= 2` means the invoice failed at least twice.
 - `topRestaurants[]`: at most 5, by `count` descending (then `restaurantId` ascending). `restaurantId` has no foreign key, so `name` is **null** when the restaurant row is missing; the browser shows a neutral "Restaurant not found" label.
@@ -243,8 +247,15 @@ Added to the existing `Revenue/Summary` response. Existing fields (including `fa
 
 `RevenueMockService` (and `revenue-mock.data.ts`) must reproduce this contract:
 
-- `getSummary` returns `failedAttempts` computed from the same seeded failed attempts as `failedPaymentAttempts` (totals always match; reasons and rails sum to `total`). The seed uses 4 fixed reason texts, all three rails plus a null rail, invoices with several attempts (so `retried >= 1`), and one restaurant with a null `name` (restaurant number 7, with an invoice failing 4 times 10 days before the seed date, so it tops the list in the default period). "Today" has an empty breakdown.
+- `getSummary` returns `failedAttempts` computed from the same seeded failed attempts as `failedPaymentAttempts` (totals always match; reasons and rails sum to `total`). The seed uses 3 fixed reason texts of exactly this style, all three rails plus a null rail, invoices with several attempts (so `retried >= 1`), and one restaurant with a null `name` (restaurant number 7, with an invoice failing 4 times 10 days before the seed date, so it tops the list in the default period). "Today" has an empty breakdown.
 - `getDataQuality` returns all six checks in contract order with the scopes above, validates the range with the `SuperAdmin.Range.*` codes, and honours `sa.mock.dashboardFail` (500), `sa.mock.unauthenticated` (401) and `sa.mock.forbidden` (403). Period checks are filtered by date; all-time checks ignore the period.
 - Default seed: a few period findings (`taxRateNot14` x2, `nonEgpOrEmptyCurrency` x1, `taxMismatch` x1 about 100 days back) and an all-time `restaurantMissing` of 2, so the warning state shows. Setting the local-storage key `sa.mock.revenue.dataQualityClean` to `true` makes every check clear (the good state).
 - `getDataQualityItems(code, { from, to, pageNumber, pageSize })` (endpoint #40) is built from the same seeded rows as the checks of `getDataQuality`, so **the number of rows equals the `count` of that check** and their `amount` sums to `amountAffected` (for every range; the all-time checks whatever the range). Default seed: `taxRateNot14` x2, `nonEgpOrEmptyCurrency` x1 (USD), `taxMismatch` x1 (tax off by 1.00), `restaurantMissing` x2 (228.00 and 114.99, restaurant name `null`); `paidWithoutPaidAt` and `duplicateInvoiceRows` are 0, so their rows are not reachable from the card. It rejects an unknown code with 400 `SuperAdmin.Revenue.InvalidCheckCode`, validates the range (`SuperAdmin.Range.*`) and the paging (`SuperAdmin.Paging.Invalid`), honours the same failure flags as `getDataQuality`, and returns no rows with the clean flag. A page beyond the last is `items: []` with the right `totalCount`.
 - The data quality call fails independently of the figures and the charts in the page; the card shows its own error with Retry.
+
+## Backend answers and open points (round 2)
+
+- `byRail` may be `null` (rare, a saved card without a method id): the UI shows "Unknown".
+- `retried` = distinct invoices with `retry_count >= 2`.
+- `Expired` is not stored for invoices (only gateway sessions); the portal's derived Expired for grants is unchanged.
+- Currency is a per-restaurant setting; orders have no currency column; the backend invents no default, so a restaurant with no setting has `currency: null` and is excluded from every currency-specific dashboard.

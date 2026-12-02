@@ -40,7 +40,9 @@ export class CurrencySelectComponent {
   private readonly transloco = inject(TranslocoService)
 
   readonly currency = model<string>('EGP')
-  readonly currencies = input<readonly string[]>(DEFAULT_CURRENCIES)
+  /** Real codes only: null, undefined and blank entries are skipped. */
+  readonly currencies =
+    input<readonly (string | null | undefined)[]>(DEFAULT_CURRENCIES)
   /** The accessible name of the select (the visible "Currency" label). */
   readonly ariaLabel = input<string | null>(null)
 
@@ -57,7 +59,10 @@ export class CurrencySelectComponent {
     const names = this.names()
     const labels = this.labels()
     const codes = new Set<string>()
-    for (const raw of this.currencies()) codes.add(normalizeCurrency(raw))
+    for (const raw of this.currencies()) {
+      if (raw == null || !raw.trim()) continue
+      codes.add(normalizeCurrency(raw))
+    }
     return [...codes].map((value) => {
       const name = names[value]
       const short = labels[value]

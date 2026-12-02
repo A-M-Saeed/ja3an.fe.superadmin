@@ -8,6 +8,7 @@ import { addDays, diffDays, todayInCairo } from '@core/time/cairo-time'
 import { DataQualityCode, RevenueQuery } from '../revenue-api.types'
 import {
   DATA_QUALITY_CLEAN_FLAG,
+  isTaxRateNot14,
   FAILURE_DEMO_DAYS_BEFORE,
   FAILURE_REASONS,
   KNOWN_DAY_DAYS_BEFORE,
@@ -261,12 +262,34 @@ describe('RevenueMockService', () => {
       expect(f.byReason.reduce((a, r) => a + r.count, 0)).toBe(f.total)
       expect(f.byRail.reduce((a, r) => a + r.count, 0)).toBe(f.total)
       f.byReason.forEach((r) => {
-        expect(FAILURE_REASONS).toContain(r.reason)
+        expect([...FAILURE_REASONS, '']).toContain(r.reason)
         expect(r.share).toBeCloseTo(r.count / f.total, 3)
       })
       expect(f.byReason.map((r) => r.count)).toEqual(
         [...f.byReason.map((r) => r.count)].sort((a, b) => b - a)
       )
+    })
+
+    it('returns an empty reason as the empty-string group and orders ties by key', async () => {
+      const f = (await summary({ from: day(365), to: day(1) })).failedAttempts!
+      expect(f.byReason.find((r) => r.reason === '')?.count).toBe(1)
+      expect(f.byReason.every((r) => typeof r.reason === 'string')).toBe(true)
+      const tied = (
+        list: { count: number }[],
+        key: (i: never) => string
+      ): boolean =>
+        list.every((r, i) => {
+          const p = list[i - 1]
+          if (!p || p.count !== r.count) return p ? p.count > r.count : true
+          return key(p as never) <= key(r as never)
+        })
+      expect(tied(f.byReason, (r: { reason: string }) => r.reason)).toBe(true)
+      expect(tied(f.byRail, (r: { rail: string | null }) => r.rail ?? '')).toBe(
+        true
+      )
+      expect(
+        tied(f.topRestaurants, (r: { restaurantId: string }) => r.restaurantId)
+      ).toBe(true)
     })
 
     it('covers all three rails plus an unknown (null) rail', async () => {
@@ -329,6 +352,23 @@ describe('RevenueMockService', () => {
       mockStore<boolean>(DATA_QUALITY_CLEAN_FLAG).set(true)
       const r = await quality({ from: day(364), to: day(1) })
       expect(r.checks.every((c) => c.count === 0)).toBe(true)
+    })
+
+    it('computes taxRateNot14 from the stored rate (tolerance 0.0001)', async () => {
+      const seedRows = revenueSeed()
+      expect(seedRows.payments.every((p) => p.taxRate === 0.14)).toBe(true)
+      expect(isTaxRateNot14(0.14)).toBe(false)
+      expect(isTaxRateNot14(0.14004)).toBe(false)
+      expect(isTaxRateNot14(0.1402)).toBe(true)
+      expect(isTaxRateNot14(0.1)).toBe(true)
+      const flagged = seedRows.qualityIssues.filter((i) =>
+        isTaxRateNot14(i.taxRate)
+      )
+      expect(flagged).toHaveLength(2)
+      const check = (await quality({ from: day(365), to: day(1) })).checks.find(
+        (k) => k.code === 'taxRateNot14'
+      )
+      expect(check).toMatchObject({ count: 2, amountAffected: 171 })
     })
 
     describe('affected payments (endpoint #40)', () => {
@@ -426,6 +466,27 @@ describe('RevenueMockService', () => {
         expect(e.status).toBe(400)
       })
 
+      it('paging needs an integer pageNumber >= 1 and an integer pageSize of 1 to 50', async () => {
+        const q = { from: day(6), to: today }
+        for (const [n, s] of [
+          [0, 10],
+          [-1, 10],
+          [1.5, 10],
+          [1, 51],
+          [1, 100],
+          [1, 0],
+          [1, -5],
+          [1, 2.5]
+        ]) {
+          expect((await errorOf(items('taxMismatch', q, n, s))).code).toBe(
+            'SuperAdmin.Paging.Invalid'
+          )
+        }
+        for (const s of [1, 5, 10, 20, 50]) {
+          expect((await items('taxMismatch', q, 1, s)).pageSize).toBe(s)
+        }
+      })
+
       it('validates the range and the paging, honours the failure flags', async () => {
         expect(
           (await errorOf(items('taxMismatch', { from: today, to: day(1) })))
@@ -441,7 +502,7 @@ describe('RevenueMockService', () => {
         expect(
           (
             await errorOf(
-              items('taxMismatch', { from: day(6), to: today }, 1, 7)
+              items('taxMismatch', { from: day(6), to: today }, 1, 51)
             )
           ).code
         ).toBe('SuperAdmin.Paging.Invalid')

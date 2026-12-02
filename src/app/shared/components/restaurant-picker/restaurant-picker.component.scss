@@ -40,6 +40,16 @@
     font-size: 0.75rem;
   }
 
+  &__limit {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--sa-warning, #b45309);
+
+    &:empty {
+      display: none;
+    }
+  }
+
   &__chips {
     display: flex;
     flex-wrap: wrap;

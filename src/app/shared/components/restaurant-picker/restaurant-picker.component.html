@@ -59,6 +59,11 @@
         </ng-template>
       </p-multiselect>
     </div>
+    <p class="picker__limit" role="status" aria-live="polite">
+      @if (limitHit()) {
+        {{ limitMessage() }}
+      }
+    </p>
     @if (selectedItems().length > 0) {
       <ul class="picker__chips">
         @for (item of selectedItems(); track item.id) {

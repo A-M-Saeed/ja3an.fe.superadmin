@@ -55,6 +55,9 @@ export class RestaurantPickerComponent {
   readonly suggestions = input<readonly RestaurantOption[]>([])
   /** The selected restaurant ids (`[(selectedIds)]`). */
   readonly selectedIds = model<string[]>([])
+  /** Selection cap; the next pick is blocked and a message is announced. */
+  readonly maxSelected = input(Number.POSITIVE_INFINITY)
+  protected readonly limitHit = signal(false)
   /** The trimmed typed query (`[(searchText)]`). */
   readonly searchText = model('')
 
@@ -126,19 +129,42 @@ export class RestaurantPickerComponent {
     })
   }
 
+  protected readonly limitMessage = computed(() => {
+    const text = String(this.texts()['maxSelected'] ?? 'maxSelected')
+    return text.replace('{0}', String(this.maxSelected()))
+  })
+
   protected onPick(item: PickerItem): void {
     if (!this.selectedIds().includes(item.id)) {
-      this.selectedIds.set([...this.selectedIds(), item.id])
+      if (this.selectedIds().length >= this.maxSelected()) {
+        this.limitHit.set(true)
+      } else {
+        this.limitHit.set(false)
+        this.selectedIds.set([...this.selectedIds(), item.id])
+      }
     }
     this.typed.set('')
     this.searchText.set('')
   }
 
   protected onFilter(ids: string[] | null): void {
-    this.selectedIds.set([...(ids ?? [])])
+    const next = [...(ids ?? [])]
+    const max = this.maxSelected()
+    if (next.length > max) {
+      // Keep the current selection plus new picks up to the cap.
+      const current = new Set(this.selectedIds())
+      const kept = next.filter((id) => current.has(id))
+      const added = next.filter((id) => !current.has(id))
+      this.limitHit.set(true)
+      this.selectedIds.set([...kept, ...added].slice(0, max))
+      return
+    }
+    this.limitHit.set(false)
+    this.selectedIds.set(next)
   }
 
   protected remove(id: string): void {
+    this.limitHit.set(false)
     this.selectedIds.set(this.selectedIds().filter((x) => x !== id))
   }
 }

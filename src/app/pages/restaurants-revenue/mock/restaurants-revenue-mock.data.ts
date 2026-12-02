@@ -15,10 +15,12 @@ import { addDays, cairoTimeOf, diffDays } from '@core/time/cairo-time'
  * so the same day always holds the same rows.
  *
  * Revenue counts only `sale` orders. `rejected` (turned down by staff),
- * `cancelled` and `test` orders are flagged rows that no revenue figure
- * counts; a rejected order is a cancelled order with a recorded reason.
+ * `cancelled`, `test`, `deleted` and `inactive` orders are flagged rows that no
+ * revenue or refund figure counts; a rejected order is a cancelled order with
+ * a recorded reason.
  */
-export type MockOrderKind = 'sale' | 'rejected' | 'cancelled' | 'test'
+export type MockOrderKind =
+  'sale' | 'rejected' | 'cancelled' | 'test' | 'deleted' | 'inactive'
 export type MockChannel = 'Website' | 'App' | 'QrTable' | 'Pos'
 export type MockOrderType =
   'Delivery' | 'Pickup' | 'DineIn' | 'Takeaway' | 'Other'
@@ -99,6 +101,17 @@ function hashOf(text: string): number {
   return h
 }
 
+/** A deterministic, well-formed v4 GUID for a text. */
+export function guidOf(text: string): string {
+  const hex = (salt: string): string =>
+    hashOf(`${salt}|${text}`).toString(16).padStart(8, '0')
+  const a = hex('a')
+  const b = hex('b')
+  const c = hex('c')
+  const d = hex('d')
+  return `${a}-${b.slice(0, 4)}-4${b.slice(5, 8)}-8${c.slice(1, 4)}-${c.slice(4)}${d}`
+}
+
 const menuCache = new Map<string, MockItem[]>()
 
 /** Eight menu items of a restaurant, stable per restaurant id. */
@@ -108,7 +121,7 @@ export function menuOf(restaurant: SeedRestaurant): MockItem[] {
     const offset = hashOf(restaurant.id) % CATALOG.length
     menu = Array.from({ length: 8 }, (_, i) => {
       const [nameEn, nameAr, price] = CATALOG[(offset + i) % CATALOG.length]
-      return { id: `${restaurant.id}:i${i}`, nameEn, nameAr, price }
+      return { id: guidOf(`${restaurant.id}|item${i}`), nameEn, nameAr, price }
     })
     menuCache.set(restaurant.id, menu)
   }
@@ -238,7 +251,9 @@ function seedByName(name: string): SeedRestaurant {
  * average order 100.00; accept times 120 s, 300 s, 60 s (median 120 s) and
  * completion 1500 s, 1200 s, 1800 s (median 1500 s); a cancelled order of
  * 500.00 and a test order of 900.00 (never counted); one rejected order
- * ("Too busy", B 15:00); a refund of 20.00 on the first order.
+ * ("Too busy", B 15:00); a refund of 20.00 on the first order (the only
+ * refund that counts). A deleted order and an inactive order of the day carry
+ * refunds too (35.00 and 15.00) that no refund figure counts.
  */
 function knownDay(): MockOrder[] {
   const restaurant = seedByName(KNOWN_RESTAURANT_NAME)
@@ -295,7 +310,9 @@ function knownDay(): MockOrder[] {
     sale(b.id, 20, 'Website', 'DineIn', 'Online', 60, 1800),
     flagged('cancelled', a.id, 13, 500),
     flagged('test', a.id, 14, 900),
-    flagged('rejected', b.id, 15, 80, 'Too busy')
+    flagged('rejected', b.id, 15, 80, 'Too busy'),
+    { ...flagged('deleted', a.id, 16, 100), refund: 35 },
+    { ...flagged('inactive', b.id, 17, 100), refund: 15 }
   ]
 }
 
@@ -333,4 +350,66 @@ export function ordersOn(
 /** The known day (`yyyy-MM-dd`) for the current mock today. */
 export function knownDate(today: string = mockToday()): string {
   return addDays(today, -KNOWN_DAY_DAYS_BEFORE)
+}
+
+/** Where a live order stands right now. */
+export type MockLiveState = 'pending' | 'awaitingCompletion' | 'refundFailed'
+
+/**
+ * An order that is in a "now" state: placed and not yet accepted, accepted and
+ * not yet completed, or with a failed refund. Test orders exist too (they
+ * never count). Positioned relative to the mock clock, never persisted.
+ */
+export interface MockLiveOrder {
+  state: MockLiveState
+  /** A test order: never counted. */
+  test: boolean
+  /** Epoch ms the order was placed, relative to the mock clock. */
+  placedAt: number
+}
+
+const MINUTE = 60_000
+
+/**
+ * The live orders of one restaurant at `now`: deterministic from the
+ * restaurant, none for a restaurant with no sales. Al Sham Restaurant holds
+ * exactly 2 pending, 3 awaiting completion and 1 failed refund (plus one test
+ * order of each of the first two states that never counts).
+ */
+export function liveOrdersOf(
+  restaurant: SeedRestaurant,
+  now: number = mockNow()
+): MockLiveOrder[] {
+  if (restaurant.zeroSales || restaurant.reserved === 'failing') return []
+  const known = restaurant.nameEn === KNOWN_RESTAURANT_NAME
+  const h = hashOf(`${restaurant.id}|live`)
+  const counts: Record<MockLiveState, number> = known
+    ? { pending: 2, awaitingCompletion: 3, refundFailed: 1 }
+    : {
+        pending: h % 3,
+        awaitingCompletion: 1 + ((h >>> 3) % 3),
+        refundFailed: (h >>> 6) % 5 === 0 ? 1 : 0
+      }
+  const ages: Record<MockLiveState, number> = {
+    pending: 4,
+    awaitingCompletion: 35,
+    refundFailed: 26 * 60
+  }
+  const out: MockLiveOrder[] = []
+  for (const state of Object.keys(counts) as MockLiveState[]) {
+    for (let i = 0; i < counts[state]; i++) {
+      out.push({
+        state,
+        test: false,
+        placedAt: now - (ages[state] + i * 3) * MINUTE
+      })
+    }
+  }
+  if (known) {
+    out.push(
+      { state: 'pending', test: true, placedAt: now - 2 * MINUTE },
+      { state: 'awaitingCompletion', test: true, placedAt: now - 20 * MINUTE }
+    )
+  }
+  return out
 }

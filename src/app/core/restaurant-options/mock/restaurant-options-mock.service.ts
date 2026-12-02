@@ -6,7 +6,8 @@ import { fail, serverError } from '@core/mocks/mock-responses'
 import {
   RESTAURANTS_SEED,
   SeedRestaurant,
-  findSeedRestaurant
+  findSeedRestaurant,
+  seedCurrency
 } from '@core/mocks/seed/restaurants-seed'
 import {
   BranchOption,
@@ -29,7 +30,8 @@ const toOption = (r: SeedRestaurant): RestaurantOption => ({
   nameAr: r.nameAr,
   nameEn: r.nameEn,
   isActive: r.isActive,
-  currency: r.currency,
+  // No Currency setting: null (the backend invents no default).
+  currency: seedCurrency(r),
   branchCount: r.branches.length
 })
 

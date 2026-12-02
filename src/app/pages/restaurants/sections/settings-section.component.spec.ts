@@ -25,6 +25,14 @@ describe('SettingsSectionComponent', () => {
     expect(t).not.toMatch(/tax included/i)
   })
 
+  it('shows a dash with an accessible label when the currency is null', async () => {
+    await render(fixture, { settings: makeSettings({ currency: null }) })
+    const dash = el().querySelector('.no-currency') as HTMLElement
+    expect(dash.textContent?.trim()).toBe('—')
+    expect(dash.getAttribute('aria-label')).toBe('No currency set')
+    expect(text(el())).not.toContain('EGP')
+  })
+
   it('renders online payment, cash on delivery and under construction here', async () => {
     await render(fixture, { settings: makeSettings() })
     const t = text(el())

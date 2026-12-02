@@ -47,7 +47,7 @@ import {
  */
 export const PLAN_SUMMARY_DELAY_MS = 6000
 export const MAX_Q_LENGTH = 100
-export const MAX_PAGE_SIZE = 100
+export const MAX_PAGE_SIZE = 50
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -159,8 +159,10 @@ export class UsersMockService implements UsersApi {
         let paid = 0
         let free = 0
         for (const u of usersSeed().users) {
-          if (!u.restaurant) continue
-          if (u.restaurant.isPaid) paid++
+          const owned = restaurantsOf(u)
+          if (owned.length === 0) continue
+          // Each user counts once; an owner is PAID if ANY restaurant is paid.
+          if (owned.some((r) => r.isPaid)) paid++
           else free++
         }
         return {
@@ -228,7 +230,8 @@ export class UsersMockService implements UsersApi {
       !Number.isInteger(pageNumber) ||
       pageNumber < 1 ||
       !Number.isInteger(pageSize) ||
-      pageSize < 1
+      pageSize < 1 ||
+      pageSize > MAX_PAGE_SIZE
     ) {
       throw fail('SuperAdmin.Paging.Invalid', 400)
     }
@@ -265,7 +268,7 @@ export class UsersMockService implements UsersApi {
       to: has(to) ? to : undefined,
       isBlocked: query.isBlocked,
       pageNumber,
-      pageSize: Math.min(pageSize, MAX_PAGE_SIZE)
+      pageSize
     }
   }
 
@@ -295,7 +298,10 @@ export class UsersMockService implements UsersApi {
       }
       if (f.ownerId && u.ownerId !== f.ownerId) return false
       if (f.plan) {
-        if (!restaurants.some((r) => r.isPaid === (f.plan === 'paid'))) {
+        // Owners (several restaurants) are PAID if ANY owned restaurant is
+        // paid; FREE means none is paid. Same rule as getPlanSummary.
+        const anyPaid = restaurants.some((r) => r.isPaid)
+        if (restaurants.length === 0 || anyPaid !== (f.plan === 'paid')) {
           return false
         }
       }
@@ -344,7 +350,8 @@ export class UsersMockService implements UsersApi {
       restaurantNameEn: u.restaurant?.nameEn ?? null,
       signUpDate: signUpInstant(u, today),
       isBlocked: u.isBlocked,
-      ...(u.ownedRestaurants.length > 1
+      // Always set for owners; absent for staff and platform rows.
+      ...(u.userType === 'RestaurantOwner'
         ? { restaurantCount: u.ownedRestaurants.length }
         : {})
     }

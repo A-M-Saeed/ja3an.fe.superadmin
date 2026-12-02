@@ -82,8 +82,9 @@ export interface UserRow {
   signUpDate?: string | null
   isBlocked: boolean
   /**
-   * Owners only, additive: how many restaurants the owner owns (the
-   * restaurant columns above describe the first one). Absent means 1.
+   * Always returned for owners (1 when the owner owns one restaurant; the
+   * restaurant columns above describe the first one). Absent on staff and
+   * platform rows.
    */
   restaurantCount?: number
 }
@@ -111,9 +112,6 @@ export interface UsersQuery {
   pageNumber: number
   /** 10, 20 or 50. Always sent. */
   pageSize: number
-  /** API-only: the portal store never sets or sends these. */
-  sortBy?: 'name' | 'signUpDate'
-  sortDir?: 'asc' | 'desc'
 }
 
 export type UsersPage = Paged<UserRow>

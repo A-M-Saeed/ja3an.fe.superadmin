@@ -22,9 +22,17 @@ import type { Settings } from '../restaurant-details.types'
             <div class="kv__item">
               <dt>{{ t('RESTAURANTS.settings.currency') }}</dt>
               <dd>
-                <bdi dir="ltr">{{
-                  s.currency || t('COMMON.notAvailable')
-                }}</bdi>
+                @if (s.currency?.trim()) {
+                  <bdi dir="ltr">{{ s.currency }}</bdi>
+                } @else {
+                  <span
+                    class="no-currency"
+                    role="img"
+                    [attr.aria-label]="t('RESTAURANTS.settings.noCurrency')"
+                    [attr.title]="t('RESTAURANTS.settings.noCurrency')"
+                    >—</span
+                  >
+                }
               </dd>
             </div>
             <div class="kv__item">

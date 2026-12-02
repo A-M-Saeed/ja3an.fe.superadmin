@@ -60,7 +60,7 @@ export class UsersHttpService implements UsersApi {
     )
   }
 
-  /** `sortBy` and `sortDir` are never sent: the server's default order applies. */
+  /** No sort parameters exist on Users/Search: the fixed server order applies. */
   private searchParams(query: UsersQuery): HttpParams {
     let params = new HttpParams()
     const q = query.q?.trim()

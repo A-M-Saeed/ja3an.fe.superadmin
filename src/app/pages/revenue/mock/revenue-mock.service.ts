@@ -5,7 +5,6 @@ import { mockGuard } from '@core/mocks/mock-failure-guard'
 import { SA_MOCK_LATENCY, respond } from '@core/mocks/mock-latency'
 import { assertValidRange } from '@core/mocks/mock-range'
 import { mockStore } from '@core/mocks/mock-store'
-import { PAGE_SIZES } from '@core/http/api-paging'
 import { addDays, diffDays } from '@core/time/cairo-time'
 import {
   DataQualityCheck,
@@ -26,6 +25,7 @@ import { DATA_QUALITY_CODES } from '../revenue.mappers'
 import {
   ALL_TIME_MISSING_RESTAURANT,
   DATA_QUALITY_CLEAN_FLAG,
+  isTaxRateNot14,
   MockFailedAttempt,
   MockPayment,
   MockQualityIssue,
@@ -91,6 +91,9 @@ const emptyTypes = (): RevenueByPaymentType => ({
  * Mock revenue. Every figure is a sum of the per-payment stored values
  * (`amount`, `subtotal`, `taxAmount`), never a rounding of a total (FR-022).
  */
+/** The backend accepts an integer pageSize 1..50 (the UI offers 10/20/50). */
+const MAX_PAGE_SIZE = 50
+
 @Injectable({ providedIn: 'root' })
 export class RevenueMockService implements RevenueApi {
   private readonly latency = inject(SA_MOCK_LATENCY)
@@ -131,11 +134,14 @@ export class RevenueMockService implements RevenueApi {
       assertValidRange(query.from, query.to)
       const { from, to } = query
       const clean = mockStore<boolean>(DATA_QUALITY_CLEAN_FLAG).get() === true
+      // taxRateNot14 is computed from the stored rate of each row.
+      const matches = (i: MockQualityIssue, code: MockQualityIssue['code']) =>
+        code === 'taxRateNot14' ? isTaxRateNot14(i.taxRate) : i.code === code
       const inPeriod = (code: MockQualityIssue['code']) =>
         clean
           ? []
           : revenueSeed().qualityIssues.filter(
-              (i) => i.code === code && i.date >= from && i.date <= to
+              (i) => matches(i, code) && i.date >= from && i.date <= to
             )
       const period = (code: MockQualityIssue['code']): DataQualityCheck => {
         const rows = inPeriod(code)
@@ -197,7 +203,9 @@ export class RevenueMockService implements RevenueApi {
       if (
         !Number.isInteger(pageNumber) ||
         pageNumber < 1 ||
-        !(PAGE_SIZES as readonly number[]).includes(pageSize)
+        !Number.isInteger(pageSize) ||
+        pageSize < 1 ||
+        pageSize > MAX_PAGE_SIZE
       ) {
         throw fail('SuperAdmin.Paging.Invalid', 400)
       }
@@ -208,7 +216,9 @@ export class RevenueMockService implements RevenueApi {
         : qualityItemRows(revenueSeed())
             .filter(
               (r) =>
-                r.code === code &&
+                (code === 'taxRateNot14'
+                  ? isTaxRateNot14(r.taxRate)
+                  : r.code === code) &&
                 (allTime || (r.date >= query.from && r.date <= query.to))
             )
             .sort(
@@ -308,25 +318,37 @@ export class RevenueMockService implements RevenueApi {
       rows.forEach((a) => m.set(keyOf(a), (m.get(keyOf(a)) ?? 0) + 1))
       return m
     }
-    const byCount = <T extends { count: number }>(list: T[]): T[] =>
-      list.sort((a, b) => b.count - a.count)
+    // Count descending, then the key ascending (an unknown value as '').
+    const byCount = <T extends { count: number }>(
+      list: T[],
+      keyOf: (t: T) => string
+    ): T[] =>
+      list.sort(
+        (a, b) =>
+          b.count - a.count ||
+          (keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0)
+      )
 
+    // An empty or null reason is the group `''`.
     const byReason = byCount(
-      [...tally((a) => a.reason)].map(([reason, count]) => ({
+      [...tally((a) => a.reason || '')].map(([reason, count]) => ({
         reason,
         count,
         share: total ? Math.round((count / total) * 10000) / 10000 : 0
-      }))
+      })),
+      (r) => r.reason
     )
     const byRail = byCount(
-      [...tally((a) => a.rail)].map(([rail, count]) => ({ rail, count }))
+      [...tally((a) => a.rail)].map(([rail, count]) => ({ rail, count })),
+      (r) => r.rail ?? ''
     )
     const topRestaurants = byCount(
       [...tally((a) => a.restaurantId)].map(([id, count]) => ({
         restaurantId: id,
         name: restaurantName(restaurantNumber(id)),
         count
-      }))
+      })),
+      (r) => r.restaurantId
     ).slice(0, 5)
 
     // retry_count counts every failure of the invoice, so 2+ means retried.

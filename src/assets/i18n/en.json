@@ -160,6 +160,7 @@
       "Users": {
         "InvalidUserType": "The user type is not valid.",
         "NotFound": "User not found.",
+        "NotPlatformUser": "The target is not a platform user.",
         "InvalidRole": "The role is not valid.",
         "CannotChangeOwnRole": "You cannot change your own role.",
         "LastSystemOwner": "The last system owner cannot be demoted. Make another user a system owner first.",
@@ -439,6 +440,7 @@
     "selected": "{0} selected",
     "unnamed": "Unnamed restaurant",
     "noResults": "No results",
+    "maxSelected": "You can select at most {0} restaurants. Remove one to add another. Selecting none shows all restaurants.",
     "removeRestaurant": "Remove restaurant",
     "branchFilter": "Branches",
     "loading": "Loading the dashboard",
@@ -981,6 +983,7 @@
     },
     "settings": {
       "currency": "Currency",
+      "noCurrency": "No currency set",
       "tax": "Tax",
       "taxRate": "Tax rate",
       "taxRateValue": "14% (fixed)",

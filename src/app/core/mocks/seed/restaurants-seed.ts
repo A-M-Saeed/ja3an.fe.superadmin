@@ -7,7 +7,9 @@ import { createSeededRandom } from '../seeded-random'
  * Shape (stable, import it and extend it, never copy it):
  * - `id` / branch `id`: GUIDs; `nameAr` / `nameEn` are really `null` in
  *   some rows (Arabic-only, English-only);
- * - `currency`: EGP (default), USD ("Dollar Diner", "Liberty Burgers") or
+ * - `currency`: EGP (default), absent for a restaurant without a Currency
+ *   setting ("Delta Dates"; the backend invents no default, so it is null and
+ *   belongs to no currency, see `seedCurrency`), USD ("Dollar Diner", "Liberty Burgers") or
  *   SAR; nothing is ever converted between currencies;
  * - `branches`: the branch list (`branchCount` = its length);
  * - `isPaid`: paid or free plan; `isActive`: false for inactive rows;
@@ -30,14 +32,16 @@ export interface SeedRestaurant {
   nameAr: string | null
   nameEn: string | null
   isActive: boolean
-  currency: SeedCurrency
+  /** Absent when the restaurant has no Currency setting (null: no default is invented). */
+  currency?: SeedCurrency
   branches: SeedBranch[]
   isPaid: boolean
   zeroSales: boolean
   reserved?: SeedReserved
 }
 
-type Flag = 'inactive' | 'free' | 'zero' | SeedReserved | 'USD' | 'SAR'
+type Flag =
+  'inactive' | 'free' | 'zero' | 'noCurrency' | SeedReserved | 'USD' | 'SAR'
 
 /** [nameEn, nameAr, branch count, ...flags]; paid unless `free`. */
 type Row = [string | null, string | null, number, ...Flag[]]
@@ -71,7 +75,7 @@ const ROWS: Row[] = [
   ['Jeddah Seafood', 'مأكولات جدة البحرية', 0, 'SAR', 'free'],
   ['Alexandria Fish', 'سمك الإسكندرية', 2],
   ['Luxor Lounge', 'صالة الأقصر', 1, 'free'],
-  ['Delta Dates', 'تمور الدلتا', 0],
+  ['Delta Dates', 'تمور الدلتا', 0, 'noCurrency'],
   ['Giza Gyros', 'جيروس الجيزة', 2],
   ['Heliopolis Hummus', 'حمص مصر الجديدة', 1, 'free'],
   ['Zamalek Zest', 'زست الزمالك', 3],
@@ -106,17 +110,18 @@ function build(): SeedRestaurant[] {
       (f): f is SeedReserved =>
         f === 'failing' || f === 'empty' || f === 'legacy'
     )
-    const currency: SeedCurrency = flags.includes('USD')
-      ? 'USD'
-      : flags.includes('SAR')
-        ? 'SAR'
-        : 'EGP'
+    const currency: SeedCurrency | undefined = flags.includes('noCurrency')
+      ? undefined
+      : flags.includes('USD')
+        ? 'USD'
+        : flags.includes('SAR')
+          ? 'SAR'
+          : 'EGP'
     const row: SeedRestaurant = {
       id: guid(),
       nameAr,
       nameEn,
       isActive: !flags.includes('inactive'),
-      currency,
       branches: Array.from({ length: branchCount }, (_, i) => ({
         id: guid(),
         nameAr: AREAS[i % AREAS.length][1],
@@ -125,12 +130,21 @@ function build(): SeedRestaurant[] {
       isPaid: !flags.includes('free'),
       zeroSales: flags.includes('zero') || reserved === 'empty'
     }
+    if (currency) row.currency = currency
     if (reserved) row.reserved = reserved
     return row
   })
 }
 
 export const RESTAURANTS_SEED: readonly SeedRestaurant[] = build()
+
+/** The restaurant without a Currency setting. */
+export const NO_CURRENCY_NAME = 'Delta Dates'
+
+/** The restaurant's currency; null without a Currency setting (no default). */
+export function seedCurrency(r: SeedRestaurant): SeedCurrency | null {
+  return r.currency ?? null
+}
 
 export const FAILING_GRILL_NAME = 'Failing Grill'
 export const EMPTY_KITCHEN_NAME = 'Empty Kitchen'

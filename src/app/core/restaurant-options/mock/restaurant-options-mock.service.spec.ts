@@ -2,7 +2,10 @@ import { TestBed } from '@angular/core/testing'
 import { firstValueFrom } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
 import { mockStore } from '@core/mocks/mock-store'
-import { RESTAURANTS_SEED } from '@core/mocks/seed/restaurants-seed'
+import {
+  NO_CURRENCY_NAME,
+  RESTAURANTS_SEED
+} from '@core/mocks/seed/restaurants-seed'
 import { provideZeroLatencyMocks } from '@core/mocks/testing/mock-test-providers'
 import { installMockStateReset } from '@core/mocks/testing/reset-mock-state'
 import { RestaurantOptionsMockService } from './restaurant-options-mock.service'
@@ -40,6 +43,17 @@ describe('RestaurantOptionsMockService', () => {
     expect(names('EGP').length).toBeGreaterThan(20)
     expect(list.some((o) => o.nameAr == null)).toBe(true)
     expect(list.some((o) => o.nameEn == null)).toBe(true)
+  })
+
+  it('a restaurant without a Currency setting has a null currency (no default)', async () => {
+    const noCurrency = RESTAURANTS_SEED.filter((r) => r.currency === undefined)
+    expect(noCurrency.map((r) => r.nameEn)).toEqual([NO_CURRENCY_NAME])
+    const list = await firstValueFrom(svc.getOptions())
+    expect(list.find((o) => o.id === noCurrency[0].id)?.currency).toBeNull()
+    expect(list.filter((o) => o.currency === null)).toHaveLength(1)
+    expect(
+      list.filter((o) => o.currency === 'EGP').map((o) => o.nameEn)
+    ).not.toContain(NO_CURRENCY_NAME)
   })
 
   it('is ordered by name then id and carries the branch count', async () => {

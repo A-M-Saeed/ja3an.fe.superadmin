@@ -31,6 +31,7 @@ import { TopItemsCardComponent } from './components/top-items-card.component'
 import { timeOfDay, shortDate } from './restaurants-revenue.labels'
 import { RestaurantsRevenueLocale } from './restaurants-revenue.locale'
 import { KpiKey, KpiTile } from './restaurants-revenue.models'
+import { MAX_RESTAURANT_IDS } from './restaurants-revenue-api.types'
 import { RestaurantsRevenueStore } from './restaurants-revenue.store'
 
 const KPI_LABELS: Record<KpiKey, string> = {
@@ -78,6 +79,7 @@ export class RestaurantsRevenuePageComponent implements OnInit, OnDestroy {
   protected readonly locale = inject(RestaurantsRevenueLocale)
   private readonly transloco = inject(TranslocoService)
   private readonly destroyRef = inject(DestroyRef)
+  protected readonly maxRestaurants = MAX_RESTAURANT_IDS
 
   /** Ticks every 30 s so "Updated 2 min ago" stays true. */
   private readonly now = signal(Date.now())

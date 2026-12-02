@@ -159,7 +159,7 @@ export class SettingsEditComponent {
   private read(): SettingsValue {
     const s = this.details.settings()
     return {
-      currency: s?.currency ?? 'EGP',
+      currency: s?.currency ?? '',
       enableTax: s?.enableTax ?? false,
       enableOnlinePayment: s?.enableOnlinePayment ?? false,
       enableCashOnDelivery: s?.enableCashOnDelivery ?? false,

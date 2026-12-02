@@ -10,7 +10,11 @@ import {
 } from '@pages/restaurants/restaurant-details.types'
 import { mockNow } from '../mock-clock'
 import { createSeededRandom, SeededRandom } from '../seeded-random'
-import { RESTAURANTS_SEED, SeedRestaurant } from './restaurants-seed'
+import {
+  RESTAURANTS_SEED,
+  SeedRestaurant,
+  seedCurrency
+} from './restaurants-seed'
 
 /**
  * Mock-only details seed of every restaurant in `RESTAURANTS_SEED` (same ids,
@@ -386,7 +390,7 @@ function build(r: SeedRestaurant, index: number): RestaurantDetails {
     isActive: r.isActive,
     basics: buildBasics(rng, r, index),
     settings: {
-      currency: r.currency,
+      currency: seedCurrency(r),
       enableTax: index % 4 !== 3,
       taxRatePercent: 14,
       enableOnlinePayment: index % 3 !== 2,

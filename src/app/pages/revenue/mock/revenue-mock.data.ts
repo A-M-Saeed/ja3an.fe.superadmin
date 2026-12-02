@@ -27,6 +27,8 @@ export interface MockPayment {
   subtotal: number
   /** Stored once: `amount - subtotal`. */
   taxAmount: number
+  /** Stored tax rate as a fraction (`0.14`). */
+  taxRate: number
 }
 
 /** One failed payment session (`subscription_payment_sessions`, Failed). */
@@ -35,7 +37,7 @@ export interface MockFailedAttempt {
   invoiceId: string
   restaurantId: string
   date: string
-  /** One of the fixed template texts of the backend. */
+  /** One of the fixed template texts of the backend; `''` when unknown. */
   reason: string
   /** `Card`, `Fawry`, `MobileWallets` or `null` (rarely). */
   rail: string | null
@@ -46,11 +48,24 @@ export interface MockQualityIssue {
   code: 'taxMismatch' | 'taxRateNot14' | 'nonEgpOrEmptyCurrency'
   date: string
   amount: number
+  /** Stored tax rate as a fraction; 0.14 is the normal rate. */
+  taxRate: number
+}
+
+/** Normal VAT rate and the tolerance of the stored-rate check. */
+export const NORMAL_TAX_RATE = 0.14
+export const TAX_RATE_TOLERANCE = 0.0001
+
+/** `taxRateNot14`: the stored rate differs from 14% by more than the tolerance. */
+export function isTaxRateNot14(taxRate: number): boolean {
+  return Math.abs(taxRate - NORMAL_TAX_RATE) > TAX_RATE_TOLERANCE
 }
 
 /** One payment behind a data quality check, as endpoint #40 returns it. */
 export interface MockQualityItem extends DataQualityItem {
   code: DataQualityCode
+  /** Stored tax rate as a fraction. */
+  taxRate: number
   /** Cairo `yyyy-MM-dd` the period checks filter on. */
   date: string
 }
@@ -62,12 +77,14 @@ export interface RevenueSeed {
   qualityIssues: MockQualityIssue[]
 }
 
-/** The 4 fixed failure texts (no numbers or ids inside). */
+/**
+ * The fixed English failure templates the backend stores (no ids, amounts or
+ * emails, no provider payload). Shown as plain text; not translated.
+ */
 export const FAILURE_REASONS = [
-  'Payment declined by the issuing bank',
-  'Insufficient funds',
-  'Payment session expired before completion',
-  'Payment cancelled by the customer'
+  'The payment gateway declined this payment (PAYMENT_FAILURE).',
+  'Kill Bill reported INVOICE_PAYMENT_FAILED (gateway status PLUGIN_FAILURE)',
+  'The gateway reported the payment as declined (card declined by the issuer).'
 ] as const
 export const FAILURE_RAILS = ['Card', 'Fawry', 'MobileWallets'] as const
 
@@ -127,7 +144,8 @@ function payment(
     paymentType,
     date,
     amount,
-    ...splitVat(amount)
+    ...splitVat(amount),
+    taxRate: NORMAL_TAX_RATE
   }
 }
 
@@ -212,15 +230,41 @@ export function generateRevenueSeed(seedDate: string): RevenueSeed {
   })
 
   const qualityIssues: MockQualityIssue[] = [
-    { code: 'taxRateNot14', date: addDays(seedDate, -25), amount: 57 },
-    { code: 'taxRateNot14', date: addDays(seedDate, -3), amount: 114 },
+    {
+      code: 'taxRateNot14',
+      date: addDays(seedDate, -25),
+      amount: 57,
+      taxRate: 0.1
+    },
+    {
+      code: 'taxRateNot14',
+      date: addDays(seedDate, -3),
+      amount: 114,
+      taxRate: 0.1
+    },
     {
       code: 'nonEgpOrEmptyCurrency',
       date: addDays(seedDate, -12),
-      amount: 28.5
+      amount: 28.5,
+      taxRate: NORMAL_TAX_RATE
     },
-    { code: 'taxMismatch', date: addDays(seedDate, -100), amount: 171.25 }
+    {
+      code: 'taxMismatch',
+      date: addDays(seedDate, -100),
+      amount: 171.25,
+      taxRate: NORMAL_TAX_RATE
+    }
   ]
+
+  // One failed attempt with no recorded reason (grouped under `''`).
+  failedAttempts.push({
+    id: 'fail-empty-reason',
+    invoiceId: 'inv-fail-empty',
+    restaurantId: restaurantId(3),
+    date: addDays(seedDate, -200),
+    reason: '',
+    rail: 'Card'
+  })
 
   for (let i = 0; i < 3; i++) {
     payments.push(
@@ -251,7 +295,8 @@ function qualityItem(
   code: DataQualityCode,
   date: string,
   restaurant: number,
-  amount: number
+  amount: number,
+  taxRate: number = NORMAL_TAX_RATE
 ): MockQualityItem {
   const split = splitVat(amount)
   let subtotal = split.subtotal
@@ -261,7 +306,7 @@ function qualityItem(
   if (code === 'taxMismatch') {
     tax = round2(tax + 1)
   } else if (code === 'taxRateNot14') {
-    subtotal = round2(amount / 1.1)
+    subtotal = round2(amount / (1 + taxRate))
     tax = round2(amount - subtotal)
   } else if (code === 'nonEgpOrEmptyCurrency') {
     currency = 'USD'
@@ -270,6 +315,7 @@ function qualityItem(
   }
   return {
     code,
+    taxRate,
     date,
     paymentId: `${hex8(n)}-0000-4000-8000-${String(n).padStart(12, '0')}`,
     restaurantId: restaurantId(restaurant),
@@ -292,7 +338,7 @@ function qualityItem(
  */
 export function qualityItemRows(seed: RevenueSeed): MockQualityItem[] {
   const rows = seed.qualityIssues.map((i, idx) =>
-    qualityItem(idx + 1, i.code, i.date, (idx % 6) + 2, i.amount)
+    qualityItem(idx + 1, i.code, i.date, (idx % 6) + 2, i.amount, i.taxRate)
   )
   MISSING_RESTAURANT_AMOUNTS.forEach((amount, idx) =>
     rows.push(

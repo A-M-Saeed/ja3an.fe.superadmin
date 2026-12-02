@@ -80,7 +80,14 @@ export class UserAccountsMockService implements UserAccountsApi {
     return respond(() => {
       mockGuard('edit', 'UserAccounts.resetPassword')
       const actor = this.actor()
+      // Order: permission, existence, own account, then the matrix.
+      if (!canChangePlatformRoles(actor.permissions)) {
+        throw forbidden(MANAGE_PLATFORM_USERS)
+      }
       const target = this.find(id)
+      if (target.id === actor.id) {
+        throw fail(USER_ACCOUNT_ERROR.cannotResetOwnPassword, 409)
+      }
       const targetKind = RESET_KIND[target.userType]
       if (!targetKind) throw fail(USER_ACCOUNT_ERROR.resetNotAllowed, 403)
       const decision = resetPasswordDecision({
@@ -107,14 +114,17 @@ export class UserAccountsMockService implements UserAccountsApi {
         throw forbidden(MANAGE_PLATFORM_USERS)
       }
       const target = this.find(id)
-      if (target.userType !== 'PlatformUser') this.notFound()
+      if (target.userType !== 'PlatformUser') {
+        throw fail(USER_ACCOUNT_ERROR.notPlatformUser, 400)
+      }
       if (!isPlatformRoleCode(role as string)) {
         throw fail(USER_ACCOUNT_ERROR.invalidRole, 400, [
           { code: 'role', message: USER_ACCOUNT_ERROR.invalidRole }
         ])
       }
-      // The last-owner rule is checked first: with a single SystemOwner it is
-      // the more useful answer, even when he targets himself.
+      // Order: permission, existence, platform target, role validity, last
+      // SystemOwner (even when he targets himself), then own account (any
+      // role, including the same one: never a no-op 200).
       const wasOwner = target.roles.includes('SystemOwner')
       if (wasOwner && role !== 'SystemOwner') {
         const owners = usersSeed().users.filter(

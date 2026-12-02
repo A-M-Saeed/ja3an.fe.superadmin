@@ -78,6 +78,7 @@ describe('OwnerDetailsPageComponent', () => {
       getOwner?: () => Observable<OwnerDetails>
       search?: () => Observable<UsersPage>
       userId?: string
+      permissions?: string[]
     } = {}
   ): Promise<void> {
     const accounts: Partial<UserAccountsApi> = {
@@ -104,7 +105,12 @@ describe('OwnerDetailsPageComponent', () => {
           provide: AuthService,
           useValue: {
             roles: signal(opts.roles ?? ['SystemSupport']),
-            permissions: signal(['PlatformAdministration']),
+            permissions: signal(
+              opts.permissions ?? [
+                'PlatformAdministration',
+                'ManagePlatformUsers'
+              ]
+            ),
             userId: signal(opts.userId ?? 'me')
           }
         }
@@ -201,6 +207,15 @@ describe('OwnerDetailsPageComponent', () => {
     )
     expect(buttons[0].disabled).toBe(true)
     expect(buttons[1].disabled).toBe(false)
+  })
+
+  it('has no Reset button at all without ManagePlatformUsers', async () => {
+    await render({
+      permissions: ['PlatformAdministration'],
+      search: () => of(TWO_STAFF)
+    })
+    expect(el().querySelector('.od__actions')).toBeNull()
+    expect(el().querySelector('.od__reset-staff')).toBeNull()
   })
 
   it('has no staff Reset button for a non platform viewer', async () => {

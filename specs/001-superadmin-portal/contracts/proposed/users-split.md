@@ -1,6 +1,6 @@
 # Proposed API: Users split (restaurant owners and platform staff)
 
-**Status: PROPOSED - needs backend team decision.** These endpoints are outside the 30 of the contract (`superadmin-dashboards-api.md`, `superadmin-grants-api.md`). The portal builds a typed interface, an HTTP service, a mock and an `InjectionToken` for each (`pages/users/user-accounts-*`), so the UI works against the mock until the backend decides.
+**Status: PROPOSED - backend decisions applied (backend wins).** These endpoints are numbered #37, #38 and #39 in [../ENDPOINTS.md](../ENDPOINTS.md) and are outside the 30 original endpoints of the contract (`superadmin-dashboards-api.md`, `superadmin-grants-api.md`). The portal builds a typed interface, an HTTP service, a mock and an `InjectionToken` for each (`pages/users/user-accounts-*`), so the UI works against the mock until the backend decides.
 
 ## What the portal does
 
@@ -18,18 +18,21 @@
 
 ## Additive change to existing endpoint 13: `GET api/SuperAdmin/Users/Search`
 
-Existing endpoint 13 does not exist in the backend yet. When it is built, it must also support:
+Existing endpoint 13 (the official contract, `superadmin-dashboards-api.md`, endpoint 13) also carries these backend decisions:
 
 | Parameter  | Type | Meaning                                                                                                    |
 | ---------- | ---- | ---------------------------------------------------------------------------------------------------------- |
 | `ownerId`  | guid | Only the staff working under this owner's restaurants (combine with `userType=RestaurantStaff`).           |
 | `userType` | enum | Already in the contract: `RestaurantOwner` (owners table), `RestaurantStaff`, `PlatformUser` (staff page). |
+| `pageSize` | int  | 1..50 (any other value is 400 `SuperAdmin.Paging.Invalid`); `pageNumber < 1` is the same error.            |
 
-Rows: `restaurantCount` (int, optional, owners only) is added: how many restaurants the owner owns; `restaurantId` and the restaurant names describe the first one. Absent means 1.
+Rows: `restaurantCount` (int) is ALWAYS returned for owner rows (1 when the owner owns one restaurant) and is absent for non-owner rows; `restaurantId` and the restaurant names describe the first restaurant.
+
+Order: fixed, sign-up date descending, nulls last, then `id`. There is **no** `sortBy` / `sortDir` on `Users/Search` (not built; they stay proposed only for `Restaurants/List`, see [restaurants-list-sort.md](restaurants-list-sort.md)).
 
 Errors: malformed `ownerId` is 400 `SuperAdmin.Validation.Failed` (field `ownerId`); an `ownerId` that is not an owner is 404 `SuperAdmin.Users.NotFound`.
 
-## 1. `GET api/SuperAdmin/Users/Owners/{id}`
+## #37 `GET api/SuperAdmin/Users/Owners/{id}`
 
 Details of one restaurant owner.
 
@@ -60,18 +63,18 @@ Details of one restaurant owner.
 
 | Status | Code                           | When                                                            |
 | ------ | ------------------------------ | --------------------------------------------------------------- |
-| 400    | `SuperAdmin.Validation.Failed` | `id` is not a guid                                              |
+| 400    | `SuperAdmin.Validation.Failed` | `id` is not a guid (the contract; the mock answers 400 too)     |
 | 401    | (empty)                        | No or expired token                                             |
 | 403    | (permission body)              | Token without `PlatformAdministration`                          |
 | 404    | `SuperAdmin.Users.NotFound`    | No owner with this id (staff and platform users are not owners) |
 
-## 2. `POST api/SuperAdmin/Users/{id}/ResetPassword`
+## #38 `POST api/SuperAdmin/Users/{id}/ResetPassword`
 
 Sends the user an email with a password reset link (not a temporary password). The action is audited (who, whom, when).
 
 - **Body**: none (`{}`).
 - **200** `Result<null>`.
-- **Permission**: `PlatformAdministration`, plus this role matrix (enforced server side; the portal only hides the button):
+- **Permission**: `ManagePlatformUsers` AND this role matrix (enforced server side; the portal only hides the button). Nobody resets himself:
 
 | Actor         | RestaurantOwner | RestaurantStaff | PlatformUser | Himself   |
 | ------------- | --------------- | --------------- | ------------ | --------- |
@@ -83,40 +86,46 @@ The target must be a `RestaurantOwner`, `RestaurantStaff` or `PlatformUser`; any
 
 | Status | Code                                             | When                                                                                |
 | ------ | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| 403    | `SuperAdmin.Users.ResetNotAllowed` (Result body) | The matrix refuses it, or the target is not an owner, staff member or platform user |
+| 403    | (permission body)                                | Token without `ManagePlatformUsers`                                                 |
 | 404    | `SuperAdmin.Users.NotFound`                      | Unknown user id                                                                     |
-| 409    | `SuperAdmin.Users.CannotResetOwnPassword`        | The target is the signed-in user                                                    |
+| 409    | `SuperAdmin.Users.CannotResetOwnPassword`        | The target is the signed-in user (checked BEFORE the matrix)                        |
+| 403    | `SuperAdmin.Users.ResetNotAllowed` (Result body) | The matrix refuses it, or the target is not an owner, staff member or platform user |
 
-(A token without `PlatformAdministration` still gets the standard 403 permission body.)
+Check order (backend decision): permission (403 with the permission body), unknown id (404), own account (409 `CannotResetOwnPassword`, before the matrix), forbidden target (403 `SuperAdmin.Users.ResetNotAllowed`). The matrix refusal is a **Result body** (`error.code`), different from the permission-denial 403 body `{ error, permission, message, timestamp }`; the portal tells them apart by the body.
 
-## 3. `PUT api/SuperAdmin/Users/{id}/PlatformRole`
+## #39 `PUT api/SuperAdmin/Users/{id}/PlatformRole`
 
 Changes the role of a platform user.
 
 - **Body**: `{ "role": "SystemOwner" | "SystemAdmin" | "SystemSupport" }`.
-- **200** `Result<null>`. Setting the role the user already has is a no-op 200.
-- **Permission**: a NEW narrow permission, proposed name **`ManagePlatformUsers`**, held ONLY by SystemOwner. It must not be guarded by `PlatformAdministration`: all three roles hold that, so SystemSupport could promote himself. The portal shows the role select only to a user whose session carries `ManagePlatformUsers` (one helper: `core/auth/user-admin-permissions.ts`).
+- **200** `Result<null>`. Own account with ANY role (including the one he already has) is 409 `CannotChangeOwnRole` (or `LastSystemOwner` for a sole SystemOwner demoting himself, see the check order below); there is no no-op 200.
+- **Permission**: a NEW narrow permission, proposed name **`ManagePlatformUsers`**, kept separate from `PlatformAdministration` so it can be narrowed later. TEAM DECISION (for now): it is held by ALL THREE roles (SystemOwner, SystemAdmin, SystemSupport); the team may narrow it back to SystemOwner only. In the portal the grant lives in one constant, `MANAGE_PLATFORM_USERS_ROLES` in `core/auth/user-admin-rules.ts`.
+- **SECURITY NOTE**: with all three roles holding it, a SystemSupport user can promote another account to SystemOwner. The own-account guard (`CannotChangeOwnRole`) and the last-owner guard (`LastSystemOwner`) remain. Ask the backend team and product to confirm this, or to narrow the permission to SystemOwner.
+- **Server side (backend decision):** the backend enforces the same permission AND the same guards (own role, last SystemOwner, role in the three, reset matrix) because the UI only hides buttons; the error codes are unchanged.
+- The portal shows the role select only to a user whose session carries `ManagePlatformUsers` (one helper: `core/auth/user-admin-permissions.ts`).
 
-| Status | Code                                                   | When                                                        |
-| ------ | ------------------------------------------------------ | ----------------------------------------------------------- |
-| 400    | `SuperAdmin.Users.InvalidRole` (field `role`)          | `role` is not one of the three platform roles               |
-| 403    | (permission body, `permission: "ManagePlatformUsers"`) | Token without `ManagePlatformUsers`                         |
-| 404    | `SuperAdmin.Users.NotFound`                            | Unknown id, or the user is not a platform user              |
-| 409    | `SuperAdmin.Users.LastSystemOwner`                     | The change would leave the platform without any SystemOwner |
-| 409    | `SuperAdmin.Users.CannotChangeOwnRole`                 | The target is the signed-in user                            |
+| Status | Code                                                   | When                                                                    |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| 403    | (permission body, `permission: "ManagePlatformUsers"`) | Token without `ManagePlatformUsers`                                     |
+| 404    | `SuperAdmin.Users.NotFound`                            | Unknown id                                                              |
+| 400    | `SuperAdmin.Users.NotPlatformUser` (NEW code)          | The target exists but has no platform role                              |
+| 400    | `SuperAdmin.Users.InvalidRole` (field `role`)          | `role` is not one of the three platform roles                           |
+| 409    | `SuperAdmin.Users.LastSystemOwner`                     | The change would leave the platform without any SystemOwner (only then) |
+| 409    | `SuperAdmin.Users.CannotChangeOwnRole`                 | The target is the signed-in user, whatever the role sent                |
 
-Check order (the mock and the portal assume it): permission, existence, role validity, last SystemOwner, own role. With exactly one SystemOwner, he is told `LastSystemOwner` (the more useful message) even when he targets himself; once there are two owners, targeting himself gives `CannotChangeOwnRole`.
+Check order (backend decision #39; the mock and the portal assume it): permission, existence (404 `NotFound`), platform target (400 `NotPlatformUser`), role validity (400 `InvalidRole`), last SystemOwner (409), own account (409 `CannotChangeOwnRole`). **Sole SystemOwner changing his own role (backend decision, 2026-12-02):** `LastSystemOwner` fires only when the change would leave no SystemOwner, and it comes before the own-account check. So a sole SystemOwner who sends a LOWER role (SystemAdmin or SystemSupport) for himself gets 409 `LastSystemOwner`, while a sole SystemOwner who sends the SAME role (`SystemOwner`) would demote nobody and gets 409 `CannotChangeOwnRole`. Once there are two owners, targeting himself gives `CannotChangeOwnRole` for any role, the same one included. In short: an own-account change that does not demote the last owner is `CannotChangeOwnRole`.
 
 ## Open items for the backend team
 
-0. **Reset endpoint and realm per target type (ResetPassword #38).** The restaurant side already has `users/{id}/reset-password` (guarded by `PermissionEditEmployee`, restaurant employees only). Decide whether staff resets from the portal reuse that endpoint or go through this platform endpoint (the portal assumes the platform endpoint, with `PlatformAdministration` plus the matrix above). The Keycloak realm also differs per target type: restaurant owner uses the main realm; restaurant staff uses the realm stored on the user (`user.RealmName`); platform user realm is unknown (see item 1).
+0. **Reset endpoint and realm per target type (ResetPassword #38).** The restaurant side already has `users/{id}/reset-password` (guarded by `PermissionEditEmployee`, restaurant employees only). Decide whether staff resets from the portal reuse that endpoint or go through this platform endpoint (the portal assumes the platform endpoint, with `ManagePlatformUsers` plus the matrix above). The Keycloak realm also differs per target type: restaurant owner uses the main realm; restaurant staff uses the realm stored on the user (`user.RealmName`); platform user realm is unknown (see item 1).
 
-1. **Keycloak realm of a platform user.** The realm a platform user lives in is unknown to the backend today, so it cannot yet send a reset link for a SystemOwner, SystemAdmin or SystemSupport. Restaurant owners can be reset in their restaurant realm.
-2. **Audit visibility.** Resets and role changes must be audited, but the audit log of platform users is not currently viewable by platform users. Decide who may read it.
-3. **Owner with several restaurants.** `GET Owners/{id}` returns a `restaurants[]` list and Search returns `restaurantCount`; confirm the data model really allows one owner on many restaurants, and how plan (paid/free) and `Summary.restaurantOwners` count such an owner (once per person is assumed).
-4. **`ManagePlatformUsers`** permission: create it, grant it to SystemOwner only, and decide how it appears in the login `permissions` list.
-5. **Endpoint 13** (`Users/Search`) is not built yet: add `ownerId` and `restaurantCount` when it is.
+1. **Keycloak realm of a platform user (UNCONFIRMED).** ResetPassword for PlatformUser targets is UNCONFIRMED: the backend does not know the Keycloak realm of platform users; owner and staff targets are expected to work. Original note: The realm a platform user lives in is unknown to the backend today, so it cannot yet send a reset link for a SystemOwner, SystemAdmin or SystemSupport. Restaurant owners can be reset in their restaurant realm.
+2. **Audit visibility (confirmed: not viewable).** Platform users cannot view audit records, so the portal shows no audit entries for resets or role changes. Original note: Resets and role changes must be audited, but the audit log of platform users is not currently viewable by platform users. Decide who may read it.
+3. **Owner with several restaurants.** `GET Owners/{id}` returns a `restaurants[]` list and Search returns `restaurantCount`. **Answered:** an owner of several restaurants counts ONCE in `PlanSummary`, as PAID if ANY of their restaurants is paid, and `Summary.restaurantOwners` counts people once.
+4. **`ManagePlatformUsers`** permission: create it, grant it to all three platform roles for now (team decision; confirm with product, or narrow to SystemOwner only, see the SECURITY NOTE in section 3), and decide how it appears in the login `permissions` list.
+5. **Endpoint 13** (`Users/Search`) is built with the `ownerId` filter, `restaurantCount` (always on owner rows), `pageSize` 1..50 and no sort parameters.
+6. **Answered:** an owner can own several restaurants (`Owners/{id}.restaurants` stays a list; `Users/Summary.restaurantOwners` counts people once).
 
 ## Mock behaviour (for demos)
 
-The mock admin switch in the header can act as Admin One (SystemOwner, holds `ManagePlatformUsers`), Admin Two (SystemAdmin) or Admin Three (SystemSupport), so every rule above can be shown. The seed has exactly one SystemOwner (Admin One), the three admins appear in the platform staff list, every owner has at least three staff, and one owner owns two restaurants. A role change rewrites the in-memory seed only (a reload resets it); the signed-in admin's own role and permissions always come from the mock account table.
+The mock admin switch in the header can act as Admin One (SystemOwner), Admin Two (SystemAdmin) or Admin Three (SystemSupport); all three hold `ManagePlatformUsers` for now, so every rule above can be shown. The seed has exactly one SystemOwner (Admin One), the three admins appear in the platform staff list, every owner has at least three staff, and one owner owns two restaurants. A role change rewrites the in-memory seed only (a reload resets it); the signed-in admin's own role and permissions always come from the mock account table.

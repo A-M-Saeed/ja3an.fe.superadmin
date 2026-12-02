@@ -64,6 +64,20 @@ describe('RestaurantPickerComponent', () => {
     await settle()
   })
 
+  it('blocks the 51st-style pick over the cap and announces it', async () => {
+    fixture.componentRef.setInput('maxSelected', 2)
+    fixture.componentRef.setInput('selectedIds', ['a', 'b'])
+    await settle()
+    cmp().onPick({ id: 'c' })
+    await settle()
+    expect(fixture.componentInstance.selectedIds()).toEqual(['a', 'b'])
+    const live = el().querySelector('.picker__limit')
+    expect(live?.getAttribute('aria-live')).toBe('polite')
+    expect(live?.textContent).toContain('2')
+    cmp().onFilter(['a', 'b', 'c'])
+    expect(fixture.componentInstance.selectedIds()).toEqual(['a', 'b'])
+  })
+
   it('renders the search box and the filter over the full list', () => {
     expect(fixture.debugElement.query(By.directive(AutoComplete))).toBeTruthy()
     const filter = fixture.debugElement.query(By.directive(MultiSelect))

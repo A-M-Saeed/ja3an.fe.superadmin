@@ -3,14 +3,15 @@ import { Observable } from 'rxjs'
 /**
  * One row of `SuperAdmin/Restaurants/Options`: EVERY restaurant, active and
  * inactive. Names are nullable (either or both can be missing). `currency` is
- * the restaurant's raw currency string; callers normalise it before use.
+ * the restaurant's raw currency string or null when it has none (no default is
+ * invented); callers normalise it before use.
  */
 export interface RestaurantOption {
   id: string
   nameAr?: string | null
   nameEn?: string | null
   isActive: boolean
-  currency: string
+  currency: string | null
   branchCount: number
 }
 

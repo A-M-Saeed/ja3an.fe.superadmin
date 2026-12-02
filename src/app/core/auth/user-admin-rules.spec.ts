@@ -1,6 +1,9 @@
 import {
   MANAGE_PLATFORM_USERS,
+  MANAGE_PLATFORM_USERS_ROLES,
+  mockPermissionsForRole,
   canChangePlatformRoles,
+  canResetPassword,
   isPlatformRoleCode,
   resetPasswordDecision
 } from './user-admin-rules'
@@ -13,11 +16,47 @@ describe('user admin rules', () => {
     expect(canChangePlatformRoles(null)).toBe(false)
   })
 
+  it('all three platform roles hold ManagePlatformUsers for now', () => {
+    for (const role of [
+      'SystemOwner',
+      'SystemAdmin',
+      'SystemSupport'
+    ] as const) {
+      expect(MANAGE_PLATFORM_USERS_ROLES).toContain(role)
+      expect(canChangePlatformRoles(mockPermissionsForRole(role))).toBe(true)
+    }
+  })
+
   it('knows the three platform role codes', () => {
     for (const r of ['SystemOwner', 'SystemAdmin', 'SystemSupport']) {
       expect(isPlatformRoleCode(r)).toBe(true)
     }
     expect(isPlatformRoleCode('RestaurantOwner')).toBe(false)
+  })
+
+  describe('canResetPassword (permission AND matrix)', () => {
+    const run = (perms: string[], role: string, kind: 'owner' | 'platform') =>
+      canResetPassword(perms, {
+        actorId: 'me',
+        actorRoles: [role],
+        targetId: 't',
+        targetKind: kind
+      })
+
+    it('needs the permission even when the matrix allows', () => {
+      expect(run([MANAGE_PLATFORM_USERS], 'SystemOwner', 'platform')).toBe(true)
+      expect(run(['PlatformAdministration'], 'SystemOwner', 'owner')).toBe(
+        false
+      )
+      expect(run([], 'SystemAdmin', 'owner')).toBe(false)
+    })
+
+    it('needs the matrix even when the permission is held', () => {
+      expect(run([MANAGE_PLATFORM_USERS], 'SystemSupport', 'platform')).toBe(
+        false
+      )
+      expect(run([MANAGE_PLATFORM_USERS], 'SystemSupport', 'owner')).toBe(true)
+    })
   })
 
   describe('reset password matrix', () => {

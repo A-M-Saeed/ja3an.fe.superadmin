@@ -1,6 +1,15 @@
 import { Observable } from 'rxjs'
 
 /**
+ * The one cap on `restaurantIds` (GET, ids in the URL: 50 ids are about 2.5 KB,
+ * 200 would pass the usual 8 KB request-line limit). Above it the server
+ * answers 400 `SuperAdmin.Dashboard.TooManyIds`. The picker blocks the 51st
+ * selection and the store never sends more. There is no "select all":
+ * an empty list means every restaurant of the currency.
+ */
+export const MAX_RESTAURANT_IDS = 50
+
+/**
  * PROPOSED endpoints (needs backend team decision), see
  * specs/001-superadmin-portal/contracts/proposed/dashboard-platform.md.
  *
@@ -13,7 +22,10 @@ export interface DashboardQuery {
   from: string
   to: string
   currency: string
-  /** Empty = every restaurant of the currency. At most 200 ids. */
+  /**
+   * Empty = every restaurant of the currency (also what "no selection" and
+   * "select all" send). At most MAX_RESTAURANT_IDS ids.
+   */
   restaurantIds: string[]
   /** At most 50 ids; only with exactly one restaurant. */
   branchIds: string[]

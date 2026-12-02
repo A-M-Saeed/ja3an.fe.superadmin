@@ -4,6 +4,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { TranslocoTestingModule } from '@jsverse/transloco'
 import { of } from 'rxjs'
 import { AuthService } from '@core/auth/auth.service'
+import { mockPermissionsForRole } from '@core/auth/user-admin-rules'
 import ar from '../../../assets/i18n/ar.json'
 import en from '../../../assets/i18n/en.json'
 import { ConfirmService } from '@shared/services/confirm.service'
@@ -138,25 +139,35 @@ describe('PlatformStaffPageComponent', () => {
     expect(rowEl(2).querySelector('p-select')).not.toBeNull()
   })
 
-  it('SystemAdmin never sees the role select', async () => {
+  it.each(['SystemAdmin', 'SystemSupport'] as const)(
+    '%s sees the role select on other rows only (team decision)',
+    async (role) => {
+      await render(role, mockPermissionsForRole(role))
+      expect(rowEl(0).querySelector('p-select')).toBeNull()
+      expect(rowEl(1).querySelector('p-select')).not.toBeNull()
+      expect(rowEl(2).querySelector('p-select')).not.toBeNull()
+    }
+  )
+
+  it('a user without ManagePlatformUsers never sees the role select', async () => {
     await render('SystemAdmin', ['PlatformAdministration'])
     expect(el().querySelector('tbody p-select')).toBeNull()
   })
 
-  it('SystemSupport never sees the role select', async () => {
-    await render('SystemSupport', ['PlatformAdministration'])
-    expect(el().querySelector('tbody p-select')).toBeNull()
+  it('a user without ManagePlatformUsers sees no Reset button', async () => {
+    await render('SystemOwner', ['PlatformAdministration'])
+    expect(el().querySelector('tbody p-button')).toBeNull()
   })
 
   it('shows Reset password per the matrix and never on his own row', async () => {
-    await render('SystemAdmin', ['PlatformAdministration'])
+    await render('SystemAdmin', mockPermissionsForRole('SystemAdmin'))
     expect(rowEl(0).querySelector('p-button')).toBeNull()
     expect(rowEl(1).querySelector('p-button')).not.toBeNull()
     expect(rowEl(2).querySelector('p-button')).not.toBeNull()
   })
 
   it('SystemSupport sees no Reset password on any platform row', async () => {
-    await render('SystemSupport', ['PlatformAdministration'])
+    await render('SystemSupport', mockPermissionsForRole('SystemSupport'))
     expect(el().querySelector('tbody p-button')).toBeNull()
   })
 
@@ -171,7 +182,7 @@ describe('PlatformStaffPageComponent', () => {
 
   it('disables every Reset button while a reset is in flight', async () => {
     reset.busy.set(true)
-    await render('SystemAdmin', ['PlatformAdministration'])
+    await render('SystemAdmin', mockPermissionsForRole('SystemAdmin'))
     const buttons = el().querySelectorAll<HTMLButtonElement>(
       'tbody p-button button'
     )

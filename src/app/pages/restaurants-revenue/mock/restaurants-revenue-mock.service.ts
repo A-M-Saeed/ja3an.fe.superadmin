@@ -5,11 +5,11 @@ import { mockGuard } from '@core/mocks/mock-failure-guard'
 import { SA_MOCK_LATENCY, respond } from '@core/mocks/mock-latency'
 import { assertValidRange, mockToday } from '@core/mocks/mock-range'
 import { fail, serverError } from '@core/mocks/mock-responses'
-import { createSeededRandom } from '@core/mocks/seeded-random'
 import {
   RESTAURANTS_SEED,
   SeedRestaurant,
-  findSeedRestaurant
+  findSeedRestaurant,
+  seedCurrency
 } from '@core/mocks/seed/restaurants-seed'
 import { cairoTimeOf } from '@core/time/cairo-time'
 import {
@@ -26,12 +26,18 @@ import {
   RestaurantsRankingResult,
   RestaurantsRevenueApi,
   TopItem,
-  TopItemsResult
+  TopItemsResult,
+  MAX_RESTAURANT_IDS
 } from '../restaurants-revenue-api.types'
 import { daysOf, isHourly, previousRange } from '../restaurants-revenue.period'
-import { MockOrder, menuOf, ordersOn } from './restaurants-revenue-mock.data'
+import {
+  MockOrder,
+  liveOrdersOf,
+  menuOf,
+  ordersOn
+} from './restaurants-revenue-mock.data'
 
-export const MAX_RESTAURANT_IDS = 200
+export { MAX_RESTAURANT_IDS }
 export const MAX_BRANCH_IDS = 50
 export const RANKING_LIMIT = 50
 export const TOP_ITEMS_LIMIT = 5
@@ -55,6 +61,26 @@ interface Dated {
 }
 
 const isSale = (d: Dated): boolean => d.order.kind === 'sale'
+
+/** Ascending, `null` first (an unknown value sorts as the empty string). */
+const asc = (a: string | null, b: string | null): number => {
+  const x = a ?? ''
+  const y = b ?? ''
+  return x < y ? -1 : x > y ? 1 : 0
+}
+
+/** The restaurant name the tie-breaks use: English, else Arabic. */
+const nameOf = (r: SeedRestaurant): string => r.nameEn ?? r.nameAr ?? ''
+
+/** The requested restaurant ids with duplicates silently removed. */
+const distinctIds = (query: DashboardQuery): string[] => [
+  ...new Set(query.restaurantIds ?? [])
+]
+
+/** The requested branch ids with duplicates silently removed. */
+const distinctBranchIds = (query: DashboardQuery): string[] => [
+  ...new Set(query.branchIds ?? [])
+]
 
 function median(values: number[]): number | null {
   if (values.length === 0) return null
@@ -133,16 +159,15 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
   private validate(query: DashboardQuery): SeedRestaurant[] {
     const currency = query.currency ?? 'EGP'
     if (!CURRENCY.test(currency)) invalid('currency')
-    const restaurantIds = query.restaurantIds ?? []
-    const branchIds = query.branchIds ?? []
-    if (restaurantIds.some((id) => !GUID.test(id))) invalid('restaurantIds')
-    if (new Set(restaurantIds).size !== restaurantIds.length) {
-      invalid('restaurantIds')
-    }
+    const requested = query.restaurantIds ?? []
+    const branchIds = distinctBranchIds(query)
+    if (requested.some((id) => !GUID.test(id))) invalid('restaurantIds')
     if (branchIds.some((id) => !GUID.test(id))) invalid('branchIds')
 
     assertValidRange(query.from, query.to)
 
+    // Duplicates are dropped by the backend; the caps count distinct ids.
+    const restaurantIds = distinctIds(query)
     if (
       restaurantIds.length > MAX_RESTAURANT_IDS ||
       branchIds.length > MAX_BRANCH_IDS
@@ -158,7 +183,7 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
       return r
     })
     if (picked.some((r) => r.reserved === 'failing')) throw serverError()
-    if (picked.some((r) => r.currency !== currency)) {
+    if (picked.some((r) => seedCurrency(r) !== currency)) {
       throw fail('SuperAdmin.Dashboard.CurrencyMismatch', 400)
     }
     if (branchIds.length > 0) {
@@ -171,13 +196,13 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
   }
 
   private selection(query: DashboardQuery): SeedRestaurant[] {
-    const picked = (query.restaurantIds ?? []).map(
+    const picked = distinctIds(query).map(
       (id) => findSeedRestaurant(id) as SeedRestaurant
     )
     return picked.length
       ? picked
       : RESTAURANTS_SEED.filter(
-          (r) => r.currency === query.currency && r.reserved !== 'failing'
+          (r) => seedCurrency(r) === query.currency && r.reserved !== 'failing'
         )
   }
 
@@ -202,7 +227,8 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
   }
 
   private branchFilter(query: DashboardQuery): Set<string> | null {
-    return query.branchIds?.length ? new Set(query.branchIds) : null
+    const ids = distinctBranchIds(query)
+    return ids.length ? new Set(ids) : null
   }
 
   /** Orders of the whole selection in one period. */
@@ -295,9 +321,10 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
   }
 
   /**
-   * One line per selected restaurant, only for 2 or more: the top 6 by revenue
-   * in the period, highest first (`byRestaurantTruncated` / `totalSelected`
-   * tell the page when the rest was cut).
+   * One line per selected restaurant WITH sales in the period, only for 2 or
+   * more selected: the top 6 by revenue (desc, then name, then id ascending).
+   * `byRestaurantTruncated` = more restaurants with sales than lines returned;
+   * `totalSelected` = how many restaurants were selected.
    */
   private restaurantLines(
     query: DashboardQuery,
@@ -308,14 +335,21 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
     OverviewResult['series'],
     'byRestaurant' | 'byRestaurantTruncated' | 'totalSelected'
   > {
-    if ((query.restaurantIds ?? []).length < 2) return {}
+    if (distinctIds(query).length < 2) return {}
     const ranked = selection
       .map((restaurant, i) => ({
         restaurant,
         rows: perCurrent[i],
-        revenue: totals(perCurrent[i]).revenue
+        totals: totals(perCurrent[i])
       }))
-      .sort((a, b) => b.revenue - a.revenue)
+      .filter((r) => r.totals.orders > 0)
+      .map((r) => ({ ...r, revenue: r.totals.revenue }))
+      .sort(
+        (a, b) =>
+          b.revenue - a.revenue ||
+          asc(nameOf(a.restaurant), nameOf(b.restaurant)) ||
+          asc(a.restaurant.id, b.restaurant.id)
+      )
     return {
       byRestaurant: ranked.slice(0, MAX_RESTAURANT_LINES).map((r) => ({
         restaurantId: r.restaurant.id,
@@ -324,7 +358,7 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
         current: seriesOf(r.rows, null)
       })),
       byRestaurantTruncated: ranked.length > MAX_RESTAURANT_LINES,
-      totalSelected: ranked.length
+      totalSelected: selection.length
     }
   }
 
@@ -354,7 +388,7 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
     nowHour: number | null
   ): OverviewResult['platformAverage'] {
     const all = RESTAURANTS_SEED.filter(
-      (r) => r.currency === query.currency && r.reserved !== 'failing'
+      (r) => seedCurrency(r) === query.currency && r.reserved !== 'failing'
     )
     const inPeriod = (r: { from: string; to: string }): Dated[][] =>
       all
@@ -490,11 +524,6 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
     }
     const pct = (n: number): number | null =>
       decided ? round1((n / decided) * 100) : null
-    const selection = this.selection(query)
-    const rnd = createSeededRandom(
-      selection.length * 7919 + Number(mockToday().replace(/-/g, ''))
-    )
-    const scale = Math.max(1, Math.round(Math.sqrt(selection.length)))
     return {
       decided,
       accepted: accepted.length,
@@ -503,7 +532,7 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
       rejectedPercent: pct(rejected.length),
       topRejectionReasons: [...reasons.entries()]
         .map(([reason, count]) => ({ reason, count }))
-        .sort((a, b) => b.count - a.count || (a.reason < b.reason ? -1 : 1))
+        .sort((a, b) => b.count - a.count || asc(a.reason, b.reason))
         .slice(0, 3),
       medianAcceptSeconds: median(
         accepted.map((d) => d.order.acceptSeconds ?? 0)
@@ -511,12 +540,29 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
       medianCompleteSeconds: median(
         accepted.map((d) => d.order.completeSeconds ?? 0)
       ),
-      live: {
-        pendingNow: rnd.int(0, 2 * scale),
-        awaitingCompletion: rnd.int(1, 4 * scale),
-        refundIssues: rnd.int(0, 1)
+      live: this.live(query)
+    }
+  }
+
+  /**
+   * Real "now" counts of the whole selection (the picked restaurants, else the
+   * platform of the currency), independent of the period and the branch
+   * filter; test orders never count.
+   */
+  private live(query: DashboardQuery): OperationsResult['live'] {
+    const now = mockNow()
+    let pendingNow = 0
+    let awaitingCompletion = 0
+    let refundIssues = 0
+    for (const restaurant of this.selection(query)) {
+      for (const o of liveOrdersOf(restaurant, now)) {
+        if (o.test) continue
+        if (o.state === 'pending') pendingNow += 1
+        else if (o.state === 'awaitingCompletion') awaitingCompletion += 1
+        else refundIssues += 1
       }
     }
+    return { pendingNow, awaitingCompletion, refundIssues }
   }
 
   // Heatmap
@@ -545,7 +591,7 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
   // Top items
 
   private topItems(query: DashboardQuery): TopItemsResult {
-    if ((query.restaurantIds ?? []).length !== 1) {
+    if (distinctIds(query).length !== 1) {
       throw fail('SuperAdmin.Dashboard.TopItemsRequireSingleRestaurant', 400)
     }
     const restaurant = this.selection(query)[0]
@@ -583,7 +629,7 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
           ordersChangePercent: change(v.orders, before.orders)
         }
       })
-      .sort((a, b) => b.orders - a.orders || (a.name < b.name ? -1 : 1))
+      .sort((a, b) => b.orders - a.orders || asc(a.name, b.name))
       .slice(0, TOP_ITEMS_LIMIT)
     return { items }
   }
@@ -614,7 +660,12 @@ export class RestaurantsRevenueMockService implements RestaurantsRevenueApi {
         }
       })
       .filter((r) => r.orders > 0)
-      .sort((a, b) => b.revenue - a.revenue)
+      .sort(
+        (a, b) =>
+          b.revenue - a.revenue ||
+          asc(a.nameEn ?? a.nameAr, b.nameEn ?? b.nameAr) ||
+          asc(a.restaurantId, b.restaurantId)
+      )
       .slice(0, RANKING_LIMIT)
     return { restaurants }
   }

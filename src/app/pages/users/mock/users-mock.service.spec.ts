@@ -21,6 +21,7 @@ import {
 import {
   MAX_Q_LENGTH,
   PLAN_SUMMARY_DELAY_MS,
+  restaurantsOf,
   UsersMockService
 } from './users-mock.service'
 
@@ -229,7 +230,9 @@ describe('UsersMockService', () => {
       expect(plan.paidRestaurantUsers + plan.freeRestaurantUsers).toBe(
         s.counts.restaurantOwners + s.counts.restaurantStaff
       )
-      const paid = usersSeed().users.filter((u) => u.restaurant?.isPaid)
+      const paid = usersSeed().users.filter((u) =>
+        restaurantsOf(u).some((r) => r.isPaid)
+      )
       expect(plan.paidRestaurantUsers).toBe(paid.length)
       expect(plan.asOf).toMatch(/\+02:00$/)
       expect(cairoDateOf(plan.asOf)).toBe(today)
@@ -295,6 +298,15 @@ describe('UsersMockService', () => {
       expect(beyond.totalCount).toBe(USERS_SEED_TOTAL)
     })
 
+    it('rejects a pageSize outside 1..50 with Paging.Invalid', async () => {
+      for (const pageSize of [0, 51, 100]) {
+        const e = await errorOf(search({ pageSize }))
+        expect(e.code).toBe('SuperAdmin.Paging.Invalid')
+        expect(e.status).toBe(400)
+      }
+      expect((await search({ pageSize: 50 })).items).toHaveLength(50)
+    })
+
     it('rejects pageNumber < 1 with Paging.Invalid', async () => {
       const e = await errorOf(search({ pageNumber: 0 }))
       expect(e.code).toBe('SuperAdmin.Paging.Invalid')
@@ -315,12 +327,6 @@ describe('UsersMockService', () => {
       const ids = nulls.map((r) => r.id)
       expect([...ids].sort()).toEqual(ids)
       expect(nulls.length).toBeGreaterThan(0)
-    })
-
-    it('honours no sort parameter', async () => {
-      const base = await all()
-      const sorted = await all({ sortBy: 'name', sortDir: 'asc' })
-      expect(sorted).toEqual(base)
     })
 
     it('treats a whitespace-only q as no filter and trims q', async () => {
@@ -388,6 +394,35 @@ describe('UsersMockService', () => {
       expect((await errorOf(search({ restaurantId: 'not-a-guid' }))).code).toBe(
         'SuperAdmin.Validation.Failed'
       )
+    })
+
+    it('an owner with one paid and one free restaurant counts once, as paid', async () => {
+      const mixed = usersSeed().users.find(
+        (u) =>
+          u.ownedRestaurants.some((r) => r.isPaid) &&
+          u.ownedRestaurants.some((r) => !r.isPaid)
+      )!
+      expect(mixed).toBeDefined()
+      const ownerIds = async (plan: 'paid' | 'free') =>
+        (await all({ userType: 'RestaurantOwner', plan })).map((r) => r.id)
+      expect(await ownerIds('paid')).toContain(mixed.id)
+      expect(await ownerIds('free')).not.toContain(mixed.id)
+      const plan = await firstValueFrom(svc.getPlanSummary())
+      const paidUsers = (await all({ plan: 'paid' })).length
+      expect(plan.paidRestaurantUsers).toBe(paidUsers)
+    })
+
+    it('restaurantCount is always set for owners and absent otherwise', async () => {
+      for (const r of await all({ userType: 'RestaurantOwner' })) {
+        expect(r.restaurantCount).toBeGreaterThanOrEqual(1)
+      }
+      for (const r of await all({ userType: 'RestaurantStaff' })) {
+        expect(r.restaurantCount).toBeUndefined()
+      }
+      const one = (await all({ userType: 'RestaurantOwner' })).find(
+        (r) => r.restaurantCount === 1
+      )
+      expect(one).toBeDefined()
     })
 
     it('filters by plan through the restaurant, excluding platform users', async () => {

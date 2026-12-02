@@ -46,7 +46,7 @@ function matches(o: RestaurantOption, needle: string): boolean {
 }
 
 const sameCurrency = (o: RestaurantOption, currency: string): boolean =>
-  o.currency.trim().toUpperCase() === currency.trim().toUpperCase()
+  (o.currency ?? '').trim().toUpperCase() === currency.trim().toUpperCase()
 
 /**
  * Client-side search over the `Options` list (FR-025). A blank query gives no

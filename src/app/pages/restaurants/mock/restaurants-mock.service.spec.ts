@@ -116,6 +116,22 @@ describe('RestaurantsMockService', () => {
       expect(ids).toHaveLength(RESTAURANTS_SEED.length)
     })
 
+    it('rejects a pageSize outside 1..50 or not an integer with Paging.Invalid (no clamp)', async () => {
+      for (const pageSize of [0, 51, 100, 2.5]) {
+        const e = await errorOf(list({ pageSize }))
+        expect(e.code).toBe('SuperAdmin.Paging.Invalid')
+        expect(e.status).toBe(400)
+      }
+      expect((await list({ pageSize: 50 })).pageSize).toBe(50)
+      expect((await list({ pageSize: 1 })).items).toHaveLength(1)
+    })
+
+    it('runs the failure guard before any validation', async () => {
+      mockStore<boolean>('dashboardFail').set(true)
+      const e = await errorOf(list({ pageNumber: 0 }))
+      expect(e.status).toBe(500)
+    })
+
     it('rejects pageNumber below 1 with Paging.Invalid', async () => {
       const e = await errorOf(list({ pageNumber: 0 }))
       expect(e.code).toBe('SuperAdmin.Paging.Invalid')

@@ -57,7 +57,8 @@ export const PLATFORM_USER_COUNT = 9
 export const MIN_STAFF_PER_OWNER = 3
 /** The owner who owns two restaurants, and the second restaurant's name. */
 export const MULTI_RESTAURANT_OWNER_INDEX = 0
-export const SECOND_RESTAURANT_INDEX = 3
+/** A FREE restaurant (Koshary Corner): the multi owner holds one paid, one free. */
+export const SECOND_RESTAURANT_INDEX = 4
 
 export const MULTI_ROLE_USER_NAME = 'Mona Hassan'
 export const MULTI_ROLE_USER_ROLES = [

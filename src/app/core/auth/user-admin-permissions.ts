@@ -3,7 +3,7 @@ import { AuthService } from './auth.service'
 import {
   ResetTargetKind,
   canChangePlatformRoles,
-  resetPasswordDecision
+  canResetPassword as canResetPasswordRule
 } from './user-admin-rules'
 
 /**
@@ -21,14 +21,12 @@ export class UserAdminPermissions {
   )
 
   canResetPassword(targetId: string, targetKind: ResetTargetKind): boolean {
-    return (
-      resetPasswordDecision({
-        actorId: this.auth.userId(),
-        actorRoles: this.auth.roles(),
-        targetId,
-        targetKind
-      }) === 'allowed'
-    )
+    return canResetPasswordRule(this.auth.permissions(), {
+      actorId: this.auth.userId(),
+      actorRoles: this.auth.roles(),
+      targetId,
+      targetKind
+    })
   }
 
   isSelf(userId: string): boolean {

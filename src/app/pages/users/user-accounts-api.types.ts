@@ -31,6 +31,7 @@ export interface OwnerDetails {
 /** Error codes (`Result.error.code`) of the three proposed endpoints. */
 export const USER_ACCOUNT_ERROR = {
   notFound: 'SuperAdmin.Users.NotFound',
+  notPlatformUser: 'SuperAdmin.Users.NotPlatformUser',
   invalidRole: 'SuperAdmin.Users.InvalidRole',
   cannotChangeOwnRole: 'SuperAdmin.Users.CannotChangeOwnRole',
   lastSystemOwner: 'SuperAdmin.Users.LastSystemOwner',
