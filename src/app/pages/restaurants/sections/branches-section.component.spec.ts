@@ -69,6 +69,38 @@ describe('BranchesSectionComponent', () => {
     ])
   })
 
+  it('shows a dash for a branch with no name, city, governorate or country', async () => {
+    await render(fixture, {
+      branches: [
+        makeBranch({
+          nameAr: null,
+          name: null,
+          cityName: null,
+          cityNameAr: null,
+          governerateName: null,
+          governerateNameAr: null,
+          countryName: null,
+          countryNameAr: null
+        })
+      ],
+      currency: 'EGP'
+    })
+    expect(el().querySelector('.branches__name span')?.textContent).toBe('—')
+    const t = text(el())
+    expect(t).toContain('City —')
+    expect(t).toContain('Governorate —')
+    expect(t).toContain('Country —')
+    expect(t).not.toContain('null')
+  })
+
+  it('falls back to the other language for a half-null place', async () => {
+    await render(fixture, {
+      branches: [makeBranch({ cityNameAr: null, cityName: 'Giza' })],
+      currency: 'EGP'
+    })
+    expect(text(el())).toContain('City Giza')
+  })
+
   it('shows its own empty state without branches', async () => {
     await render(fixture, { branches: [], currency: 'EGP' })
     expect(text(el())).toContain('This restaurant has no branches.')

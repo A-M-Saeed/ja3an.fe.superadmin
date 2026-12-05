@@ -39,6 +39,11 @@ function invalid(field: string): never {
   ])
 }
 
+/** A bad `sortBy` or `sortDir`: `error.code` is the property name itself. */
+function invalidSort(field: 'sortBy' | 'sortDir'): never {
+  throw fail(field, 400, [{ code: field, message: field }])
+}
+
 const isFailing = (r: SeedRestaurant): boolean => r.reserved === 'failing'
 
 /** Sort key: normalised English name, falling back to the Arabic one. */
@@ -196,14 +201,14 @@ export class RestaurantsMockService implements RestaurantsApi {
         query.sortBy !== undefined &&
         !RESTAURANT_SORT_COLUMNS.includes(query.sortBy)
       ) {
-        invalid('sortBy')
+        invalidSort('sortBy')
       }
       if (
         query.sortDir !== undefined &&
         query.sortDir !== 'asc' &&
         query.sortDir !== 'desc'
       ) {
-        invalid('sortDir')
+        invalidSort('sortDir')
       }
       const needle = normalizeArabic(q)
       const matches = RESTAURANTS_SEED.filter((r) => {

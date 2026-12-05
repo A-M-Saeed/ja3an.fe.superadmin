@@ -22,6 +22,15 @@ describe('PlanSectionComponent', () => {
     expect(t).toContain('The current plan is read-only.')
   })
 
+  it('shows a dash for a plan whose product names are null', async () => {
+    await render(fixture, {
+      plan: { productNameAr: null, productNameEn: null, isPaid: true }
+    })
+    const t = text(el())
+    expect(t).toContain('Plan name —')
+    expect(t).toContain('Plan Paid')
+  })
+
   it('shows Free without a plan name when there is no plan', async () => {
     await render(fixture, { plan: null })
     const t = text(el())

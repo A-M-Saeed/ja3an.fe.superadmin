@@ -131,9 +131,11 @@
     "Network": "Cannot reach the server. Check your connection and try again.",
     "Unknown": "Something went wrong. Please try again.",
     "Server": "The server hit a problem. Please try again.",
+    "503": "The reset email could not be sent right now. Nothing was changed. Try again later.",
     "Forbidden": "This portal is for platform staff only.",
     "Unauthenticated": "Your session has expired. Sign in again.",
     "Validation": "Some values are not valid. Check the fields and try again.",
+    "AggregateError": "Some values are not valid. Check the fields and try again.",
     "NotFound": "Not found.",
     "SuperAdmin": {
       "Validation": {
@@ -165,7 +167,8 @@
         "CannotChangeOwnRole": "You cannot change your own role.",
         "LastSystemOwner": "The last system owner cannot be demoted. Make another user a system owner first.",
         "CannotResetOwnPassword": "You cannot reset your own password here.",
-        "ResetNotAllowed": "You are not allowed to reset this user's password."
+        "ResetNotAllowed": "You are not allowed to reset this user's password.",
+        "NoIdentityAccount": "This user has no sign-in account, so there is no password to reset."
       }
     },
     "Restaurant": {
@@ -200,7 +203,7 @@
     "nameEn": "The English name must be 2 to 100 characters.",
     "descriptionAr": "The Arabic description is too long (max 1000 characters).",
     "descriptionEn": "The English description is too long (max 1000 characters).",
-    "callCenterNumber": "The call center number must start with + followed by 7 to 16 digits.",
+    "callCenterNumber": "The call center number must be digits only, 1 to 15 digits, with no + sign.",
     "facebook": "The Facebook link must be an https link (max 300 characters).",
     "instagram": "The Instagram link must be an https link (max 300 characters).",
     "x": "The X link must be an https link (max 300 characters).",
@@ -216,6 +219,8 @@
     "enableCashOnDelivery": "The cash on delivery setting is not valid.",
     "currency": "The currency is not valid.",
     "tab": "The tab is not valid.",
+    "sortBy": "The sort column is not valid.",
+    "sortDir": "The sort direction is not valid.",
     "pageSize": "The page size is not valid.",
     "pageNumber": "The page number is not valid.",
     "q": "The search text is not valid (max 100 characters).",
@@ -761,7 +766,7 @@
         "nameEn": "Branch name (English)",
         "addressAr": "Address (Arabic)",
         "addressEn": "Address (English)",
-        "readOnlyNote": "City, governorate, country, main branch and disabled state are shown above and cannot be changed.",
+        "readOnlyNote": "City, governorate, country, main branch, disabled state and the online ordering, pickup and delivery switches are shown above and cannot be changed.",
         "errors": {
           "name": "Enter a name of 2 to 100 characters.",
           "address": "The address can be up to 300 characters.",

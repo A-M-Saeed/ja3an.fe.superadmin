@@ -4,6 +4,7 @@ import {
   deliveryFeeShown,
   deviceActiveState,
   localizedName,
+  localizedNameOrDash,
   planState,
   toWorkingHoursRow,
   toWorkingHoursRows
@@ -91,6 +92,14 @@ describe('restaurants mappers', () => {
       expect(branchDisplayName({ nameAr: '', name: 'Branch' }, 'ar')).toBe(
         'Branch'
       )
+    })
+
+    it('handles null names and shows a dash where asked', () => {
+      expect(branchDisplayName({ nameAr: null, name: null }, 'en')).toBe('')
+      expect(branchDisplayName({ nameAr: null, name: 'B' }, 'ar')).toBe('B')
+      expect(localizedNameOrDash(null, null, 'ar')).toBe('—')
+      expect(localizedNameOrDash(' ', '', 'en')).toBe('—')
+      expect(localizedNameOrDash('س', null, 'en')).toBe('س')
     })
   })
 

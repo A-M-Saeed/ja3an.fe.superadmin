@@ -36,6 +36,15 @@ describe('DeviceEditComponent', () => {
     expect(el().textContent).not.toMatch(/token|\bIP\b|\bMAC\b/i)
   })
 
+  it('a device with no name starts with an empty box and cannot be saved untouched', async () => {
+    await setup({ name: null })
+    expect(name().value).toBe('')
+    expect(el().textContent).not.toContain('null')
+    expect(buttonByText(el(), 'Save').disabled).toBe(true)
+    await typeInto(fixture, name(), 'Till 2')
+    expect(buttonByText(el(), 'Save').disabled).toBe(false)
+  })
+
   it('renames with the trimmed name', async () => {
     await setup()
     await typeInto(fixture, name(), '  Back POS  ')

@@ -98,15 +98,15 @@ describe('BasicsEditComponent', () => {
 
   it('rejects a CHANGED bad field and only that field', async () => {
     await setup(OLD_CAFE)
-    type(el(), '#be-callCenterNumber', '12345')
+    type(el(), '#be-callCenterNumber', '+201000000000')
     await settle(h.fixture)
     const errors = el().querySelectorAll('.ef__error')
     expect(errors).toHaveLength(1)
     expect(errors[0].textContent).toContain(
-      'The call center number must start with +'
+      'The call center number must be digits only'
     )
     expect(saveBar(el()).save.disabled).toBe(true)
-    type(el(), '#be-callCenterNumber', '+201000000000')
+    type(el(), '#be-callCenterNumber', '201000000000')
     await settle(h.fixture)
     expect(el().querySelector('.ef__error')).toBeNull()
     expect(saveBar(el()).save.disabled).toBe(false)
@@ -212,6 +212,20 @@ describe('BasicsEditComponent', () => {
       )
     })
 
+    it('call center is digits only, 1 to 15, or empty', () => {
+      const rule = (v: string) =>
+        validateBasics({ ...base, callCenterNumber: v }, base)[
+          'callCenterNumber'
+        ]
+      expect(rule('1')).toBeUndefined()
+      expect(rule('123456789012345')).toBeUndefined()
+      expect(rule('')).toBeUndefined()
+      expect(rule('1234567890123456')).toBe('ERRORS.callCenterNumber')
+      expect(rule('+201000000000')).toBe('ERRORS.callCenterNumber')
+      expect(rule('+123456')).toBe('ERRORS.callCenterNumber')
+      expect(rule('12 34')).toBe('ERRORS.callCenterNumber')
+    })
+
     it('needs at least one name when a name changed, and allows clearing links', () => {
       const none = { ...base, nameAr: '', nameEn: '' }
       expect(validateBasics(none, base)).toEqual({
@@ -233,20 +247,20 @@ describe('BasicsEditComponent', () => {
   it('sends trimmed names, phone and links', async () => {
     await setup()
     type(el(), '#be-nameEn', '  Diner  ')
-    type(el(), '#be-callCenterNumber', ' +201000000000 ')
+    type(el(), '#be-callCenterNumber', ' 201000000000 ')
     type(el(), '#be-facebook', ' https://facebook.com/d ')
     await settle(h.fixture)
     saveBar(el()).save.click()
     await settle(h.fixture)
     const body = h.api['updateBasics'].mock.calls[0][1]
     expect(body.nameEn).toBe('Diner')
-    expect(body.callCenterNumber).toBe('+201000000000')
+    expect(body.callCenterNumber).toBe('201000000000')
     expect(body.socialLinks.facebook).toBe('https://facebook.com/d')
   })
 
   it('links an error to its input (aria-describedby)', async () => {
     await setup()
-    type(el(), '#be-callCenterNumber', '123')
+    type(el(), '#be-callCenterNumber', '+123')
     await settle(h.fixture)
     const input = el().querySelector('#be-callCenterNumber')!
     expect(input.getAttribute('aria-describedby')).toBe(

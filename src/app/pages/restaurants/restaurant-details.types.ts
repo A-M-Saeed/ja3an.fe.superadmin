@@ -106,7 +106,8 @@ export interface ZoneCoordinate {
 /** View-only polygon; excluded areas are holes of the main zone. */
 export interface DeliveryZone {
   id: string
-  name: string
+  /** May be null: render a dash. */
+  name: string | null
   isExcluded: boolean
   /** 3 or more vertices, closed implicitly. */
   coordinates: ZoneCoordinate[]
@@ -114,19 +115,20 @@ export interface DeliveryZone {
 
 export interface Branch {
   id: string
-  nameAr: string
-  name: string
+  /** The name fields and the geography names may be null: render a dash. */
+  nameAr: string | null
+  name: string | null
   address?: string | null
   addressAr?: string | null
   phoneNumber?: string | null
   alternativePhoneNumber?: string | null
-  cityName: string
-  cityNameAr: string
+  cityName: string | null
+  cityNameAr: string | null
   /** The contract's spelling. */
-  governerateName: string
-  governerateNameAr: string
-  countryName: string
-  countryNameAr: string
+  governerateName: string | null
+  governerateNameAr: string | null
+  countryName: string | null
+  countryNameAr: string | null
   isMain: boolean
   isDisabled: boolean
   isOnlineOrderingDisabled: boolean
@@ -143,8 +145,9 @@ export interface Branch {
 }
 
 export interface CurrentPlan {
-  productNameAr: string
-  productNameEn: string
+  /** May be null: render a dash. */
+  productNameAr: string | null
+  productNameEn: string | null
   isPaid: boolean
 }
 
@@ -158,7 +161,8 @@ export type DeviceType = 'Mobile' | 'Pc'
 
 export interface Device {
   id: string
-  name: string
+  /** May be null (a device with no name): render a dash. */
+  name: string | null
   appType: DeviceAppType
   deviceType: DeviceType
   model?: string | null

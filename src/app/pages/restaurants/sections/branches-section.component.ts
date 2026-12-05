@@ -15,7 +15,9 @@ import type { Branch } from '../restaurant-details.types'
 import {
   branchDisplayName,
   deliveryFeeShown,
-  localizedName
+  localizedName,
+  NAME_DASH,
+  localizedNameOrDash
 } from '../restaurants.mappers'
 import { WorkingHoursViewComponent } from './working-hours-view.component'
 
@@ -59,7 +61,7 @@ export class BranchesSectionComponent {
   )
 
   protected name(branch: Branch): string {
-    return branchDisplayName(branch, this.lang())
+    return branchDisplayName(branch, this.lang()) || NAME_DASH
   }
 
   protected address(branch: Branch): string {
@@ -70,7 +72,7 @@ export class BranchesSectionComponent {
     ar: string | null | undefined,
     en: string | null | undefined
   ): string {
-    return localizedName(ar, en, this.lang())
+    return localizedNameOrDash(ar, en, this.lang())
   }
 
   protected fee(branch: Branch): number {

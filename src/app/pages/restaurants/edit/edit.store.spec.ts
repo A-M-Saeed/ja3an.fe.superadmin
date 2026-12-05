@@ -389,6 +389,56 @@ describe('EditStore', () => {
     expect(details.refresh).not.toHaveBeenCalled()
   })
 
+  it('AggregateError (two or more field errors) shows the inline texts and no banner', async () => {
+    editApi.updateBasics.mockReturnValue(
+      throwError(
+        () =>
+          new ApiError({
+            status: 400,
+            code: 'AggregateError',
+            message: 'Multiple errors occurred.',
+            validationErrors: [
+              { code: 'nameAr', message: 'SuperAdmin.Validation.Failed' },
+              { code: 'nameEn', message: 'SuperAdmin.Validation.Failed' }
+            ]
+          })
+      )
+    )
+    expect(
+      await store.save('basics', 'basics', (a, id) =>
+        a.updateBasics(id, {} as never)
+      )
+    ).toBe(false)
+    const s = store.sectionState('basics')()
+    expect(s.status).toBe('error')
+    expect(s.message).toBeNull()
+    expect(s.fieldErrors['nameAr']).toBeTruthy()
+    expect(s.fieldErrors['nameEn']).toBeTruthy()
+    expect(store.phase()).toBe('editing')
+  })
+
+  it('a single field error (code = the property name) shows its inline text', async () => {
+    editApi.updateBasics.mockReturnValue(
+      throwError(
+        () =>
+          new ApiError({
+            status: 400,
+            code: 'callCenterNumber',
+            validationErrors: [
+              {
+                code: 'callCenterNumber',
+                message: 'SuperAdmin.Validation.Failed'
+              }
+            ]
+          })
+      )
+    )
+    await store.save('basics', 'basics', (a, id) =>
+      a.updateBasics(id, {} as never)
+    )
+    expect(store.fieldError('basics', 'callCenterNumber')()).toBeTruthy()
+  })
+
   it('Grant.TargetNotFound refreshes the section', async () => {
     editApi.updateBasics.mockReturnValue(fail('Grant.TargetNotFound'))
     await store.save('basics', 'branch', (a, id) =>

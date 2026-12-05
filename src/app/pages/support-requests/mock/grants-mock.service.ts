@@ -53,8 +53,9 @@ import { applyTakeOver } from './grants-mock.takeover'
 export const MAX_GRANTS_PAGE_SIZE = 50
 export const DEFAULT_GRANTS_PAGE_SIZE = 20
 
+/** One bad field: `error.code` is the property name (single-field shape). */
 function invalidField(field: string): never {
-  throw fail('SuperAdmin.Validation.Failed', 400, [
+  throw fail(field, 400, [
     { code: field, message: 'SuperAdmin.Validation.Failed' }
   ])
 }

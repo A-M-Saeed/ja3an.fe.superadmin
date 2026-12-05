@@ -16,6 +16,7 @@ import {
 } from '@core/mocks/seed/restaurants-seed'
 import { provideZeroLatencyMocks } from '@core/mocks/testing/mock-test-providers'
 import { installMockStateReset } from '@core/mocks/testing/reset-mock-state'
+import { normalizeArabic } from '@core/restaurant-options/arabic-normalize'
 import { addDays, cairoDateOf } from '@core/time/cairo-time'
 import { WORK_DAY_CODES } from '../restaurant-details.types'
 import { RestaurantListItem, RestaurantsQuery } from '../restaurants-api.types'
@@ -190,11 +191,33 @@ describe('RestaurantsMockService', () => {
         expect(desc.map((r) => r.id)).toEqual(asc.map((r) => r.id).reverse())
       })
 
-      it('rejects a column that is not sortable (plan, isPaid)', async () => {
+      it('rejects a column that is not sortable (plan, isPaid) with code sortBy', async () => {
         const e = await errorOf(
           list({ sortBy: 'plan' as unknown as 'name', sortDir: 'asc' })
         )
         expect(e.status).toBe(400)
+        expect(e.code).toBe('sortBy')
+        expect(e.validationErrors.map((f) => f.code)).toEqual(['sortBy'])
+      })
+
+      it('rejects a bad direction with code sortDir', async () => {
+        const e = await errorOf(
+          list({ sortBy: 'name', sortDir: 'up' as unknown as 'asc' })
+        )
+        expect(e.status).toBe(400)
+        expect(e.code).toBe('sortDir')
+      })
+
+      it('the default order is the normalised name (nameEn, else nameAr) then id ascending', async () => {
+        const rows = await all()
+        const key = (r: RestaurantListItem): string =>
+          normalizeArabic(r.nameEn ?? r.nameAr ?? '')
+        for (let i = 1; i < rows.length; i++) {
+          const a = rows[i - 1]
+          const b = rows[i]
+          expect(key(a) <= key(b)).toBe(true)
+          if (key(a) === key(b)) expect(a.id < b.id).toBe(true)
+        }
       })
     })
 
@@ -315,6 +338,24 @@ describe('RestaurantsMockService', () => {
       expect(kds?.isActive).toBe(false)
       expect(kds?.deactivatedAt).toBeTruthy()
       expect(Object.keys(kds ?? {}).some((k) => /token/i.test(k))).toBe(false)
+    })
+
+    it('seeds the nullable names: a branch without place names, a nameless device and zone, a plan without product names', async () => {
+      const sham = await details(byName('Al Sham Restaurant').id)
+      const noPlace = sham.branches.find((b) => b.cityName === null)
+      expect(noPlace).toBeDefined()
+      expect(noPlace?.cityNameAr).toBeNull()
+      expect(noPlace?.governerateName).toBeNull()
+      expect(noPlace?.governerateNameAr).toBeNull()
+      expect(noPlace?.countryName).toBeNull()
+      expect(noPlace?.countryNameAr).toBeNull()
+      expect(sham.devices.some((x) => x.name === null)).toBe(true)
+      expect(
+        sham.branches.some((b) => b.deliveryZones.some((z) => z.name === null))
+      ).toBe(true)
+      const lapsed = await details(byName('Closed Cafe').id)
+      expect(lapsed.currentPlan?.productNameAr).toBeNull()
+      expect(lapsed.currentPlan?.productNameEn).toBeNull()
     })
 
     it('hands out fresh copies (mutating one does not leak)', async () => {

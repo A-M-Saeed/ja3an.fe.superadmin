@@ -37,6 +37,11 @@ export interface MockUser {
   signUpHour: number
   signUpMinute: number
   isBlocked: boolean
+  /**
+   * `false` = the user has no sign-in (Keycloak) account: ResetPassword is
+   * 409 `NoIdentityAccount`. Absent = has one.
+   */
+  hasIdentityAccount?: boolean
 }
 
 export interface MockUsersSeed {
@@ -241,6 +246,7 @@ function build(today: string): MockUsersSeed {
   add({
     name: 'No Email Staff',
     email: null,
+    hasIdentityAccount: false,
     roles: ['RestaurantWaiter'],
     userType: 'RestaurantStaff',
     restaurant: cairoKebab,

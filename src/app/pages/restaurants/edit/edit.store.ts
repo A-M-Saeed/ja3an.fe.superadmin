@@ -70,6 +70,13 @@ const ENDING_CODES: Readonly<Record<string, EditEndReason>> = {
   [GRANT_ERROR.notInProgress]: 'notInProgress'
 }
 
+/**
+ * Codes whose failure is only the sum of its field errors: the inline texts
+ * show and no section banner is added. `AggregateError` is the backend code of
+ * two or more field errors at once.
+ */
+const VALIDATION_CODES: readonly string[] = ['Validation', 'AggregateError']
+
 const PRISTINE: SectionState = {
   status: 'pristine',
   message: null,
@@ -473,7 +480,7 @@ export class EditStore {
     }
     const hasFields = Object.keys(fieldErrors).length > 0
     const message =
-      hasFields && error.code === 'Validation'
+      hasFields && VALIDATION_CODES.includes(error.code)
         ? null
         : translateApiError(error, this.transloco)
     // The text was not saved: it stays registered (a 401 or 403 then reaches

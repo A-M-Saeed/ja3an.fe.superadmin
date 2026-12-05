@@ -64,7 +64,16 @@ function fieldText(err: ApiError, transloco: TranslocoService): string | null {
   return null
 }
 
-const FIELD_FIRST_CODES = ['Validation', 'SuperAdmin.Validation.Failed']
+/**
+ * Generic validation codes: the field texts come first. `AggregateError` is
+ * the backend code of two or more field errors at once (one field error has
+ * the property name as its code).
+ */
+const FIELD_FIRST_CODES = [
+  'Validation',
+  'AggregateError',
+  'SuperAdmin.Validation.Failed'
+]
 
 /**
  * Resolves the user-facing text of an `ApiError` (research R5):

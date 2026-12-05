@@ -5,6 +5,7 @@ import type { PlatformRole } from '@core/auth/roles'
 import { ApiError } from '@core/http/api-error'
 import { MockAdminService } from '@core/mocks/dev/mock-admin.service'
 import { provideZeroLatencyMocks } from '@core/mocks/testing/mock-test-providers'
+import { mockStore } from '@core/mocks/mock-store'
 import { installMockStateReset } from '@core/mocks/testing/reset-mock-state'
 import { UserAccountsMockService } from './user-accounts-mock.service'
 import {
@@ -198,6 +199,12 @@ describe('UserAccountsMockService', () => {
       expect(bad.validationErrors?.[0]?.code).toBe('role')
     })
 
+    it('a malformed id is 400 SuperAdmin.Validation.Failed before existence', async () => {
+      const e = await errorOf(changeRole('nope', 'SystemAdmin'))
+      expect(e.code).toBe('SuperAdmin.Validation.Failed')
+      expect(e.status).toBe(400)
+    })
+
     it('is 404 for an unknown id', async () => {
       const missing = await errorOf(
         changeRole('00000000-0000-4000-8000-000000000000', 'SystemAdmin')
@@ -352,8 +359,45 @@ describe('UserAccountsMockService', () => {
       const oddErr = await errorOf(reset(odd.id))
       expect(oddErr.code).toBe('SuperAdmin.Users.ResetNotAllowed')
       expect(oddErr.status).toBe(403)
-      const missing = await errorOf(reset('nope'))
+      const missing = await errorOf(
+        reset('00000000-0000-4000-8000-000000000000')
+      )
       expect(missing.code).toBe('SuperAdmin.Users.NotFound')
+      expect(missing.status).toBe(404)
+    })
+
+    it('a malformed id is 400 SuperAdmin.Validation.Failed before existence', async () => {
+      const e = await errorOf(reset('nope'))
+      expect(e.code).toBe('SuperAdmin.Validation.Failed')
+      expect(e.status).toBe(400)
+    })
+
+    it('a user without an identity account is 409 NoIdentityAccount, after the matrix', async () => {
+      const noAccount = staff().find((u) => u.hasIdentityAccount === false)!
+      expect(noAccount).toBeDefined()
+      const e = await errorOf(reset(noAccount.id))
+      expect(e.code).toBe('SuperAdmin.Users.NoIdentityAccount')
+      expect(e.status).toBe(409)
+      expect(svc.resets).toHaveLength(0)
+      // The matrix comes first: a platform target stays 403.
+      const matrix = await errorOf(reset(plain('SystemAdmin').id))
+      expect(matrix.code).toBe('SuperAdmin.Users.ResetNotAllowed')
+    })
+
+    it('answers 503 (code 503) while sa.mock.resetEmailFail is set and audits nothing', async () => {
+      mockStore<unknown>('resetEmailFail').set(true)
+      const e = await errorOf(reset(owners()[0].id))
+      expect(e.status).toBe(503)
+      expect(e.code).toBe('503')
+      expect(svc.resets).toHaveLength(0)
+      // NoIdentityAccount comes before the send.
+      const noAccount = staff().find((u) => u.hasIdentityAccount === false)!
+      expect((await errorOf(reset(noAccount.id))).code).toBe(
+        'SuperAdmin.Users.NoIdentityAccount'
+      )
+      mockStore<unknown>('resetEmailFail').set(false)
+      await reset(owners()[0].id)
+      expect(svc.resets).toHaveLength(1)
     })
   })
 })

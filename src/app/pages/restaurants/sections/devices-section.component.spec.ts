@@ -43,6 +43,16 @@ describe('DevicesSectionComponent', () => {
     fixture = await setupComponent(DevicesSectionComponent)
   })
 
+  it('shows a dash for a device with no name', async () => {
+    await render(fixture, {
+      devices: [makeDevice({ name: null }), makeDevice({ id: 'd2', name: ' ' })]
+    })
+    const names = Array.from(el().querySelectorAll('.devices__name')).map((n) =>
+      n.textContent?.trim()
+    )
+    expect(names).toEqual(['—', '—'])
+  })
+
   it('shows the raw value for an unknown app or device type', async () => {
     await render(fixture, {
       devices: [makeDevice({ appType: 'Tablet', deviceType: 'Watch' } as never)]

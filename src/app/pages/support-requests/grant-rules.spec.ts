@@ -202,6 +202,21 @@ describe('compareForAllTable', () => {
     expect(sorted(grants)).toEqual(['a-tie', 'b-tie', 'newer', 'old'])
   })
 
+  it('red is createdAt ascending even when expiresAt disagrees', () => {
+    const early: GrantTimes = {
+      ...grant(6.5 * DAY, 'New', 'early'),
+      expiresAt: grant(6.5 * DAY, 'New', 'x').expiresAt
+    }
+    const late: GrantTimes = {
+      ...grant(6.2 * DAY, 'New', 'late'),
+      // Expires sooner than `early` although it was created later.
+      expiresAt: grant(6.9 * DAY, 'New', 'x').expiresAt
+    }
+    expect(tabOf(early, NOW)).toBe('red')
+    expect(tabOf(late, NOW)).toBe('red')
+    expect(sorted([late, early])).toEqual(['early', 'late'])
+  })
+
   it('red ties on expiry fall back to id', () => {
     const grants = [
       grant(6.5 * DAY, 'New', 'b'),

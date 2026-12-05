@@ -49,9 +49,6 @@ describe('GrantEditHttpService', () => {
     address: null,
     phoneNumber: null,
     alternativePhoneNumber: null,
-    isOnlineOrderingDisabled: false,
-    isPickupDisabled: false,
-    isDeliveryDisabled: false,
     isBusy: false
   }
   const settings = {

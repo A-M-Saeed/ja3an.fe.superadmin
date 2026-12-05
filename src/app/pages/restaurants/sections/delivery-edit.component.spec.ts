@@ -64,6 +64,27 @@ describe('DeliveryEditComponent', () => {
     })
   })
 
+  it('needs an amount above 0 on every save while the fee is on, even untouched', async () => {
+    jest.clearAllMocks()
+    edit = makeFakeEdit(api)
+    fixture = await setupForm(DeliveryEditComponent, edit, {
+      branch: makeBranch({
+        delivery: {
+          enableDeliveryAmountService: true,
+          deliveryServiceAmount: 0,
+          maximumDeliveryDistance: 8000
+        }
+      }),
+      currency: 'SAR'
+    })
+    expect(el().querySelector('.field__error')).not.toBeNull()
+    await typeInto(fixture, distance(), '9')
+    expect(save().disabled).toBe(true)
+    toggle().click()
+    await settle(fixture)
+    expect(el().querySelector('.field__error')).toBeNull()
+  })
+
   it('sends 0 when the fee is turned off', async () => {
     await setup()
     toggle().click()

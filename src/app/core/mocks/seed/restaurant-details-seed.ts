@@ -28,14 +28,16 @@ import {
  * Seeded cases:
  * - "Al Sham Restaurant": all six social links, branch 1 with mixed hours
  *   (24-hour TUE, closed FRI, overnight MON), a main zone plus one excluded
- *   area, branch 2 with null latitude/longitude, the "Old KDS" device
- *   (inactive, `deactivatedAt` set);
+ *   area (its name is null), branch 2 with null latitude/longitude and null
+ *   city, governorate and country names, a device with no name (the third
+ *   one), the "Old KDS" device (inactive, `deactivatedAt` set);
  * - "Abu Ali Grill": its fourth branch is "Outside Box Branch" (coordinates
  *   are inside Egypt; the P6 edit mock rejects a location edit for it);
  * - "Maadi Mezze": cuisine `LEGACY_FUSION`, a code NOT in the Lookups list;
  * - "Old Cafe" (legacy): call-center `19999`, an `http://` social link and a
  *   one-character English name (`C`);
- * - "Closed Cafe": the lapsed plan (`currentPlan.isPaid` false); every other
+ * - "Closed Cafe": the lapsed plan (`currentPlan.isPaid` false) with null
+ *   product names; every other
  *   free restaurant has `currentPlan` null (no subscription);
  * - "Empty Kitchen": no branches (the list mock derives `branchCount` from
  *   these details, so it reports 0 even though the shared seed says 1), no
@@ -158,7 +160,9 @@ function zonesFor(
   name: string,
   lat: number,
   lng: number,
-  withExcluded: boolean
+  withExcluded: boolean,
+  /** The excluded area has no name (the name may be null). */
+  unnamedExcluded = false
 ): DeliveryZone[] {
   const zones: DeliveryZone[] = [
     {
@@ -171,7 +175,7 @@ function zonesFor(
   if (withExcluded) {
     zones.push({
       id: guid(rng),
-      name: `${name} excluded area`,
+      name: unnamedExcluded ? null : `${name} excluded area`,
       isExcluded: true,
       coordinates: around(lat + 0.005, lng + 0.005, 0.004, 0.005)
     })
@@ -208,7 +212,7 @@ function buildBranches(
           )
     const zones =
       latitude != null && longitude != null && i < 2
-        ? zonesFor(rng, cityEn, latitude, longitude, mixed && i === 0)
+        ? zonesFor(rng, cityEn, latitude, longitude, mixed && i === 0, mixed)
         : []
     const streetNo = rng.int(1, 80)
     const road = rng.int(1, 20)
@@ -224,12 +228,12 @@ function buildBranches(
       phoneNumber: `+20100${rng.int(1000000, 9999999)}`,
       alternativePhoneNumber:
         rng.next() < 0.3 ? `+20111${rng.int(1000000, 9999999)}` : null,
-      cityName: cityEn,
-      cityNameAr: cityAr,
-      governerateName: 'Cairo',
-      governerateNameAr: 'القاهرة',
-      countryName: 'Egypt',
-      countryNameAr: 'مصر',
+      cityName: noLocation ? null : cityEn,
+      cityNameAr: noLocation ? null : cityAr,
+      governerateName: noLocation ? null : 'Cairo',
+      governerateNameAr: noLocation ? null : 'القاهرة',
+      countryName: noLocation ? null : 'Egypt',
+      countryNameAr: noLocation ? null : 'مصر',
       isMain: i === 0,
       isDisabled: false,
       isOnlineOrderingDisabled: restaurantIndex % 7 === 3 && i === 0,
@@ -264,7 +268,13 @@ function buildDevices(
     devices.push({
       id: guid(rng),
       name:
-        i === 0 ? 'Cashier 1' : i === 1 ? 'Kitchen Display' : 'Back Office PC',
+        i === 0
+          ? 'Cashier 1'
+          : i === 1
+            ? 'Kitchen Display'
+            : withOldKds
+              ? null
+              : 'Back Office PC',
       appType: i === 1 ? 'Kds' : 'Pos',
       deviceType: isPc ? 'Pc' : 'Mobile',
       model,
@@ -342,7 +352,7 @@ function buildBasics(
       ? LEGACY_CALL_CENTER
       : index % 3 === 2
         ? null
-        : `+2023${rng.int(1000000, 9999999)}`,
+        : `2023${rng.int(1000000, 9999999)}`,
     facebook: legacy ? `http://facebook.com/${s}` : `https://facebook.com/${s}`,
     instagram:
       full || r.nameEn === MIXED_HOURS_RESTAURANT
@@ -377,7 +387,7 @@ function buildPlan(r: SeedRestaurant, index: number): CurrentPlan | null {
       : { productNameAr: 'جعان', productNameEn: 'Ja3an', isPaid: true }
   }
   if (r.nameEn === LAPSED_RESTAURANT) {
-    return { productNameAr: 'جعان', productNameEn: 'Ja3an', isPaid: false }
+    return { productNameAr: null, productNameEn: null, isPaid: false }
   }
   return null
 }

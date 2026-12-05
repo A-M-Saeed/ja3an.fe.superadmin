@@ -13,7 +13,8 @@ export interface MapPoint {
  */
 export interface MapZone {
   id: string
-  name: string
+  /** May be null: the tooltip then shows a dash. */
+  name: string | null
   isExcluded: boolean
   coordinates: readonly MapPoint[]
 }

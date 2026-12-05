@@ -20,15 +20,21 @@ export function markerIconUrls(baseUri: string): MarkerIconUrls {
   }
 }
 
-/** Zone names for the drawn main polygons, in the same order as the rings. */
+/** Shown for a zone with no name (the name may be null). */
+export const ZONE_NAME_DASH = '—'
+
+/**
+ * Zone names for the drawn main polygons, in the same order as the rings. A
+ * null or blank name becomes a dash.
+ */
 export function mainZoneNames(
   zones: readonly {
-    name: string
+    name: string | null
     isExcluded: boolean
     coordinates: readonly unknown[]
   }[]
 ): string[] {
   return zones
     .filter((z) => z.coordinates.length >= 3 && !z.isExcluded)
-    .map((z) => z.name)
+    .map((z) => z.name?.trim() || ZONE_NAME_DASH)
 }

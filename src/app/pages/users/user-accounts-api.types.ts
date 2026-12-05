@@ -36,7 +36,16 @@ export const USER_ACCOUNT_ERROR = {
   cannotChangeOwnRole: 'SuperAdmin.Users.CannotChangeOwnRole',
   lastSystemOwner: 'SuperAdmin.Users.LastSystemOwner',
   cannotResetOwnPassword: 'SuperAdmin.Users.CannotResetOwnPassword',
-  resetNotAllowed: 'SuperAdmin.Users.ResetNotAllowed'
+  resetNotAllowed: 'SuperAdmin.Users.ResetNotAllowed',
+  /** 409: the target has no sign-in (Keycloak) account. */
+  noIdentityAccount: 'SuperAdmin.Users.NoIdentityAccount',
+  /** 400: a malformed id (before existence). */
+  validationFailed: 'SuperAdmin.Validation.Failed',
+  /**
+   * 503 on ResetPassword (`error.code` is `503`): the reset email could not
+   * be sent; nothing was audited, retry later.
+   */
+  resetEmailUnavailable: '503'
 } as const
 
 /** Every method resolves to the already-unwrapped value. */

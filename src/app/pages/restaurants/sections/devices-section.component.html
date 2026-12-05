@@ -9,7 +9,7 @@
       <ul class="devices">
         @for (d of devices(); track d.id) {
           <li class="devices__item">
-            <h3 class="devices__name">{{ d.name }}</h3>
+            <h3 class="devices__name">{{ deviceName(d) }}</h3>
             <dl class="kv">
               <div class="kv__item">
                 <dt>{{ t('RESTAURANTS.devices.appType') }}</dt>

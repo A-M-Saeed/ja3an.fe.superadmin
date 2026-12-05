@@ -8,7 +8,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop'
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco'
 import type { CurrentPlan } from '../restaurant-details.types'
-import { localizedName, planState } from '../restaurants.mappers'
+import { localizedNameOrDash, planState } from '../restaurants.mappers'
 
 /**
  * Current plan: product name plus a Paid or Free text label. No plan is
@@ -30,7 +30,7 @@ import { localizedName, planState } from '../restaurants.mappers'
           @if (plan()) {
             <div class="kv__item">
               <dt>{{ t('RESTAURANTS.planInfo.product') }}</dt>
-              <dd>{{ productName() || t('COMMON.notAvailable') }}</dd>
+              <dd>{{ productName() }}</dd>
             </div>
           }
           <div class="kv__item">
@@ -65,6 +65,6 @@ export class PlanSectionComponent {
   protected readonly state = computed(() => planState(this.plan()))
   protected readonly productName = computed(() => {
     const p = this.plan()
-    return localizedName(p?.productNameAr, p?.productNameEn, this.lang())
+    return localizedNameOrDash(p?.productNameAr, p?.productNameEn, this.lang())
   })
 }

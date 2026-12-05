@@ -101,8 +101,9 @@ const GROUP_RANK: Record<GrantClass, number> = {
 }
 
 /**
- * Table 2 order: red (soonest expiry first), Expired, New, InProgress, Done;
- * inside the other groups and on ties newest first, then `id` ascending.
+ * Table 2 order: red, Expired, New, InProgress, Done. Inside `red`
+ * `createdAt` ascending (soonest expiry first); inside every other group
+ * `createdAt` descending (newest first); `id` ascending last.
  */
 export function compareForAllTable(
   a: GrantTimes,
@@ -112,12 +113,9 @@ export function compareForAllTable(
   const ta = tabOf(a, now)
   const tb = tabOf(b, now)
   if (ta !== tb) return GROUP_RANK[ta] - GROUP_RANK[tb]
-  if (ta === 'red') {
-    const byExpiry = expiresMs(a) - expiresMs(b)
-    if (byExpiry !== 0) return byExpiry
-  }
-  const byNewest = createdMs(b) - createdMs(a)
-  if (byNewest !== 0) return byNewest
+  const byCreated =
+    ta === 'red' ? createdMs(a) - createdMs(b) : createdMs(b) - createdMs(a)
+  if (byCreated !== 0) return byCreated
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }
 

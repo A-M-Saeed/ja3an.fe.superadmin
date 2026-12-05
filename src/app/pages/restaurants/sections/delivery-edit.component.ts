@@ -115,17 +115,14 @@ export class DeliveryEditComponent {
     return this.values().feeOn && v !== null && v > 0 ? v : null
   })
 
-  /** Error keys under `RESTAURANTS.edit.delivery.errors` (changed fields only). */
+  /** Error keys under `RESTAURANTS.edit.delivery.errors` (the amount on every save, the distance when changed). */
   protected readonly errors = computed(() => {
     const v = this.values()
     const base = this.model.baseline()
     const out: { amount?: string; distance?: string } = {}
     const fee = this.feeValue()
-    if (
-      v.feeOn &&
-      (v.fee !== base.fee || v.feeOn !== base.feeOn) &&
-      (fee === null || fee <= 0)
-    ) {
+    // The backend needs an amount > 0 whenever the fee is on, on every save.
+    if (v.feeOn && (fee === null || fee <= 0)) {
       out.amount = 'amount'
     }
     const km = this.distanceValue()

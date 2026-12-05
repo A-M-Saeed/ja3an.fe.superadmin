@@ -64,6 +64,21 @@ describe('PasswordResetService', () => {
     expect(toaster.success).not.toHaveBeenCalled()
   })
 
+  it('shows the NoIdentityAccount text and a retry-later text for the 503', async () => {
+    for (const [status, code] of [
+      [409, 'SuperAdmin.Users.NoIdentityAccount'],
+      [503, '503']
+    ] as const) {
+      toaster.error.mockReset()
+      TestBed.resetTestingModule()
+      const { svc } = setup(() =>
+        throwError(() => new ApiError({ status, code }))
+      )
+      await expect(svc.reset('u1', 'Mona')).resolves.toBe('failed')
+      expect(toaster.error).toHaveBeenCalledWith(`ERRORS.${code}`)
+    }
+  })
+
   it('shows the translated error key of a failure', async () => {
     const { svc } = setup(() =>
       throwError(

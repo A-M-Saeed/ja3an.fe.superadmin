@@ -34,6 +34,18 @@ describe('user admin rules', () => {
     expect(isPlatformRoleCode('RestaurantOwner')).toBe(false)
   })
 
+  it('role names are exact and case-sensitive', () => {
+    for (const r of [
+      'systemowner',
+      'SYSTEMADMIN',
+      'systemSupport',
+      ' SystemOwner',
+      'Admin'
+    ]) {
+      expect(isPlatformRoleCode(r)).toBe(false)
+    }
+  })
+
   describe('canResetPassword (permission AND matrix)', () => {
     const run = (perms: string[], role: string, kind: 'owner' | 'platform') =>
       canResetPassword(perms, {

@@ -53,7 +53,7 @@ export class DeviceEditComponent {
     this.edit.sectionState(this.deactivateKey())()
   )
   private readonly model = editFormModel(
-    () => ({ name: this.device().name }),
+    () => ({ name: this.device().name ?? '' }),
     (v) => ({ name: v.name.trim() })
   )
   protected readonly name = computed(() => this.model.values().name)

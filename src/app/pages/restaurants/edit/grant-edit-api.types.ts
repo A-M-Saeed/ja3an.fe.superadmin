@@ -54,8 +54,11 @@ export interface OrderingSettingsRequest {
   offersDelivery: boolean
   offersPickup: boolean
   paymentTiming: PaymentTiming
-  /** Null only when the stored value was null and the user left it alone. */
-  payFirstHoldMinutes: number | null
+  /**
+   * Whole number 5..240, required on EVERY save (also for `PayLater`); never
+   * null or missing (the backend answers 400 `payFirstHoldMinutes`).
+   */
+  payFirstHoldMinutes: number
   /** True only when both channels are off and the user confirmed. */
   confirmMenuOnly: boolean
 }
@@ -85,9 +88,10 @@ export interface BranchInfoRequest {
   address: string | null
   phoneNumber: string | null
   alternativePhoneNumber: string | null
-  isOnlineOrderingDisabled: boolean
-  isPickupDisabled: boolean
-  isDeliveryDisabled: boolean
+  /**
+   * `isOnlineOrderingDisabled`, `isPickupDisabled` and `isDeliveryDisabled`
+   * are no longer sent (the backend ignores them); reads still return them.
+   */
   isBusy: boolean
 }
 

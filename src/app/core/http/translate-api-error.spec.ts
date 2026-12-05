@@ -75,6 +75,39 @@ describe('translateApiError', () => {
     expect(translateApiError(e, transloco)).toBe('Arabic name rule')
   })
 
+  it('AggregateError shows the field texts first, then the generic text', () => {
+    const withFields = new ApiError({
+      status: 400,
+      code: 'AggregateError',
+      message: 'Multiple errors occurred.',
+      validationErrors: [
+        { code: 'nameAr', message: 'raw' },
+        { code: 'from', message: 'raw' }
+      ]
+    })
+    expect(translateApiError(withFields, transloco)).toBe('Arabic name rule')
+    transloco.setTranslation(
+      { ERRORS: { ...en.ERRORS, AggregateError: 'Aggregate text' } },
+      'en'
+    )
+    const unknownFields = new ApiError({
+      status: 400,
+      code: 'AggregateError',
+      message: 'Multiple errors occurred.',
+      validationErrors: [{ code: 'zzz', message: 'raw' }]
+    })
+    expect(translateApiError(unknownFields, transloco)).toBe('Aggregate text')
+  })
+
+  it('a single field error (code = the property name) maps by that name', () => {
+    const e = new ApiError({
+      status: 400,
+      code: 'nameAr',
+      validationErrors: [{ code: 'nameAr', message: 'raw' }]
+    })
+    expect(translateApiError(e, transloco)).toBe('Arabic name rule')
+  })
+
   it('maps indexed row fields to their base key', () => {
     const e = new ApiError({
       status: 400,
@@ -139,6 +172,9 @@ describe('translateApiError with the real dictionaries', () => {
     ['SuperAdmin.Users.InvalidUserType', 400],
     ['SuperAdmin.Revenue.InvalidCheckCode', 400],
     ['SuperAdmin.Users.ResetNotAllowed', 403],
+    ['SuperAdmin.Users.NoIdentityAccount', 409],
+    ['503', 503],
+    ['AggregateError', 400],
     ['Restaurant.NotFound', 404]
   ]
 

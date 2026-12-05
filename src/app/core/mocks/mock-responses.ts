@@ -20,13 +20,14 @@ export function ok<T>(value: T): Result<T> {
 export function failBody<T = unknown>(
   code: string,
   validationErrors: ApiFieldError[] = [],
-  value?: T
+  value?: T,
+  message: string = code
 ): Result<T> {
   return {
     value: value as T,
     isSuccess: false,
     isFailure: true,
-    error: { code, message: code },
+    error: { code, message },
     validationErrors,
     hasValidationErrors: validationErrors.length > 0
   }
@@ -47,9 +48,10 @@ export function fail<T = unknown>(
   code: string,
   status: number,
   validationErrors?: ApiFieldError[],
-  value?: T
+  value?: T,
+  message?: string
 ): HttpErrorResponse {
-  return httpError(status, failBody(code, validationErrors, value))
+  return httpError(status, failBody(code, validationErrors, value, message))
 }
 
 /** 409 conflict body carrying `value.holder`. */

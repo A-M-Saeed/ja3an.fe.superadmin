@@ -55,6 +55,8 @@ export const MAX_LOGO_BYTES = 2 * 1024 * 1024
 export const CURRENCIES: readonly string[] = ['EGP', 'USD', 'SAR']
 
 const PHONE = /^\+\d{7,16}$/
+/** Call center: digits only, 1 to 15 (empty is allowed). No `+`. */
+const CALL_CENTER = /^[0-9]{1,15}$/
 const HTTPS_URL = /^https:\/\/\S+$/i
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/
 const SOCIAL_KEYS = [
@@ -108,9 +110,23 @@ class FieldErrors {
     return this.errors.length > 0
   }
 
+  /**
+   * Backend shape: ONE field error is `error.code` = the property name with
+   * `validationErrors` = [that]; TWO OR MORE are `error.code` =
+   * `AggregateError` (message "Multiple errors occurred.") with the full list.
+   */
   throwIfAny(): void {
-    if (this.errors.length > 0) {
-      throw fail('SuperAdmin.Validation.Failed', 400, this.errors)
+    if (this.errors.length === 1) {
+      throw fail(this.errors[0].code, 400, this.errors)
+    }
+    if (this.errors.length > 1) {
+      throw fail(
+        'AggregateError',
+        400,
+        this.errors,
+        undefined,
+        'Multiple errors occurred.'
+      )
     }
   }
 }
@@ -262,7 +278,8 @@ export class GrantEditMockService implements GrantEditApi {
     if (grant.status !== 'InProgress') throw fail('Grant.NotInProgress', 409)
     if (!grant.holder || grant.holder.id !== this.admin.currentAdminId()) {
       throw fail('Grant.NotHolder', 403, [], {
-        holder: grant.holder ? { ...grant.holder } : null
+        holder: grant.holder ? { ...grant.holder } : null,
+        expiresAt: instant(grant.expiresAtMs)
       })
     }
     return grant
@@ -355,7 +372,7 @@ export class GrantEditMockService implements GrantEditApi {
     if (
       changed('callCenterNumber', hotline) &&
       hotline !== null &&
-      !PHONE.test(hotline)
+      !CALL_CENTER.test(hotline)
     ) {
       errors.add('callCenterNumber')
     }
@@ -418,16 +435,13 @@ export class GrantEditMockService implements GrantEditApi {
       errors.add('paymentTiming')
     }
     const minutes = raw['payFirstHoldMinutes']
-    // A stored null may be re-sent unchanged (legacy value).
-    const storedNull =
-      minutes === null &&
-      (details.basics.orderingSettings.payFirstHoldMinutes as unknown) === null
+    // Required on EVERY save (also PayLater): a whole number 5..240; null,
+    // missing and non-integer values are refused.
     if (
-      !storedNull &&
-      (typeof minutes !== 'number' ||
-        !Number.isInteger(minutes) ||
-        minutes < 5 ||
-        minutes > 240)
+      typeof minutes !== 'number' ||
+      !Number.isInteger(minutes) ||
+      minutes < 5 ||
+      minutes > 240
     ) {
       errors.add('payFirstHoldMinutes')
     }
@@ -446,8 +460,7 @@ export class GrantEditMockService implements GrantEditApi {
     ordering.offersDelivery = body.offersDelivery
     ordering.offersPickup = body.offersPickup
     ordering.paymentTiming = body.paymentTiming
-    ordering.payFirstHoldMinutes =
-      body.payFirstHoldMinutes ?? ordering.payFirstHoldMinutes
+    ordering.payFirstHoldMinutes = body.payFirstHoldMinutes
     return {
       section: clone(ordering),
       change: {
@@ -549,7 +562,8 @@ export class GrantEditMockService implements GrantEditApi {
     branchId: string,
     body: BranchInfoRequest
   ): Outcome<Branch> {
-    // City, governorate, country, main and disabled are never applied.
+    // City, governorate, country, main, disabled and the three disabled
+    // switches are never applied.
     const raw = body as unknown as Rec
     const errors = new FieldErrors()
     for (const key of ['nameAr', 'name']) {
@@ -569,14 +583,9 @@ export class GrantEditMockService implements GrantEditApi {
       if (raw[key] != null && typeof raw[key] !== 'string') errors.add(key)
       else if (v !== null && !PHONE.test(v)) errors.add(key)
     }
-    for (const key of [
-      'isOnlineOrderingDisabled',
-      'isPickupDisabled',
-      'isDeliveryDisabled',
-      'isBusy'
-    ]) {
-      if (typeof raw[key] !== 'boolean') errors.add(key)
-    }
+    // The three disabled switches are accepted and ignored when sent (never
+    // required, never applied); `isBusy` is still a required boolean.
+    if (typeof raw['isBusy'] !== 'boolean') errors.add('isBusy')
     errors.throwIfAny()
     const branch = this.branchOf(details, branchId)
     branch.nameAr = body.nameAr
@@ -585,9 +594,6 @@ export class GrantEditMockService implements GrantEditApi {
     branch.address = norm(body.address)
     branch.phoneNumber = norm(body.phoneNumber)
     branch.alternativePhoneNumber = norm(body.alternativePhoneNumber)
-    branch.isOnlineOrderingDisabled = body.isOnlineOrderingDisabled
-    branch.isPickupDisabled = body.isPickupDisabled
-    branch.isDeliveryDisabled = body.isDeliveryDisabled
     branch.isBusy = body.isBusy
     return {
       section: clone(branch),
@@ -744,7 +750,7 @@ export class GrantEditMockService implements GrantEditApi {
     const name = (body as unknown as Rec)?.['name']
     const trimmed = typeof name === 'string' ? name.trim() : ''
     if (trimmed.length < 1 || trimmed.length > 60) {
-      throw fail('SuperAdmin.Validation.Failed', 400, [
+      throw fail('name', 400, [
         { code: 'name', message: 'SuperAdmin.Validation.Failed' }
       ])
     }

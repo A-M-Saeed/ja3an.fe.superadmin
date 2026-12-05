@@ -21,7 +21,9 @@ export const MOCK_FLAGS = [
   'grantsFail',
   'editFail',
   'planSummaryFail',
-  'forceStale'
+  'forceStale',
+  /** ResetPassword answers 503: the reset email could not be sent. */
+  'resetEmailFail'
 ] as const
 export type MockFlag = (typeof MOCK_FLAGS)[number]
 

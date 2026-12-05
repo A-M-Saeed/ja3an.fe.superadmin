@@ -13,7 +13,7 @@ import {
 } from '@core/transloco/translation-ready'
 import { AppDatePipe } from '@shared/pipes/app-date.pipe'
 import type { Device } from '../restaurant-details.types'
-import { deviceActiveState } from '../restaurants.mappers'
+import { NAME_DASH, deviceActiveState } from '../restaurants.mappers'
 
 /** Context of the per-device edit template (`$implicit` is the device). */
 export interface DeviceEditContext {
@@ -46,6 +46,11 @@ export class DevicesSectionComponent {
   protected enumLabel(prefix: string, value: string): string {
     this.tick()
     return translateIfLoaded(this.transloco, `${prefix}.${value}`) ?? value
+  }
+
+  /** The device name, or a dash when it has none. */
+  protected deviceName(device: Device): string {
+    return device.name?.trim() || NAME_DASH
   }
 
   protected state(device: Device): 'active' | 'inactive' {

@@ -59,6 +59,18 @@ export function localizedName(
   return displayName({ nameAr: ar, nameEn: en }, lang, fallback)
 }
 
+/** Shown in place of a name or place that is null (or blank). */
+export const NAME_DASH = '—'
+
+/** Like `localizedName`, with a dash when neither language has a value. */
+export function localizedNameOrDash(
+  ar: string | null | undefined,
+  en: string | null | undefined,
+  lang: string
+): string {
+  return localizedName(ar, en, lang) || NAME_DASH
+}
+
 export function branchDisplayName(
   branch: Pick<Branch, 'nameAr' | 'name'>,
   lang: string,

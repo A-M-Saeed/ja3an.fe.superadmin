@@ -9,8 +9,9 @@ import {
   type ResetTargetKind
 } from '@core/auth/user-admin-rules'
 import type { PlatformRole } from '@core/auth/roles'
+import { ApiError } from '@core/http/api-error'
 import { MockAdminService } from '@core/mocks/dev/mock-admin.service'
-import { mockGuard } from '@core/mocks/mock-failure-guard'
+import { isMockFlagOn, mockGuard } from '@core/mocks/mock-failure-guard'
 import { SA_MOCK_LATENCY, respond } from '@core/mocks/mock-latency'
 import { fail, forbidden, unauthenticated } from '@core/mocks/mock-responses'
 import {
@@ -80,12 +81,13 @@ export class UserAccountsMockService implements UserAccountsApi {
     return respond(() => {
       mockGuard('edit', 'UserAccounts.resetPassword')
       const actor = this.actor()
-      // Fixed backend order: permission, existence (404), own account (409),
-      // then the matrix (403; a platform target is refused for now).
+      // Fixed backend order: permission, malformed id (400), existence (404),
+      // own account (409), the matrix (403; a platform target is refused for
+      // every actor), no identity account (409), then the send (503).
       if (!canChangePlatformRoles(actor.permissions)) {
         throw forbidden(MANAGE_PLATFORM_USERS)
       }
-      const target = this.find(id)
+      const target = this.find(id, true)
       if (target.id === actor.id) {
         throw fail(USER_ACCOUNT_ERROR.cannotResetOwnPassword, 409)
       }
@@ -106,6 +108,16 @@ export class UserAccountsMockService implements UserAccountsApi {
       if (decision === 'forbidden') {
         throw fail(USER_ACCOUNT_ERROR.resetNotAllowed, 403)
       }
+      if (target.hasIdentityAccount === false) {
+        throw fail(USER_ACCOUNT_ERROR.noIdentityAccount, 409)
+      }
+      if (isMockFlagOn('resetEmailFail')) {
+        // Nothing is audited when the email cannot be sent.
+        throw new ApiError({
+          status: 503,
+          code: USER_ACCOUNT_ERROR.resetEmailUnavailable
+        })
+      }
       this.resets.push({ targetId: target.id, byId: actor.id })
     }, this.latency)
   }
@@ -117,7 +129,7 @@ export class UserAccountsMockService implements UserAccountsApi {
       if (!canChangePlatformRoles(actor.permissions)) {
         throw forbidden(MANAGE_PLATFORM_USERS)
       }
-      const target = this.find(id)
+      const target = this.find(id, true)
       if (target.userType !== 'PlatformUser') {
         throw fail(USER_ACCOUNT_ERROR.notPlatformUser, 400)
       }
@@ -158,7 +170,13 @@ export class UserAccountsMockService implements UserAccountsApi {
     }
   }
 
-  private find(id: string): MockUser {
+  /** `strictId`: a malformed id is 400 `SuperAdmin.Validation.Failed` first. */
+  private find(id: string, strictId = false): MockUser {
+    if (strictId && !GUID.test(id)) {
+      throw fail(USER_ACCOUNT_ERROR.validationFailed, 400, [
+        { code: 'id', message: USER_ACCOUNT_ERROR.validationFailed }
+      ])
+    }
     const user = GUID.test(id)
       ? usersSeed().users.find((u) => u.id === id)
       : undefined

@@ -2,7 +2,11 @@ import { HttpTestingController } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
 import { firstValueFrom } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
-import { KEEP_HTTP_ERROR } from '@core/http/http-context'
+import {
+  KEEP_HTTP_ERROR,
+  LONG_TIMEOUT,
+  SKIP_RETRY
+} from '@core/http/http-context'
 import { RestaurantsHttpService } from './restaurants-http.service'
 
 const ok = <T>(value: T) => ({
@@ -38,6 +42,8 @@ describe('RestaurantsHttpService', () => {
     expect(req.request.params.get('pageNumber')).toBe('1')
     expect(req.request.params.get('pageSize')).toBe('20')
     expect(req.request.context.get(KEEP_HTTP_ERROR)).toBe(true)
+    expect(req.request.context.get(LONG_TIMEOUT)).toBe(true)
+    expect(req.request.context.get(SKIP_RETRY)).toBe(true)
     req.flush(ok(page))
     expect(await p).toEqual(page)
   })
@@ -93,6 +99,8 @@ describe('RestaurantsHttpService', () => {
     expect(req.request.method).toBe('GET')
     expect(req.request.params.keys()).toEqual([])
     expect(req.request.context.get(KEEP_HTTP_ERROR)).toBe(true)
+    expect(req.request.context.get(LONG_TIMEOUT)).toBe(true)
+    expect(req.request.context.get(SKIP_RETRY)).toBe(true)
     req.flush(ok(value))
     expect(await p).toEqual(value)
   })
@@ -106,6 +114,7 @@ describe('RestaurantsHttpService', () => {
     expect(req.request.params.get('from')).toBe('2026-10-30')
     expect(req.request.params.get('to')).toBe('2026-11-28')
     expect(req.request.context.get(KEEP_HTTP_ERROR)).toBe(true)
+    expect(req.request.context.get(LONG_TIMEOUT)).toBe(false)
     req.flush(ok(value))
     expect(await p).toEqual(value)
   })

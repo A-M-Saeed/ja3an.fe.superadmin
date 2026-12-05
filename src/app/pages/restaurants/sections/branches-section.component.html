@@ -12,7 +12,7 @@
         @for (branch of branches(); track branch.id) {
           <li class="branches__item">
             <h3 class="branches__name">
-              <span>{{ name(branch) || t('COMMON.notAvailable') }}</span>
+              <span>{{ name(branch) }}</span>
               @if (branch.isMain) {
                 <span class="chip">{{ t('RESTAURANTS.branch.main') }}</span>
               }
@@ -48,28 +48,19 @@
               <div class="kv__item">
                 <dt>{{ t('RESTAURANTS.branch.city') }}</dt>
                 <dd>
-                  {{
-                    place(branch.cityNameAr, branch.cityName) ||
-                      t('COMMON.notAvailable')
-                  }}
+                  {{ place(branch.cityNameAr, branch.cityName) }}
                 </dd>
               </div>
               <div class="kv__item">
                 <dt>{{ t('RESTAURANTS.branch.governorate') }}</dt>
                 <dd>
-                  {{
-                    place(branch.governerateNameAr, branch.governerateName) ||
-                      t('COMMON.notAvailable')
-                  }}
+                  {{ place(branch.governerateNameAr, branch.governerateName) }}
                 </dd>
               </div>
               <div class="kv__item">
                 <dt>{{ t('RESTAURANTS.branch.country') }}</dt>
                 <dd>
-                  {{
-                    place(branch.countryNameAr, branch.countryName) ||
-                      t('COMMON.notAvailable')
-                  }}
+                  {{ place(branch.countryNameAr, branch.countryName) }}
                 </dd>
               </div>
             </dl>

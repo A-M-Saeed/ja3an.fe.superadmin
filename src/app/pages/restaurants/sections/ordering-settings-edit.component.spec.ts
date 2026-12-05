@@ -150,12 +150,21 @@ describe('OrderingSettingsEditComponent', () => {
       paymentTiming: 'PayLater' as const,
       payFirstHoldMinutes: 30
     }
-    it('applies the rules to changed fields only', () => {
+    it('needs hold minutes 5..240 on every save, the timing rule only when changed', () => {
       expect(
         validateOrdering({ ...base, payFirstHoldMinutes: 1 }, base, true)
       ).toEqual({ payFirstHoldMinutes: 'ERRORS.payFirstHoldMinutes' })
       const legacy = { ...base, payFirstHoldMinutes: 1 }
-      expect(validateOrdering(legacy, legacy, true)).toEqual({})
+      expect(validateOrdering(legacy, legacy, true)).toEqual({
+        payFirstHoldMinutes: 'ERRORS.payFirstHoldMinutes'
+      })
+      expect(
+        validateOrdering({ ...base, payFirstHoldMinutes: null }, base, true)
+      ).toEqual({ payFirstHoldMinutes: 'ERRORS.payFirstHoldMinutes' })
+      expect(
+        validateOrdering({ ...base, payFirstHoldMinutes: 30.5 }, base, true)
+      ).toEqual({ payFirstHoldMinutes: 'ERRORS.payFirstHoldMinutes' })
+      expect(validateOrdering(base, base, true)).toEqual({})
       expect(
         validateOrdering({ ...base, paymentTiming: 'PayFirst' }, base, false)
       ).toEqual({
@@ -167,7 +176,7 @@ describe('OrderingSettingsEditComponent', () => {
     })
   })
 
-  it('keeps a stored null hold time empty and re-sends it as null', async () => {
+  it('a stored null hold time shows empty and blocks saving until a number is typed, never sending null', async () => {
     const basics = ordering()
     const stored = basics.orderingSettings as { payFirstHoldMinutes: unknown }
     stored.payFirstHoldMinutes = null
@@ -175,12 +184,15 @@ describe('OrderingSettingsEditComponent', () => {
     expect(el().querySelector<HTMLInputElement>('#os-hold')!.value).toBe('')
     toggle(el(), 'os-offersPickup')
     await settle(h.fixture)
-    expect(el().querySelector('.ef__error')).toBeNull()
+    expect(el().querySelector('.ef__error')).not.toBeNull()
+    expect(saveBar(el()).save.disabled).toBe(true)
+    type(el(), '#os-hold', '45')
+    await settle(h.fixture)
     saveBar(el()).save.click()
     await settle(h.fixture)
     expect(
       h.api['updateOrderingSettings'].mock.calls[0][1].payFirstHoldMinutes
-    ).toBeNull()
+    ).toBe(45)
   })
 
   it('links the hold-minutes error to its input (aria-describedby)', async () => {

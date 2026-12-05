@@ -25,17 +25,11 @@ type TextField =
   | 'address'
   | 'phoneNumber'
   | 'alternativePhoneNumber'
-type FlagField =
-  | 'isOnlineOrderingDisabled'
-  | 'isPickupDisabled'
-  | 'isDeliveryDisabled'
-  | 'isBusy'
+/** The only switch still editable: the other three are read-only. */
+type FlagField = 'isBusy'
 
 /** The editable part of a branch, as typed (text fields are never null). */
 interface BranchInfoValues extends Record<TextField, string> {
-  isOnlineOrderingDisabled: boolean
-  isPickupDisabled: boolean
-  isDeliveryDisabled: boolean
   isBusy: boolean
 }
 
@@ -47,18 +41,8 @@ const TEXT_FIELDS: readonly TextField[] = [
   'phoneNumber',
   'alternativePhoneNumber'
 ]
-const FLAGS: readonly FlagField[] = [
-  'isOnlineOrderingDisabled',
-  'isPickupDisabled',
-  'isDeliveryDisabled',
-  'isBusy'
-]
-const FLAG_LABEL: Record<FlagField, string> = {
-  isOnlineOrderingDisabled: 'onlineOrderingDisabled',
-  isPickupDisabled: 'pickupDisabled',
-  isDeliveryDisabled: 'deliveryDisabled',
-  isBusy: 'busy'
-}
+const FLAGS: readonly FlagField[] = ['isBusy']
+const FLAG_LABEL: Record<FlagField, string> = { isBusy: 'busy' }
 /** Label key of each text field. */
 const FIELD_LABEL: Record<TextField, string> = {
   nameAr: 'RESTAURANTS.edit.branchInfo.nameAr',
@@ -78,9 +62,6 @@ function valuesOf(b: Branch): BranchInfoValues {
     address: b.address ?? '',
     phoneNumber: b.phoneNumber ?? '',
     alternativePhoneNumber: b.alternativePhoneNumber ?? '',
-    isOnlineOrderingDisabled: b.isOnlineOrderingDisabled,
-    isPickupDisabled: b.isPickupDisabled,
-    isDeliveryDisabled: b.isDeliveryDisabled,
     isBusy: b.isBusy
   }
 }
@@ -108,10 +89,10 @@ function validate(field: TextField, raw: string): string | null {
 }
 
 /**
- * Edit form of the branch information (names, addresses, phones and the four
- * branch flags). City, governorate, country, main and disabled are read-only
- * and never sent. Validators run on changed fields only; the four flags are
- * always sent.
+ * Edit form of the branch information (names, addresses, phones and the busy
+ * switch). City, governorate, country, main, disabled and the online ordering,
+ * pickup and delivery disabled switches are read-only (shown above) and never
+ * sent. Validators run on changed fields only; `isBusy` is always sent.
  */
 @Component({
   selector: 'app-branch-info-edit',
@@ -190,7 +171,7 @@ export class BranchInfoEditComponent {
     })
   }
 
-  /** Typed text plus the four flags (translated, on or off). */
+  /** Typed text plus the busy switch (translated, on or off). */
   private typedText(): string {
     const v = this.values()
     const on = this.transloco.translate('RESTAURANTS.settings.on')

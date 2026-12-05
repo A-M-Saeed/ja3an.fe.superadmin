@@ -68,6 +68,35 @@ describe('toApiError', () => {
     expect(err.holder).toEqual({ id: 'g1', name: 'Sara' })
   })
 
+  it('reads value.holder of a Grant.NotHolder whatever else the value carries ({holder, expiresAt} on edit routes, the grant detail on Start/TakeOver/Complete)', () => {
+    const holder = { id: 'g1', name: 'Sara' }
+    const editRoute = toApiError(
+      http(
+        403,
+        result('Grant.NotHolder', {
+          value: { holder, expiresAt: '2026-12-12T10:00:00+02:00' }
+        })
+      )
+    )
+    const detail = toApiError(
+      http(
+        403,
+        result('Grant.NotHolder', {
+          value: {
+            id: 'x',
+            number: 7,
+            status: 'InProgress',
+            holder,
+            version: 3,
+            permissions: { canStart: false }
+          }
+        })
+      )
+    )
+    expect(editRoute.holder).toEqual(holder)
+    expect(detail.holder).toEqual(holder)
+  })
+
   it('maps a 404 Result', () => {
     expect(toApiError(http(404, result('Restaurant.NotFound'))).code).toBe(
       'Restaurant.NotFound'

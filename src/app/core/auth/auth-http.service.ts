@@ -66,11 +66,12 @@ export class AuthHttpService implements AuthApi {
       )
   }
 
+  /** The backend binds `refreshToken` from the query string (no body). */
   revokeToken(refreshToken: string): Observable<void> {
     return this.http
       .post<Result<unknown>>(
-        apiUrl('User/revokeToken'),
-        this.form(refreshToken)
+        `${apiUrl('User/revokeToken')}?refreshToken=${encodeURIComponent(refreshToken)}`,
+        null
       )
       .pipe(
         map(() => undefined),

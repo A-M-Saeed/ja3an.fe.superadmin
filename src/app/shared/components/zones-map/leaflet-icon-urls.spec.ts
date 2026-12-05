@@ -35,6 +35,13 @@ describe('mainZoneNames', () => {
     coordinates: coords
   })
 
+  it('shows a dash for a zone with no name', () => {
+    const named = zone('A')
+    const nameless: MapZone = { ...named, id: 'n', name: null }
+    const blank: MapZone = { ...named, id: 'b', name: '  ' }
+    expect(mainZoneNames([nameless, blank, named])).toEqual(['—', '—', 'A'])
+  })
+
   it('skips zones with fewer than 3 points so names align with rings', () => {
     const zones = [
       zone('A', ring.slice(0, 2)),

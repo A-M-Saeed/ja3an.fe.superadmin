@@ -276,10 +276,32 @@ describe('GrantEditMockService', () => {
       it('rejects only the changed bad field', async () => {
         const id = grantFor('Old Cafe')
         const body = basicsBody('Old Cafe')
-        body.callCenterNumber = '12345'
+        body.callCenterNumber = '+1234567'
         body.socialLinks.instagram = 'http://insecure.example'
         const e = await errorOf(firstValueFrom(svc.updateBasics(id, body)))
         expect(e.status).toBe(400)
+        expect(fieldCodes(e).sort()).toEqual(['callCenterNumber', 'instagram'])
+      })
+
+      it('one field error: error.code is the property name and the list holds that one', async () => {
+        const id = grantFor('Old Cafe')
+        const body = basicsBody('Old Cafe')
+        body.callCenterNumber = '+1234567'
+        const e = await errorOf(firstValueFrom(svc.updateBasics(id, body)))
+        expect(e.status).toBe(400)
+        expect(e.code).toBe('callCenterNumber')
+        expect(fieldCodes(e)).toEqual(['callCenterNumber'])
+      })
+
+      it('two or more field errors: error.code is AggregateError with the full list', async () => {
+        const id = grantFor('Old Cafe')
+        const body = basicsBody('Old Cafe')
+        body.callCenterNumber = '+1234567'
+        body.socialLinks.instagram = 'http://insecure.example'
+        const e = await errorOf(firstValueFrom(svc.updateBasics(id, body)))
+        expect(e.status).toBe(400)
+        expect(e.code).toBe('AggregateError')
+        expect(e.message).toBe('Multiple errors occurred.')
         expect(fieldCodes(e).sort()).toEqual(['callCenterNumber', 'instagram'])
       })
 
@@ -319,13 +341,23 @@ describe('GrantEditMockService', () => {
         expect(codes.sort()).toEqual(['nameAr', 'nameEn'])
       })
 
-      it('call center is + and 7..16 digits', async () => {
+      it('call center is digits only, 1 to 15, or empty', async () => {
         expect(
-          await attempt((b) => (b.callCenterNumber = '0100123456'))
+          await attempt((b) => (b.callCenterNumber = '+201001234567'))
         ).toEqual(['callCenterNumber'])
         expect(await attempt((b) => (b.callCenterNumber = '+123456'))).toEqual([
           'callCenterNumber'
         ])
+        expect(
+          await attempt((b) => (b.callCenterNumber = '1234567890123456'))
+        ).toEqual(['callCenterNumber'])
+        for (const ok of ['0100123456', '1', '123456789012345', null]) {
+          const id = grantFor('Falafel House')
+          const body = basicsBody('Falafel House')
+          body.callCenterNumber = ok
+          const { section } = await firstValueFrom(svc.updateBasics(id, body))
+          expect(section.callCenterNumber).toBe(ok)
+        }
       })
 
       it('social links are https URLs of at most 300 characters', async () => {
@@ -401,18 +433,20 @@ describe('GrantEditMockService', () => {
       )
     })
 
-    it.each([4, 241, 30.5])('rejects %s hold minutes', async (minutes) => {
-      const id = grantFor('Falafel House')
-      const e = await errorOf(
-        firstValueFrom(
-          svc.updateOrderingSettings(
-            id,
-            ordering({ payFirstHoldMinutes: minutes })
-          )
+    it.each([4, 241, 30.5, null, undefined, '30'])(
+      'rejects %s hold minutes (also with PayLater)',
+      async (minutes) => {
+        const id = grantFor('Falafel House')
+        const body = ordering({ paymentTiming: 'PayLater' })
+        ;(body as unknown as Record<string, unknown>)['payFirstHoldMinutes'] =
+          minutes
+        const e = await errorOf(
+          firstValueFrom(svc.updateOrderingSettings(id, body))
         )
-      )
-      expect(fieldCodes(e)).toEqual(['payFirstHoldMinutes'])
-    })
+        expect(e.status).toBe(400)
+        expect(fieldCodes(e)).toEqual(['payFirstHoldMinutes'])
+      }
+    )
 
     it('accepts the 5 and 240 limits', async () => {
       const id = grantFor('Falafel House')
@@ -629,13 +663,14 @@ describe('GrantEditMockService', () => {
     })
 
     describe('Info', () => {
-      it('saves the four flags and names, and keeps city, main and disabled', async () => {
+      it('saves isBusy and names, ignores the three disabled switches, and keeps city, main and disabled', async () => {
         const id = grantFor('Falafel House')
         const before = branchOf('Falafel House')
         const body = {
           ...toBranchInfoRequest(before),
           name: 'Renamed Branch',
           isBusy: !before.isBusy,
+          // sent by an old client: accepted and ignored
           isPickupDisabled: !before.isPickupDisabled,
           // never accepted
           cityName: 'Elsewhere',
@@ -647,10 +682,34 @@ describe('GrantEditMockService', () => {
         )
         expect(section.name).toBe('Renamed Branch')
         expect(section.isBusy).toBe(!before.isBusy)
-        expect(section.isPickupDisabled).toBe(!before.isPickupDisabled)
+        expect(section.isPickupDisabled).toBe(before.isPickupDisabled)
         expect(section.cityName).toBe(before.cityName)
         expect(section.isMain).toBe(before.isMain)
         expect(section.isDisabled).toBe(false)
+      })
+
+      it('does not require the three disabled switches in the write request', async () => {
+        const id = grantFor('Falafel House')
+        const before = branchOf('Falafel House')
+        const body = toBranchInfoRequest(before)
+        expect(Object.keys(body).sort()).toEqual(
+          [
+            'address',
+            'addressAr',
+            'alternativePhoneNumber',
+            'isBusy',
+            'name',
+            'nameAr',
+            'phoneNumber'
+          ].sort()
+        )
+        const { section } = await firstValueFrom(
+          svc.updateBranchInfo(id, before.id, body)
+        )
+        expect(section.isOnlineOrderingDisabled).toBe(
+          before.isOnlineOrderingDisabled
+        )
+        expect(section.isDeliveryDisabled).toBe(before.isDeliveryDisabled)
       })
 
       it('validates names, addresses and phones', async () => {

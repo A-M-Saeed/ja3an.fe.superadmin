@@ -39,6 +39,14 @@ describe('BranchInfoEditComponent', () => {
     expect(save().disabled).toBe(true)
   })
 
+  it('a branch with no name starts with empty name boxes', async () => {
+    await setup({ nameAr: null, name: null })
+    expect(field('nameAr').value).toBe('')
+    expect(field('name').value).toBe('')
+    expect(el().textContent).not.toContain('null')
+    expect(el().querySelector('.field__error')).toBeNull()
+  })
+
   it('validates changed fields only', async () => {
     await setup({ name: 'A' })
     expect(el().querySelector('.field__error')).toBeNull()
@@ -78,9 +86,6 @@ describe('BranchInfoEditComponent', () => {
       address: '1 Nile St',
       phoneNumber: '0100000000',
       alternativePhoneNumber: null,
-      isOnlineOrderingDisabled: false,
-      isPickupDisabled: true,
-      isDeliveryDisabled: false,
       isBusy: false
     })
   })
@@ -130,13 +135,25 @@ describe('BranchInfoEditComponent', () => {
     expect(save().disabled).toBe(false)
   })
 
-  it('lists the four flags in the unsaved text', async () => {
+  it('lists the busy switch in the unsaved text', async () => {
     await setup()
     el().querySelector<HTMLInputElement>('#bi-b1-isBusy')!.click()
     await settle(fixture)
     const text = edit.markDirty.mock.calls.at(-1)![1].getText()
     expect(text).toContain('Busy: On')
-    expect(text).toContain('Pickup disabled: On')
-    expect(text).toContain('Delivery disabled: Off')
+    expect(text).not.toContain('Pickup disabled')
+    expect(text).not.toContain('Delivery disabled')
+  })
+
+  it('has no checkbox for the three disabled switches (read-only above)', async () => {
+    await setup()
+    for (const f of [
+      'isOnlineOrderingDisabled',
+      'isPickupDisabled',
+      'isDeliveryDisabled'
+    ]) {
+      expect(el().querySelector(`#bi-b1-${f}`)).toBeNull()
+    }
+    expect(el().querySelector('#bi-b1-isBusy')).not.toBeNull()
   })
 })

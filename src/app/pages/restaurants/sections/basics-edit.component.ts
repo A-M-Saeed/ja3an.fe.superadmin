@@ -50,7 +50,8 @@ export const SOCIAL_FIELDS = [
 
 export type BasicsValues = Record<BasicsField, string>
 
-const PHONE = /^\+\d{7,16}$/
+/** Call center: digits only, 1 to 15 (empty is allowed). No `+`. */
+const CALL_CENTER = /^[0-9]{1,15}$/
 const HTTPS_URL = /^https:\/\/\S+$/i
 
 const text = (v: string | null | undefined): string => v ?? ''
@@ -88,7 +89,7 @@ export function validateBasics(
   }
   if (changed('callCenterNumber')) {
     const v = trimmed('callCenterNumber')
-    if (v !== '' && !PHONE.test(v)) {
+    if (v !== '' && !CALL_CENTER.test(v)) {
       errors['callCenterNumber'] = 'ERRORS.callCenterNumber'
     }
   }

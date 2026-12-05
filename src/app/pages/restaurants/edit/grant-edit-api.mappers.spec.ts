@@ -17,7 +17,7 @@ describe('grant-edit-api mappers', () => {
       nameEn: 'Place',
       descriptionAr: null,
       descriptionEn: 'Nice',
-      callCenterNumber: '+201001234567',
+      callCenterNumber: '201001234567',
       cuisine: 'ITALIAN',
       priceRange: '$$',
       facebook: 'https://facebook.com/p',
@@ -34,7 +34,7 @@ describe('grant-edit-api mappers', () => {
         nameEn: 'Place',
         descriptionAr: null,
         descriptionEn: 'Nice',
-        callCenterNumber: '+201001234567',
+        callCenterNumber: '201001234567',
         cuisine: 'ITALIAN',
         priceRange: '$$',
         socialLinks: {
@@ -128,7 +128,7 @@ describe('grant-edit-api mappers', () => {
     }
   })
 
-  it('toBranchInfoRequest always sends the four flags and no read-only member', () => {
+  it('toBranchInfoRequest sends isBusy only: no disabled switches and no read-only member', () => {
     const body = toBranchInfoRequest({
       nameAr: 'فرع',
       name: 'Branch',
@@ -151,9 +151,6 @@ describe('grant-edit-api mappers', () => {
       address: 'Street',
       phoneNumber: '+20100000000',
       alternativePhoneNumber: null,
-      isOnlineOrderingDisabled: false,
-      isPickupDisabled: true,
-      isDeliveryDisabled: false,
       isBusy: false
     })
   })
@@ -246,7 +243,7 @@ describe('grant-edit-api mappers', () => {
       nameAr: ' س ',
       nameEn: ' Place ',
       descriptionEn: ' d ',
-      callCenterNumber: ' +201001234567 ',
+      callCenterNumber: ' 201001234567 ',
       facebook: ' https://f.com ',
       cuisine: 'x',
       priceRange: '$'
@@ -254,7 +251,7 @@ describe('grant-edit-api mappers', () => {
     expect(body.nameEn).toBe('Place')
     expect(body.nameAr).toBe('س')
     expect(body.descriptionEn).toBe('d')
-    expect(body.callCenterNumber).toBe('+201001234567')
+    expect(body.callCenterNumber).toBe('201001234567')
     expect(body.socialLinks.facebook).toBe('https://f.com')
   })
 })

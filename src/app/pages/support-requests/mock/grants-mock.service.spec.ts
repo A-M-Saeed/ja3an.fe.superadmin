@@ -330,6 +330,7 @@ describe('GrantsMockService (reads)', () => {
     it('a bad tab gives the field error tab, a bad pageSize Paging.Invalid', async () => {
       const tab = await errorOf(getAll({ tab: 'blue' as GrantTab }))
       expect(tab.status).toBe(400)
+      expect(tab.code).toBe('tab')
       expect(tab.validationErrors.map((f) => f.code)).toEqual(['tab'])
       for (const size of [0, 51, 2.5]) {
         const e = await errorOf(getAll({ pageSize: size }))
@@ -683,6 +684,20 @@ describe('GrantsMockService (actions)', () => {
       const again = await start(GRANT_IDS.new2Hours, 1)
       expect(again.version).toBe(first.version)
       expect(kinds(GRANT_IDS.new2Hours)).toEqual(['Start'])
+    })
+
+    it('A1: a Start by the current holder AFTER the grant expired is 409 Grant.Expired, not a 200 replay', async () => {
+      // Unexpired: the holder's replay is a 200.
+      await expect(start(GRANT_IDS.inProgressA, 2)).resolves.toBeDefined()
+      shiftMockClock(stored(GRANT_IDS.inProgressA).expiresAtMs - mockNow() + 1)
+      const e = await errorOf(start(GRANT_IDS.inProgressA, 2))
+      expect(e.status).toBe(409)
+      expect(e.code).toBe('Grant.Expired')
+      // A non-holder is also Expired (expiry is checked before AlreadyStarted).
+      as(MOCK_ADMIN_B)
+      expect((await errorOf(start(GRANT_IDS.inProgressA, 2))).code).toBe(
+        'Grant.Expired'
+      )
     })
 
     it('Done is AlreadyDone, expired is Expired', async () => {

@@ -72,9 +72,7 @@ export function toBasicsRequest(form: BasicsForm): BasicsRequest {
  * with at least one channel on it is always false.
  */
 export function toOrderingSettingsRequest(
-  form: Omit<OrderingSettings, 'payFirstHoldMinutes'> & {
-    payFirstHoldMinutes: number | null
-  },
+  form: OrderingSettings,
   confirmMenuOnly = false
 ): OrderingSettingsRequest {
   const bothOff = !form.offersDelivery && !form.offersPickup
@@ -99,7 +97,10 @@ export function toSettingsRequest(form: Settings): SettingsRequest {
   }
 }
 
-/** The four flags are always sent; read-only members never are. */
+/**
+ * `isBusy` is always sent. The three disabled switches and the read-only
+ * members never are (the backend ignores the switches on write).
+ */
 export function toBranchInfoRequest(
   form: Pick<
     Branch,
@@ -109,22 +110,16 @@ export function toBranchInfoRequest(
     | 'address'
     | 'phoneNumber'
     | 'alternativePhoneNumber'
-    | 'isOnlineOrderingDisabled'
-    | 'isPickupDisabled'
-    | 'isDeliveryDisabled'
     | 'isBusy'
   >
 ): BranchInfoRequest {
   return {
-    nameAr: form.nameAr,
-    name: form.name,
+    nameAr: form.nameAr ?? '',
+    name: form.name ?? '',
     addressAr: orNull(form.addressAr),
     address: orNull(form.address),
     phoneNumber: orNull(form.phoneNumber),
     alternativePhoneNumber: orNull(form.alternativePhoneNumber),
-    isOnlineOrderingDisabled: form.isOnlineOrderingDisabled,
-    isPickupDisabled: form.isPickupDisabled,
-    isDeliveryDisabled: form.isDeliveryDisabled,
     isBusy: form.isBusy
   }
 }

@@ -367,7 +367,7 @@ Whole read-only detail page of one restaurant. The same section shapes are retur
     "descriptionAr": "مأكولات شامية أصيلة",
     "descriptionEn": "Authentic Levantine food",
     "logoUrl": "https://api.ja3an.com/api/public/restaurants/7d1c2f0e-3a5b-4c8e-9a41-0b2f6e8d9c11/logo",
-    "callCenterNumber": "+20237000000",
+    "callCenterNumber": "20237000000",
     "domain": "alsham.com",
     "subdomain": "alsham",
     "cuisine": "LEBANESE",
@@ -475,7 +475,7 @@ Field rules:
 - **basics**
   - `nameAr` / `nameEn` (`name_ar` / `name`) and `descriptionAr` / `descriptionEn` (`description_ar` / `description`) are nullable. No length rule is enforced by the backend today (limits are edit-contract concerns).
   - `logoUrl`: nullable absolute URL, same rules as endpoint 5 (opaque, never modified). There is **no image gallery**.
-  - `callCenterNumber`: nullable string (`call_center_number`). The stored value may be **legacy** (for example a short hotline such as `19999`, which does not satisfy the edit rule `+` and 7..16 digits). The read returns it as stored; the edit contract only validates values the user changed (grants contract, endpoint 8).
+  - `callCenterNumber`: nullable string (`call_center_number`). The stored value may be **legacy** (for example a short hotline such as `19999`, which satisfies the edit rule digits only, 1..15, but a stored value with a `+` or more than 15 digits does not). The read returns it as stored; the edit contract only validates values the user changed (grants contract, endpoint 8).
   - `domain` (`full_domain`), `subdomain` (`sub_domain`): nullable, **read-only for the portal always**.
   - `cuisine`: nullable code from `cuisines.code` (e.g. `EGYPTIAN`, `LEBANESE`; 21 seeded). `businessType`: nullable lookup code, one of `Restaurant`, `CloudKitchen`, `Individual`, `Cafe`; **read-only** (no update endpoint exists in the backend). `priceRange`: nullable code, one of `$`, `$$`, `$$$`, `$$$$` (Cheap, Moderate, Expensive, Luxury); there is no integer 1..4. The labels and the full lists come from `SuperAdmin/Lookups` (endpoint 4; seed values in data-model.md); a code missing from it is shown raw.
   - Social links: six named nullable string fields `facebook`, `instagram`, `x` (backend column `twitter`), `youtube`, `snapchat`, `tiktok`. No WhatsApp, no Website. The backend does not validate URLs.

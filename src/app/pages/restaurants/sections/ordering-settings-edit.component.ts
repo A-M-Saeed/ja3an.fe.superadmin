@@ -39,9 +39,10 @@ interface OrderingValue {
 }
 
 /**
- * `data-model.md Validation rules > Ordering settings`, applied like the
- * Basics rules to changed fields only: the hold minutes 5..240 and `PayFirst`
- * only while online payment is on. Returns i18n keys by field.
+ * `data-model.md Validation rules > Ordering settings`: the hold minutes are
+ * a whole number 5..240 on EVERY save (the backend requires it also for
+ * `PayLater`, never null), and `PayFirst` is refused while online payment is
+ * off (checked for a changed timing only). Returns i18n keys by field.
  */
 export function validateOrdering(
   value: OrderingValue,
@@ -51,11 +52,10 @@ export function validateOrdering(
   const errors: Partial<Record<OrderingField, string>> = {}
   const m = value.payFirstHoldMinutes
   if (
-    m !== baseline.payFirstHoldMinutes &&
-    (m === null ||
-      !Number.isInteger(m) ||
-      m < PAY_FIRST_MIN_MINUTES ||
-      m > PAY_FIRST_MAX_MINUTES)
+    m === null ||
+    !Number.isInteger(m) ||
+    m < PAY_FIRST_MIN_MINUTES ||
+    m > PAY_FIRST_MAX_MINUTES
   ) {
     errors.payFirstHoldMinutes = 'ERRORS.payFirstHoldMinutes'
   }
@@ -179,6 +179,9 @@ export class OrderingSettingsEditComponent {
   protected async save(): Promise<void> {
     if (!this.canSave()) return
     const sent = this.form.getRawValue()
+    const minutes = sent.payFirstHoldMinutes
+    // Never send null: the validator already blocks it, this narrows the type.
+    if (minutes === null) return
     const bothOff = !sent.offersDelivery && !sent.offersPickup
     if (bothOff) {
       const yes = await this.confirm.confirm({
@@ -196,7 +199,7 @@ export class OrderingSettingsEditComponent {
       offersDelivery: sent.offersDelivery,
       offersPickup: sent.offersPickup,
       paymentTiming: sent.paymentTiming,
-      payFirstHoldMinutes: sent.payFirstHoldMinutes
+      payFirstHoldMinutes: minutes
     }
     const ok = await this.edit.save('ordering', 'orderingSettings', (api, g) =>
       api.updateOrderingSettings(g, toOrderingSettingsRequest(body, bothOff))
