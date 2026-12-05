@@ -299,7 +299,9 @@ function build(today: string): MockUsersSeed {
       roles: ['RestaurantOwner'],
       userType: 'RestaurantOwner',
       restaurant: r,
-      isBlocked: i % 17 === 4
+      isBlocked: i % 17 === 4,
+      // One owner without a sign-in account (empty identityProviderId).
+      ...(i === 2 ? { hasIdentityAccount: false } : {})
     })
     owner.ownedRestaurants = [r]
     ownerOf.set(r.id, owner)

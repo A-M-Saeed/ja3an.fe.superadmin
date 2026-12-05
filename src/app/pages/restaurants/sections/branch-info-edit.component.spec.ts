@@ -47,6 +47,18 @@ describe('BranchInfoEditComponent', () => {
     expect(el().querySelector('.field__error')).toBeNull()
   })
 
+  it("a branch with no name: untouched empty names are sent as '' (the backend answers 400 on the name)", async () => {
+    await setup({ nameAr: null, name: null })
+    await typeInto(fixture, field('address'), 'New street 1')
+    save().click()
+    await settle(fixture)
+    expect(api.updateBranchInfo).toHaveBeenCalledWith(
+      'g1',
+      'b1',
+      expect.objectContaining({ nameAr: '', name: '' })
+    )
+  })
+
   it('validates changed fields only', async () => {
     await setup({ name: 'A' })
     expect(el().querySelector('.field__error')).toBeNull()

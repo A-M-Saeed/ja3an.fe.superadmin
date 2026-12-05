@@ -384,6 +384,17 @@ describe('UserAccountsMockService', () => {
       expect(matrix.code).toBe('SuperAdmin.Users.ResetNotAllowed')
     })
 
+    it('an owner without an identity account is also 409 NoIdentityAccount', async () => {
+      const noAccount = owners().find((u) => u.hasIdentityAccount === false)!
+      expect(noAccount).toBeDefined()
+      expect(noAccount.userType).toBe('RestaurantOwner')
+      expect(noAccount.id).not.toBe(owners()[0].id)
+      const e = await errorOf(reset(noAccount.id))
+      expect(e.code).toBe('SuperAdmin.Users.NoIdentityAccount')
+      expect(e.status).toBe(409)
+      expect(svc.resets).toHaveLength(0)
+    })
+
     it('answers 503 (code 503) while sa.mock.resetEmailFail is set and audits nothing', async () => {
       mockStore<unknown>('resetEmailFail').set(true)
       const e = await errorOf(reset(owners()[0].id))

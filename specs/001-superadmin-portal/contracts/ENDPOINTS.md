@@ -92,10 +92,18 @@ Errors and rules that cut across endpoints. The portal follows them; where a con
 | `Users/Search`                              | `restaurantCount` is present on owner rows and ABSENT (not null) on staff and platform rows. `plan` is `paid` or `free`, else 400 `SuperAdmin.Validation.Failed`. `signedUpFrom`/`signedUpTo` give `SuperAdmin.Range.Invalid` or `SuperAdmin.Range.FutureDate` only (no 366-day cap). Another `userType` is 400 `SuperAdmin.Users.InvalidUserType`. `q` is at most 100 characters. |
 | Nullable names (Details and PUT responses)  | `string \| null`: branch `nameAr`, `name`, `cityName`, `cityNameAr`, `governerateName`, `governerateNameAr`, `countryName`, `countryNameAr`; delivery zone `name`; device `name`; `currentPlan.productNameAr` and `productNameEn`. The portal shows a dash for each.                                                                                                               |
 
+### Backend answers to the open questions (2026-12-05)
+
+- **Branch Info (#12) names:** `name` and `nameAr` must be 2..100 characters on EVERY save; empty is 400 on the field. A branch with a null name therefore cannot be saved until the user types a valid name. The portal sends the untouched empty name as `''` and shows the backend's field error; it does not work around it (rare case).
+- **Delivery (#15):** `deliveryServiceAmount` is stored exactly as sent; `0` is valid when `enableDeliveryAmountService` is false, and it must be > 0 when true. `maximumDeliveryDistance` must be > 0 with no other minimum (default 20000, read as metres).
+- **`callCenterNumber` (#8):** validated only when the value differs from the stored one, so a legacy value with `+` sent unchanged is accepted.
+- **`Grant.NotHolder` with no holder:** `value: { holder: null, expiresAt }` is a real shape (the mock already sends it).
+- **Mock flag:** `sa.mock.resetEmailFail` (local-storage flag, set it to `true`) makes ResetPassword answer 503 with code `503`.
+
 ### ResetPassword (#38) and PlatformRole (#39)
 
 - Order of checks, ResetPassword: permission, malformed id (400 `SuperAdmin.Validation.Failed`), 404 `SuperAdmin.Users.NotFound`, 409 `SuperAdmin.Users.CannotResetOwnPassword`, 403 `SuperAdmin.Users.ResetNotAllowed` (matrix; platform targets are refused for every actor), 409 `SuperAdmin.Users.NoIdentityAccount` (the target has no sign-in account), then 503.
-- 503 on ResetPassword: `error.code` is `503`; the reset email could not be sent, nothing was audited, retry later. The HTTP interceptor maps every 5xx to `Server`, so the user-accounts HTTP service keeps this one apart (`ApiError` code `503`) and the portal shows a retry-later text. The mock simulates it with the local-storage flag `sa.mock.resetEmailFail`, and `NoIdentityAccount` with the seeded staff user "No Email Staff".
+- 503 on ResetPassword: `error.code` is `503`; the reset email could not be sent, nothing was audited, retry later. The HTTP interceptor maps every 5xx to `Server`, so the user-accounts HTTP service keeps this one apart (`ApiError` code `503`) and the portal shows a retry-later text. The mock simulates it with the local-storage flag `sa.mock.resetEmailFail`, and `NoIdentityAccount` with the seeded staff user "No Email Staff" and one seeded owner (the third owner in the list). Backend answer: it can happen to owners too (empty `identityProviderId`) and to staff when the realm is also empty.
 - Order of checks, PlatformRole: permission, malformed id (400 `SuperAdmin.Validation.Failed`), 404, `NotPlatformUser`, `InvalidRole`, `LastSystemOwner`, `CannotChangeOwnRole`. Role names are exact and case-sensitive.
 
 ### Transport and timeouts

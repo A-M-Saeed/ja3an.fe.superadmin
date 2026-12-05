@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
-import { firstValueFrom } from 'rxjs'
+import { HttpClient } from '@angular/common/http'
+import { firstValueFrom, throwError } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
 import {
   KEEP_HTTP_ERROR,
@@ -72,6 +73,20 @@ describe('UserAccountsHttpService', () => {
       { status: 503, statusText: 'Service Unavailable' }
     )
     const e = (await p.catch((x: unknown) => x)) as ApiError
+    expect(e).toBeInstanceOf(ApiError)
+    expect(e.status).toBe(503)
+    expect(e.code).toBe('503')
+  })
+
+  it('ResetPassword 503 already turned into ApiError Server by the interceptor becomes code 503', async () => {
+    jest
+      .spyOn(TestBed.inject(HttpClient), 'post')
+      .mockReturnValue(
+        throwError(() => new ApiError({ status: 503, code: 'Server' }))
+      )
+    const e = (await firstValueFrom(svc.resetPassword('u1')).catch(
+      (x: unknown) => x
+    )) as ApiError
     expect(e).toBeInstanceOf(ApiError)
     expect(e.status).toBe(503)
     expect(e.code).toBe('503')
