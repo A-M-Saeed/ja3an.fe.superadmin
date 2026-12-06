@@ -1,0 +1,49 @@
+<ng-container *transloco="let t">
+  <div
+    class="tile"
+    role="group"
+    [attr.aria-labelledby]="labelId"
+    [attr.aria-busy]="status() === 'loading' ? 'true' : null">
+    <p class="tile__label" [id]="labelId">{{ label() }}</p>
+    @if (showSkeleton()) {
+      <p-skeleton width="60%" height="2rem" />
+      <span class="sa-visually-hidden" role="status">{{
+        t('COMMON.loading')
+      }}</span>
+    } @else if (hasValue()) {
+      <p class="tile__value" [class.tile__value--reloading]="reloading()">
+        <bdi dir="ltr">
+          @if (isNumber()) {
+            @if (currency()) {
+              {{ $any(value()) | money: currency() }}
+            } @else {
+              {{ $any(value()) | compactNumber }}
+            }
+          } @else {
+            {{ value() }}
+          }
+        </bdi>
+      </p>
+    } @else if (!failed()) {
+      <p class="tile__value">
+        <span aria-hidden="true">-</span>
+        <span class="sa-visually-hidden">{{ t('COMMON.notAvailable') }}</span>
+      </p>
+    }
+    @if (hint() && !failed()) {
+      <p class="tile__hint">{{ hint() }}</p>
+    }
+    @if (failed()) {
+      <div class="tile__error" role="alert">
+        <p class="tile__error-text">{{ t(errorKey()) }}</p>
+        <p-button
+          [label]="t('COMMON.retry')"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="retry.emit()" />
+      </div>
+    }
+  </div>
+</ng-container>

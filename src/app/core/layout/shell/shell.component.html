@@ -1,0 +1,20 @@
+<div class="sa-shell" *transloco="let t">
+  <a class="sa-skip-link" href="#sa-main" (click)="skipToContent($event)">{{
+    t('SHELL.skipToContent')
+  }}</a>
+  @if (loading()) {
+    <p-progressbar
+      class="sa-shell__progress"
+      mode="indeterminate"
+      [style]="{ height: '3px' }"
+      [showValue]="false"
+      [attr.aria-label]="t('COMMON.loading')" />
+  }
+  <app-sidebar [(mobileOpen)]="mobileMenuOpen" />
+  <div class="sa-shell__body" [attr.inert]="mobileMenuOpen() ? '' : null">
+    <app-header [menuOpen]="mobileMenuOpen()" (menuToggle)="toggleMenu()" />
+    <main class="sa-shell__content" id="sa-main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

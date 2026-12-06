@@ -1,0 +1,72 @@
+<section class="sr" *transloco="let t">
+  <h1 class="sr__title">{{ t('SUPPORT.title') }}</h1>
+
+  <section class="sr__block" aria-labelledby="sr-new-title">
+    <h2 id="sr-new-title" class="sr__heading" tabindex="-1">
+      {{ t('SUPPORT.tables.new') }}
+    </h2>
+    <div [class.sr__reloading]="store.newReloading()">
+      <app-requests-table
+        [rows]="store.newTable().data ? store.newRows() : null"
+        [status]="store.newTable().status"
+        [errorCode]="store.newTable().errorCode"
+        [highlightId]="store.highlightGrantId()"
+        [emptyText]="t('SUPPORT.empty.new')"
+        (retry)="store.retryNew()"
+        (rowOpen)="open($event)" />
+    </div>
+  </section>
+
+  <section class="sr__block" aria-labelledby="sr-all-title">
+    <h2 id="sr-all-title" class="sr__heading" tabindex="-1">
+      {{ t('SUPPORT.tables.all') }}
+    </h2>
+    <div
+      class="sr__tabs"
+      role="tablist"
+      [attr.aria-label]="t('SUPPORT.tabsLabel')">
+      @for (tab of store.tabs; track tab.tab) {
+        <button
+          type="button"
+          role="tab"
+          class="sr__tab"
+          [id]="'sr-tab-' + tab.tab"
+          [class.sr__tab--active]="store.tab() === tab.tab"
+          [attr.aria-selected]="store.tab() === tab.tab"
+          [attr.tabindex]="store.tab() === tab.tab ? 0 : -1"
+          aria-controls="sr-all-panel"
+          (click)="selectTab(tab.tab)"
+          (keydown)="onTabKey($event, $index)">
+          {{ t('SUPPORT.tabs.' + tab.labelKey) }}
+          @if (store.tabCountsKnown()) {
+            <span class="sr__count">{{ store.tabCounts()[tab.tab] }}</span>
+          }
+        </button>
+      }
+    </div>
+    <div
+      id="sr-all-panel"
+      role="tabpanel"
+      [attr.aria-labelledby]="'sr-tab-' + store.tab()"
+      [class.sr__reloading]="store.allReloading()">
+      <app-requests-table
+        [rows]="store.allTable().data ? store.allRows() : null"
+        [status]="store.allTable().status"
+        [errorCode]="store.allTable().errorCode"
+        [highlightId]="store.highlightGrantId()"
+        [emptyText]="t('SUPPORT.empty.tab')"
+        (retry)="store.retryAll()"
+        (rowOpen)="open($event)" />
+    </div>
+    @if (store.allTable().data) {
+      <app-paginator
+        [totalCount]="store.totalCount()"
+        [pageNumber]="store.pageNumber()"
+        (pageNumberChange)="store.setPage($event)"
+        [pageSize]="store.pageSize()"
+        (pageSizeChange)="store.setPageSize($event)" />
+    }
+  </section>
+
+  <router-outlet />
+</section>

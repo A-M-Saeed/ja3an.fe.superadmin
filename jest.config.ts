@@ -5,9 +5,13 @@ import { compilerOptions } from './tsconfig.json'
 const config: Config = {
   preset: 'jest-preset-angular',
   setupFilesAfterEnv: ['<rootDir>/setup-jest.ts'],
-  moduleNameMapper: pathsToModuleNameMapper(compilerOptions.paths, {
-    prefix: '<rootDir>/'
-  }),
+  moduleNameMapper: {
+    // No spec loads real Leaflet under jsdom.
+    '^leaflet$': '<rootDir>/src/app/core/mocks/testing/leaflet.stub.ts',
+    ...pathsToModuleNameMapper(compilerOptions.paths, {
+      prefix: '<rootDir>/'
+    })
+  },
   transform: {
     '^.+\\.(ts|mjs|js|html)$': [
       'jest-preset-angular',

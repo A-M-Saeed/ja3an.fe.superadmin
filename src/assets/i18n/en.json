@@ -7,6 +7,1216 @@
     "confirm": "Confirm",
     "save": "Save",
     "close": "Close",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "empty": "Nothing to show",
+    "notAvailable": "Not available",
+    "notApplicable": "Not applicable",
+    "yes": "Yes",
+    "no": "No",
+    "back": "Back",
+    "search": "Search",
+    "clearAll": "Clear all",
+    "all": "All",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "inactive": "Inactive",
+    "currency": {
+      "EGP": "EGP",
+      "USD": "USD",
+      "SAR": "SAR"
+    },
+    "currencyName": {
+      "EGP": "Egyptian pound",
+      "USD": "US dollar",
+      "SAR": "Saudi riyal"
+    },
+    "days": {
+      "SAT": "Saturday",
+      "SUN": "Sunday",
+      "MON": "Monday",
+      "TUE": "Tuesday",
+      "WED": "Wednesday",
+      "THU": "Thursday",
+      "FRI": "Friday"
+    },
+    "months": {
+      "jan": "January",
+      "feb": "February",
+      "mar": "March",
+      "apr": "April",
+      "may": "May",
+      "jun": "June",
+      "jul": "July",
+      "aug": "August",
+      "sep": "September",
+      "oct": "October",
+      "nov": "November",
+      "dec": "December"
+    },
+    "notFoundText": "The page you are looking for does not exist or was moved.",
+    "backToHome": "Go to Revenue",
+    "pagination": {
+      "label": "Pagination",
+      "summary": "{{range}} of {{total}}"
+    },
+    "km": "km",
+    "unsaved": {
+      "leaveTitle": "Leave this page?",
+      "leaveMessage": "You have changes that are not saved. If you leave now, they will be lost.",
+      "stay": "Stay",
+      "leave": "Leave",
+      "workTitle": "Unsaved work",
+      "workIntro": "Copy your text now. It will be lost when you close this window.",
+      "copy": "Copy text",
+      "copied": "The text was copied.",
+      "copyFailed": "The text could not be copied. Select it above and copy it manually.",
+      "sessionEnd": "Your session has ended and could not be renewed. Changes you have not saved will be lost.",
+      "defaultMessage": "Some of your changes were not saved."
+    }
+  },
+  "AUTH": {
+    "title": "Sign in to the super admin portal",
+    "username": "Username",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "staffOnly": "This portal is for platform staff only.",
+    "sessionExpired": "Session expired",
+    "sessionExpiredMessage": "Your session has ended. Sign in again to continue.",
+    "sessionExpiredAction": "Sign in again",
+    "captchaFailed": "The security check could not load. Check your connection and reload the page.",
+    "networkError": "Cannot reach the server. Check your connection and try again.",
+    "unknownError": "Something went wrong. Please try again.",
+    "loginFailed": "The username or password is not correct.",
+    "accountDisabled": "This account is disabled.",
+    "emailNotVerified": "The email address of this account is not verified.",
+    "userNotActive": "This account is not active.",
+    "dashboardNotAllowed": "This account cannot use this dashboard."
+  },
+  "SHELL": {
+    "nav": {
+      "revenue": "Revenue",
+      "restaurantsRevenue": "Restaurants revenue",
+      "users": "Restaurant owners",
+      "platformStaff": "Platform staff",
+      "restaurants": "Restaurants",
+      "supportRequests": "Support requests"
+    },
+    "mainNav": "Main navigation",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "language": "Language",
+    "profile": "Profile menu",
+    "logout": "Log out",
+    "skipToContent": "Skip to content"
+  },
+  "NOTIFICATIONS": {
+    "title": "Notifications",
+    "empty": "You have no notifications.",
+    "loadFailed": "Notifications could not be loaded.",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "unread": "Unread",
+    "unreadCount": "{{count}} unread",
+    "justNow": "Just now"
+  },
+  "TOAST": {
+    "markReadFailed": "The notification could not be marked as read.",
+    "genericError": "Something went wrong. Please try again."
+  },
+  "ERRORS": {
+    "Network": "Cannot reach the server. Check your connection and try again.",
+    "Unknown": "Something went wrong. Please try again.",
+    "Server": "The server hit a problem. Please try again.",
+    "503": "The reset email could not be sent right now. Nothing was changed. Try again later.",
+    "Forbidden": "This portal is for platform staff only.",
+    "Unauthenticated": "Your session has expired. Sign in again.",
+    "Validation": "Some values are not valid. Check the fields and try again.",
+    "AggregateError": "Some values are not valid. Check the fields and try again.",
+    "NotFound": "Not found.",
+    "SuperAdmin": {
+      "Validation": {
+        "Failed": "The request is not valid."
+      },
+      "Paging": {
+        "Invalid": "The page request is not valid."
+      },
+      "Range": {
+        "Invalid": "The date range is not valid.",
+        "TooLong": "The date range cannot exceed 366 days.",
+        "FutureDate": "The end date cannot be in the future."
+      },
+      "Revenue": {
+        "InvalidCheckCode": "This data check is not known."
+      },
+      "Dashboard": {
+        "BranchesRequireSingleRestaurant": "Branches can be selected only for a single restaurant.",
+        "BranchNotInRestaurant": "A selected branch does not belong to this restaurant.",
+        "TooManyIds": "Too many items are selected.",
+        "CurrencyMismatch": "A selected restaurant uses a different currency.",
+        "TopItemsRequireSingleRestaurant": "Top items need exactly one selected restaurant."
+      },
+      "Users": {
+        "InvalidUserType": "The user type is not valid.",
+        "NotFound": "User not found.",
+        "NotPlatformUser": "The target is not a platform user.",
+        "InvalidRole": "The role is not valid.",
+        "CannotChangeOwnRole": "You cannot change your own role.",
+        "LastSystemOwner": "The last system owner cannot be demoted. Make another user a system owner first.",
+        "CannotResetOwnPassword": "You cannot reset your own password here.",
+        "ResetNotAllowed": "You are not allowed to reset this user's password.",
+        "NoIdentityAccount": "This user has no sign-in account, so there is no password to reset."
+      }
+    },
+    "Restaurant": {
+      "NotFound": "Restaurant not found."
+    },
+    "Grant": {
+      "AlreadyStarted": "This request is already being handled by {{name}}.",
+      "AlreadyDone": "This request is already completed.",
+      "Expired": "This request has expired.",
+      "HolderChanged": "The request is now handled by {{name}}.",
+      "AlreadyHolder": "You already handle this request.",
+      "NotInProgress": "This request is not in progress.",
+      "StaleVersion": "This request changed in the meantime. It was refreshed.",
+      "NotHolder": "This request is now handled by {{name}}.",
+      "NotFound": "Request not found.",
+      "TargetNotFound": "This item no longer exists.",
+      "ReadOnlyField": "This field cannot be changed."
+    },
+    "Error": {
+      "Restaurant": {
+        "Logo": {
+          "Type": "The logo must be a JPG or PNG image.",
+          "Size": "The logo must be 2 MB or smaller."
+        }
+      }
+    },
+    "OutsideEgypt": "The location must be inside Egypt.",
+    "Device": {
+      "NotFound": "Device not found."
+    },
+    "nameAr": "The Arabic name must be 2 to 100 characters.",
+    "nameEn": "The English name must be 2 to 100 characters.",
+    "descriptionAr": "The Arabic description is too long (max 1000 characters).",
+    "descriptionEn": "The English description is too long (max 1000 characters).",
+    "callCenterNumber": "The call center number must be digits only, 1 to 15 digits, with no + sign.",
+    "facebook": "The Facebook link must be an https link (max 300 characters).",
+    "instagram": "The Instagram link must be an https link (max 300 characters).",
+    "x": "The X link must be an https link (max 300 characters).",
+    "youtube": "The YouTube link must be an https link (max 300 characters).",
+    "snapchat": "The Snapchat link must be an https link (max 300 characters).",
+    "tiktok": "The TikTok link must be an https link (max 300 characters).",
+    "cuisine": "Choose a cuisine from the list.",
+    "priceRange": "Choose a price range from the list.",
+    "paymentTiming": "The payment timing is not valid.",
+    "confirmMenuOnly": "Confirm that the restaurant shows its menu only.",
+    "payFirstHoldMinutes": "Hold minutes must be between 5 and 240.",
+    "enableOnlinePayment": "Online payment cannot be turned off while payment timing is pay first.",
+    "enableCashOnDelivery": "The cash on delivery setting is not valid.",
+    "currency": "The currency is not valid.",
+    "tab": "The tab is not valid.",
+    "sortBy": "The sort column is not valid.",
+    "sortDir": "The sort direction is not valid.",
+    "pageSize": "The page size is not valid.",
+    "pageNumber": "The page number is not valid.",
+    "q": "The search text is not valid (max 100 characters).",
+    "restaurantId": "The restaurant is not valid.",
+    "restaurantIds": "The selected restaurants are not valid.",
+    "branchIds": "The selected branches are not valid.",
+    "userType": "The user type is not valid.",
+    "roles": "The selected roles are not valid.",
+    "isBlocked": "The blocked filter is not valid.",
+    "plan": "The plan is not valid.",
+    "signedUpFrom": "The sign-up start date is not valid.",
+    "signedUpTo": "The sign-up end date is not valid.",
+    "from": "The start value is not valid.",
+    "to": "The end value is not valid.",
+    "name": "The name is not valid (device name 1 to 60 characters, branch name 2 to 100).",
+    "address": "The address is too long (max 300 characters).",
+    "addressAr": "The Arabic address is too long (max 300 characters).",
+    "phoneNumber": "The phone number must start with + followed by 7 to 16 digits.",
+    "alternativePhoneNumber": "The alternative phone number must start with + followed by 7 to 16 digits.",
+    "days": "The working hours must list each of the 7 days once.",
+    "latitude": "The latitude must be between -90 and 90.",
+    "longitude": "The longitude must be between -180 and 180.",
+    "deliveryServiceAmount": "The delivery fee must be 0 or more, and above 0 when the fee is on.",
+    "maximumDeliveryDistance": "The maximum delivery distance must be greater than 0.",
+    "Auth": {
+      "LoginFailed": "The username or password is not correct.",
+      "AccountDisabled": "This account is disabled.",
+      "EmailNotVerified": "The email address of this account is not verified.",
+      "UserNotActive": "This account is not active.",
+      "DashboardNotAllowed": "This account cannot use this dashboard."
+    }
+  },
+  "PERIOD": {
+    "label": "Period",
+    "today": "Today",
+    "last7": "Last 7 days",
+    "last30": "Last 30 days",
+    "thisMonth": "This month",
+    "custom": "Custom",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "from": "From",
+    "to": "To",
+    "pickRange": "Choose a start and an end date",
+    "selected": "Selected range",
+    "showing": "Showing",
+    "errors": {
+      "invalid": "Choose both a start and an end date.",
+      "order": "The end date cannot be before the start date.",
+      "future": "The end date cannot be in the future.",
+      "tooLong": "The range cannot be longer than 366 days."
+    }
+  },
+  "CHART": {
+    "empty": "No data for this period",
+    "noData": "No data to show",
+    "loading": "Loading chart",
+    "dataTable": "Chart data",
+    "tableFallback": "Data table for the chart: {{title}}",
+    "legend": "Legend",
+    "date": "Date",
+    "category": "Category",
+    "value": "Value",
+    "series": "Series",
+    "other": "Other",
+    "average": "Average"
+  },
+  "REVENUE": {
+    "title": "Revenue",
+    "figuresLabel": "Revenue figures for the selected period",
+    "totalInclVat": "Total including VAT",
+    "totalInclVatHint": "All paid subscription payments",
+    "totalExclVat": "Total excluding VAT",
+    "totalExclVatHint": "Payments before VAT",
+    "vatAmount": "VAT amount",
+    "vatAmountHint": "VAT collected on those payments",
+    "payingRestaurants": "Paying restaurants",
+    "payingRestaurantsHint": "Restaurants with at least one paid payment",
+    "failedPayments": "Failed payment attempts",
+    "failedPaymentsHint": "Each failed try is counted; none is added to revenue",
+    "revenueOverTime": "Revenue over time",
+    "revenueOverTimeAria": "Line chart of revenue over time, including and excluding VAT",
+    "inclVat": "Including VAT",
+    "exclVat": "Excluding VAT",
+    "revenueByPaymentType": "Revenue by payment type",
+    "revenueByPaymentTypeAria": "Bar chart of revenue excluding VAT by payment type",
+    "amount": "Revenue excluding VAT",
+    "chartsLabel": "Revenue charts",
+    "emptyPeriod": "No payments in this period",
+    "failures": {
+      "title": "Why payments failed",
+      "total": "{{count}} failed attempts in this period",
+      "retried": "{{count}} failed attempts on payments that failed 2 or more times",
+      "byReason": "By reason",
+      "byRail": "By payment method",
+      "topRestaurants": "Restaurants with most failures",
+      "noRestaurantName": "Restaurant not found",
+      "unknownReason": "Unknown reason",
+      "empty": "No failed payment attempts in this period",
+      "rails": {
+        "card": "Card",
+        "fawry": "Fawry",
+        "mobileWallets": "Mobile wallets",
+        "unknown": "Unknown"
+      }
+    },
+    "dataQuality": {
+      "title": "Data quality",
+      "allClear": "All checks passed. No data issues found.",
+      "issues": "{{count}} data issues found",
+      "allTime": "All time, not limited to the selected period",
+      "scopePeriod": "Only payments paid inside the selected period are checked.",
+      "scopeAllTime": "All payments ever recorded are checked, whatever period is selected.",
+      "viewItems": "View affected payments",
+      "explain": {
+        "what": "What it means",
+        "why": "Why it matters",
+        "scope": "What is checked",
+        "todo": "What to do"
+      },
+      "items": {
+        "title": "Affected payments: {{check}}",
+        "paymentId": "Payment",
+        "restaurant": "Restaurant",
+        "amount": "Amount",
+        "subtotal": "Subtotal",
+        "tax": "Tax",
+        "status": "Status",
+        "paidAt": "Paid on",
+        "createdAt": "Created on",
+        "detail": "Detail",
+        "noPaidDate": "No paid date",
+        "noCurrency": "No currency",
+        "invoice": "Invoice",
+        "noInvoice": "No invoice",
+        "empty": "No affected payments were found for this check.",
+        "statuses": {
+          "paid": "Paid",
+          "pending": "Pending",
+          "failed": "Failed",
+          "cancelled": "Cancelled",
+          "refunded": "Refunded"
+        }
+      },
+      "checks": {
+        "taxMismatch": {
+          "title": "Amounts that do not add up",
+          "hint": "Subtotal plus tax differs from the payment amount.",
+          "what": "A payment where the subtotal plus the tax is not equal to the payment amount (compared to 2 decimals).",
+          "why": "Revenue excluding VAT and VAT are sums of the stored subtotal and tax of each payment. When they do not add up to the amount charged, those two figures can be wrong for these payments.",
+          "todo": "Ask the backend team to review these payments and correct the stored values."
+        },
+        "taxRateNot14": {
+          "title": "Tax rate is not 14%",
+          "hint": "Payments whose stored tax rate differs from 14%.",
+          "what": "A payment whose stored tax rate is not 14%, or, when no rate is stored, whose tax is not the standard 14% share of the amount.",
+          "why": "Revenue excluding VAT and VAT are taken from the stored values, so a different rate can distort them for these payments.",
+          "todo": "Ask the backend team to review these payments and confirm the right tax rate."
+        },
+        "restaurantMissing": {
+          "title": "Restaurant not found",
+          "hint": "Payments linked to a restaurant that no longer exists.",
+          "what": "A payment that belongs to a restaurant that was deleted or is unknown to the system.",
+          "why": "The payment still counts in the revenue totals, but it cannot be shown under a restaurant name, so restaurant views may not account for it.",
+          "todo": "Ask the backend team to review these payments and link them to the right restaurant or confirm they can be ignored."
+        },
+        "paidWithoutPaidAt": {
+          "title": "Paid with no payment date",
+          "hint": "Paid payments without a paid date. Legacy data only.",
+          "what": "A payment marked as paid that has no paid date.",
+          "why": "Revenue is grouped by the paid date, so period totals and charts may leave this payment out or place it in the wrong period.",
+          "todo": "Ask the backend team to review these payments and fill in the missing paid dates."
+        },
+        "nonEgpOrEmptyCurrency": {
+          "title": "Currency is not EGP",
+          "hint": "Payments with another currency or no currency.",
+          "what": "A payment whose currency is empty or anything other than EGP.",
+          "why": "The revenue figures are in EGP, so these payments may be left out of the EGP totals or counted at the wrong value.",
+          "todo": "Ask the backend team to review these payments and correct the currency."
+        },
+        "duplicateInvoiceRows": {
+          "title": "Duplicate invoice rows",
+          "hint": "More than one row exists for the same invoice.",
+          "what": "The same invoice is recorded in more than one payment row. The count is the number of extra rows.",
+          "why": "Revenue may be counted twice for the same invoice, so the totals can be too high.",
+          "todo": "Ask the backend team to review these payments and remove the duplicated rows."
+        }
+      }
+    },
+    "paymentTypes": {
+      "newSubscription": "New subscription",
+      "renewal": "Renewal",
+      "planChange": "Plan change",
+      "addOn": "Add-on"
+    }
+  },
+  "VIZ": {
+    "delta": {
+      "new": "New",
+      "points": "pt",
+      "ariaUp": "Up {{value}} on the previous period",
+      "ariaDown": "Down {{value}} on the previous period",
+      "ariaFlat": "No change on the previous period",
+      "ariaNew": "New: nothing to compare with in the previous period"
+    },
+    "card": {
+      "retry": "Try again"
+    }
+  },
+  "RESTAURANTS_REVENUE": {
+    "title": "Restaurants revenue",
+    "subtitle": "How online orders are doing across restaurants",
+    "updatedJustNow": "Updated just now",
+    "updatedMinutes": "Updated {{count}} min ago",
+    "refresh": "Refresh",
+    "filters": "Filters",
+    "currency": "Currency",
+    "restaurants": "Restaurants",
+    "branches": "Branches",
+    "searchPlaceholder": "Search restaurants",
+    "filter": "Filter",
+    "selected": "{0} selected",
+    "unnamed": "Unnamed restaurant",
+    "noResults": "No results",
+    "maxSelected": "You can select at most {0} restaurants. Remove one to add another. Selecting none shows all restaurants.",
+    "removeRestaurant": "Remove restaurant",
+    "branchFilter": "Branches",
+    "loading": "Loading the dashboard",
+    "compare": {
+      "yesterdayUntil": "Compared with yesterday until {{time}}",
+      "previousDay": "Compared with the day before",
+      "previousDays": "Compared with the previous {{count}} days"
+    },
+    "periodPhrase": {
+      "today": "today",
+      "thisMonth": "this month",
+      "oneDay": "that day",
+      "days": "last {{count}} days"
+    },
+    "previousPhrase": {
+      "yesterday": "the day before",
+      "days": "the previous {{count}} days"
+    },
+    "kpi": {
+      "aria": "Key figures",
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "averageOrder": "Average order",
+      "conversion": "Conversion",
+      "vsPrevious": "vs {{value}} {{period}}",
+      "viewsUnavailable": "Menu views aren't available yet",
+      "noOrders": "No orders in this period",
+      "averagePerRestaurant": "Average per restaurant: {{value}}",
+      "averageShort": "Average: {{value}}",
+      "averageCaption": "Average per restaurant",
+      "selectedCount": "{{count}} restaurants selected"
+    },
+    "revenue": {
+      "title": "Revenue over time",
+      "subtitleDaily": "Daily revenue in {{currency}}",
+      "subtitleHourly": "Revenue by hour in {{currency}}",
+      "thisPeriod": "This period",
+      "previousDay": "Day before",
+      "previousDays": "Previous {{count}} days",
+      "average": "Average per restaurant",
+      "tooltipOrders": "Orders",
+      "tooltipPrevious": "Previous period",
+      "tooltipAverage": "Average per restaurant",
+      "tooltipVs": "vs previous",
+      "aria": "Revenue over time, this period, the previous period and the average per restaurant. Use the arrow keys to read each point.",
+      "hint": "Tap a day to see its revenue, orders and the previous period.",
+      "linesTruncated": "Showing top {{shown}} of {{total}}"
+    },
+    "sources": {
+      "title": "Where orders come from",
+      "subtitle": "Share of {{count}} orders",
+      "orderType": "Order type",
+      "orderTypeSub": "Ranked by number of orders"
+    },
+    "channel": {
+      "website": "Website",
+      "app": "App",
+      "qrTable": "QR table",
+      "pos": "In-store (POS)"
+    },
+    "orderType": {
+      "delivery": "Delivery",
+      "pickup": "Pickup",
+      "dineIn": "Dine-in",
+      "takeaway": "Takeaway",
+      "other": "Other"
+    },
+    "handling": {
+      "title": "Order handling",
+      "subtitle": "How restaurant staff respond to online orders",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "good": "Good",
+      "acceptedCaption": "{{accepted}} of {{decided}} orders accepted by staff",
+      "topReasons": "Top reasons: {{reasons}}",
+      "noRejections": "No rejected orders",
+      "nothingDecided": "No orders were accepted or rejected in this period.",
+      "medianAccept": "Median time to accept",
+      "target": "Target: under 5 minutes",
+      "medianComplete": "Median time to complete",
+      "completeCaption": "From accepted to completed",
+      "rightNow": "Right now",
+      "live": "Live",
+      "pending": "Pending now",
+      "pendingSub": "Waiting to be accepted",
+      "awaiting": "Awaiting completion",
+      "awaitingSub": "Accepted, not completed yet",
+      "refunds": "Refunds needing attention",
+      "refundsSub": "A refund failed and needs a manual follow-up.",
+      "refundsNone": "No refund problems"
+    },
+    "busiest": {
+      "title": "Busiest times",
+      "subtitle": "Orders by day and hour, {{period}}",
+      "fewer": "Fewer",
+      "more": "More",
+      "cell": "{{day}} {{hour}} · {{count}} orders",
+      "peakLine": "Busiest: {{peak}}",
+      "empty": "No orders in this period yet."
+    },
+    "topItems": {
+      "title": "Top items",
+      "subtitle": "Best sellers by orders, {{period}}",
+      "item": "Item",
+      "orders": "Orders",
+      "revenue": "Revenue",
+      "trend": "Trend",
+      "ordersCount": "{{count}} orders",
+      "empty": "No items sold in this period."
+    },
+    "payments": {
+      "title": "Payments",
+      "subtitle": "How customers paid for {{count}} orders",
+      "online": "Online (card & wallets)",
+      "cash": "Cash on delivery or pickup",
+      "other": "Other",
+      "refunded": "Refunded",
+      "refundedSub": "{{count}} refunded orders in this period, not taken off revenue",
+      "refundAlertOne": "1 refund failed and needs attention",
+      "refundAlertMany": "{{count}} refunds failed and need attention"
+    },
+    "ranking": {
+      "title": "Restaurants",
+      "subtitle": "Ranked by revenue for the selected period",
+      "restaurant": "Restaurant",
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "averageOrder": "Average order",
+      "medianAccept": "Median accept",
+      "change": "Change",
+      "rowSummary": "{{orders}} orders · average {{average}} · accepts in {{accept}}"
+    },
+    "empty": {
+      "title": "No orders yet",
+      "text": "There are no online orders for this selection in the chosen period or the one before it. Orders, revenue and busiest times will show up here."
+    },
+    "units": {
+      "h": "h",
+      "m": "m",
+      "s": "s"
+    }
+  },
+  "USERS": {
+    "title": "Restaurant owners",
+    "owners": {
+      "title": "Restaurant owners",
+      "unnamed": "Unnamed owner",
+      "moreRestaurants": "+{{count}} more"
+    },
+    "owner": {
+      "backToList": "Back to restaurant owners",
+      "notFound": "This owner was not found.",
+      "info": "Owner details",
+      "restaurants": "Restaurants owned",
+      "noRestaurants": "This owner has no restaurants.",
+      "staff": "Staff working under this owner",
+      "noStaff": "This owner has no staff."
+    },
+    "resetPassword": {
+      "title": "Reset password",
+      "action": "Reset password",
+      "confirm": "Send {{name}} an email with a link to reset the password?",
+      "hint": "An email with a reset link is sent to the user.",
+      "success": "A password reset link was sent by email."
+    },
+    "platformStaff": {
+      "title": "Platform staff",
+      "empty": "No platform staff found.",
+      "you": "You",
+      "changeRole": "Change role",
+      "changeRoleTitle": "Change role",
+      "changeRoleConfirm": "Change the role of {{name}} to {{role}}?",
+      "roleChanged": "The role was changed."
+    },
+    "figures": {
+      "label": "User figures",
+      "customerAccounts": "Customer accounts",
+      "customerAccountsNote": "Customer accounts are counted per restaurant and are never listed individually.",
+      "restaurantOwners": "Restaurant owners",
+      "restaurantStaff": "Restaurant staff",
+      "platformUsers": "Platform users",
+      "newSignUps": "New sign-ups"
+    },
+    "planSummary": {
+      "title": "Users by restaurant plan",
+      "asOf": "As of {{date}}",
+      "paidCount": "Users of restaurants on a paid plan",
+      "freeCount": "Users of restaurants on the free plan"
+    },
+    "signUpsChart": {
+      "title": "New sign-ups",
+      "caption": "New sign-ups per day in the selected period",
+      "aria": "Line chart of new sign-ups per day",
+      "series": "Sign-ups",
+      "emptyPeriod": "No sign-ups in this period"
+    },
+    "table": {
+      "caption": "Users",
+      "headers": {
+        "name": "Name",
+        "email": "Email",
+        "roles": "Roles",
+        "role": "Role",
+        "restaurant": "Restaurant",
+        "signUpDate": "Sign-up date",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "noMatchingUsers": "No matching users"
+    },
+    "roles": {
+      "SystemOwner": "System owner",
+      "SystemAdmin": "System admin",
+      "SystemSupport": "System support",
+      "RestaurantOwner": "Restaurant owner",
+      "RestaurantManager": "Restaurant manager",
+      "RestaurantHR": "Restaurant HR",
+      "RestaurantCashier": "Restaurant cashier",
+      "RestaurantWaiter": "Restaurant waiter",
+      "BranchManager": "Branch manager",
+      "BranchFloorSupervisor": "Branch floor supervisor"
+    },
+    "status": {
+      "active": "Active",
+      "blocked": "Blocked"
+    },
+    "userType": {
+      "RestaurantOwner": "Restaurant owners",
+      "RestaurantStaff": "Restaurant staff",
+      "PlatformUser": "Platform users"
+    },
+    "plan": {
+      "paid": "Paid",
+      "free": "Free"
+    },
+    "filters": {
+      "label": "User filters",
+      "searchPlaceholder": "Search by name or email",
+      "searchLabel": "Search users",
+      "userType": "User type",
+      "role": "Role",
+      "restaurant": "Restaurant",
+      "plan": "Plan",
+      "signUpRange": "Sign-up date",
+      "status": "Status",
+      "clearAll": "Clear all",
+      "restaurantsError": "The restaurant list could not be loaded."
+    }
+  },
+  "RESTAURANTS": {
+    "title": "Restaurants",
+    "edit": {
+      "guard": {
+        "notInProgress": "This request is not in progress, so it cannot be edited.",
+        "notHolder": "You are not handling this request, so you cannot edit it.",
+        "expired": "This request has expired, so it cannot be edited.",
+        "restaurantMismatch": "This request belongs to a different restaurant.",
+        "unavailable": "The request could not be opened for editing."
+      },
+      "backToDetails": "Back to restaurant details",
+      "nav": {
+        "editable": "Editable",
+        "readOnly": "Read only"
+      },
+      "doneBlocked": "Wait for the save in progress to finish, then press Done.",
+      "banner": {
+        "showMore": "Show more",
+        "showLess": "Show less"
+      },
+      "state": {
+        "pristine": "No changes",
+        "dirty": "Unsaved changes",
+        "saving": "Saving...",
+        "saved": "Saved",
+        "error": "Could not save"
+      },
+      "actions": {
+        "save": "Save",
+        "reset": "Discard changes",
+        "retry": "Try again"
+      },
+      "sectionTitles": {
+        "basics": "Basic information",
+        "logo": "Logo",
+        "ordering": "Ordering settings",
+        "settings": "Settings",
+        "branchInfo": "Branch information",
+        "workingHours": "Working hours",
+        "location": "Location",
+        "delivery": "Delivery",
+        "device": "Device"
+      },
+      "fields": {
+        "domainReadOnly": "Domain, subdomain and business type cannot be changed.",
+        "taxRateReadOnly": "The tax rate is fixed at 14%.",
+        "taxEnabled": "Apply tax"
+      },
+      "logo": {
+        "choose": "Choose an image",
+        "rules": "One image only, JPG or PNG, up to 2 MB.",
+        "errorType": "The logo must be a JPG or PNG image.",
+        "errorSize": "The logo must not be larger than 2 MB.",
+        "uploading": "Uploading the logo...",
+        "current": "Current logo"
+      },
+      "ordering": {
+        "menuOnlyTitle": "Turn off both ordering channels?",
+        "menuOnlyMessage": "With delivery and pickup both off, the restaurant shows its menu only and takes no orders. Continue?",
+        "menuOnlyConfirm": "Yes, menu only",
+        "payFirstNeedsOnline": "Pay first needs online payment to be on.",
+        "holdMinutesHint": "Used only with Pay first."
+      },
+      "settings": {
+        "payFirstBlocksOnlineOff": "Online payment cannot be turned off while payment timing is Pay first."
+      },
+      "branchInfo": {
+        "nameAr": "Branch name (Arabic)",
+        "nameEn": "Branch name (English)",
+        "addressAr": "Address (Arabic)",
+        "addressEn": "Address (English)",
+        "readOnlyNote": "City, governorate, country, main branch, disabled state and the online ordering, pickup and delivery switches are shown above and cannot be changed.",
+        "errors": {
+          "name": "Enter a name of 2 to 100 characters.",
+          "address": "The address can be up to 300 characters.",
+          "phone": "Enter 7 to 16 digits, with an optional + at the start."
+        }
+      },
+      "hours": {
+        "open": "Open",
+        "overnightNote": "Ends the next day",
+        "errors": {
+          "oneTime": "Enter both times or neither.",
+          "equalTimes": "The opening and closing times cannot be the same.",
+          "timesOn24h": "A 24-hour day has no opening or closing time.",
+          "timesOnClosed": "A closed day has no opening or closing time.",
+          "invalidTime": "Enter the time as HH:mm, for example 09:30."
+        }
+      },
+      "location": {
+        "clickMap": "Click the map to set the branch location.",
+        "noPoint": "No location is set yet. Click the map or enter the latitude and longitude.",
+        "outsideEgypt": "The location must be inside Egypt. The last valid point was kept.",
+        "invalidNumber": "Enter a valid number."
+      },
+      "delivery": {
+        "feeOn": "Charge a delivery fee",
+        "feeAmount": "Fee amount",
+        "feeHint": "Amount in {{currency}}",
+        "distanceHint": "Entered in kilometres.",
+        "preview": "Preview",
+        "errors": {
+          "amount": "Enter a fee greater than 0.",
+          "distance": "Enter a distance greater than 0."
+        }
+      },
+      "device": {
+        "rename": "Rename",
+        "deactivate": "Deactivate",
+        "deactivateTitle": "Deactivate this device?",
+        "deactivateWarning": "Sessions on this device end immediately. It can only be used again with a new activation code. This cannot be undone.",
+        "nowInactive": "This device is inactive.",
+        "errors": {
+          "name": "Enter a name of 1 to 60 characters."
+        }
+      },
+      "readOnly": {
+        "plan": "The current plan cannot be changed here.",
+        "menuCounts": "Menu counts cannot be changed here.",
+        "financials": "Shifts and expenses cannot be changed.",
+        "fixedFields": "Domain, business type, tax rate, branch city, governorate and country, the main and disabled branch state, and delivery zones cannot be changed. Branches, devices and zones cannot be added or deleted.",
+        "branchPlace": "City, governorate and country cannot be changed.",
+        "zones": "Delivery zones cannot be changed."
+      },
+      "doneUnsaved": {
+        "title": "Unsaved changes",
+        "message": "You have unsaved changes in {{count}} section(s). Finish anyway and discard them?",
+        "confirm": "Finish and discard",
+        "cancel": "Keep editing"
+      }
+    },
+    "listLabel": "Restaurants list",
+    "columns": {
+      "logo": "Logo",
+      "name": "Name",
+      "plan": "Plan",
+      "status": "Status",
+      "branches": "Branches"
+    },
+    "search": {
+      "placeholder": "Search by restaurant name",
+      "label": "Search restaurants"
+    },
+    "plan": {
+      "label": "Plan",
+      "paid": "Paid",
+      "free": "Free",
+      "none": "No plan"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "branchCount": {
+      "one": "1 branch",
+      "two": "2 branches",
+      "few": "{{count}} branches",
+      "other": "{{count}} branches"
+    },
+    "restaurantNotFound": "Restaurant not found.",
+    "unnamed": "Unnamed restaurant",
+    "backToList": "Back to restaurants",
+    "sections": {
+      "basics": "Basics",
+      "branches": "Branches",
+      "settings": "Settings",
+      "plan": "Current plan",
+      "menuCounts": "Menu counts",
+      "devices": "Devices",
+      "financials": "Shifts and expenses",
+      "navLabel": "Restaurant sections"
+    },
+    "section": {
+      "retry": "Retry",
+      "readOnlyReason": {
+        "basics": "Basics are read-only and can be edited only through an approved support request.",
+        "branches": "Branch details are read-only and can be edited only through an approved support request.",
+        "settings": "Settings are read-only and can be edited only through an approved support request.",
+        "plan": "The current plan is read-only.",
+        "menuCounts": "Menu counts are read-only.",
+        "devices": "Devices are read-only and can be edited only through an approved support request.",
+        "financials": "Shifts and expenses are read-only."
+      },
+      "empty": {
+        "branches": "This restaurant has no branches.",
+        "devices": "This restaurant has no registered devices.",
+        "plan": "There is no current plan. The restaurant is treated as free.",
+        "menuCounts": "There is no menu data.",
+        "shifts": "There are no shifts in this period.",
+        "expenses": "There are no expenses in this period."
+      },
+      "error": {
+        "details": "Could not load the restaurant details.",
+        "financials": "Could not load shifts and expenses.",
+        "list": "Could not load the restaurants."
+      }
+    },
+    "empty": {
+      "list": "No matching restaurants."
+    },
+    "basics": {
+      "names": "Name",
+      "lookupsUnavailable": "Names unavailable, showing codes",
+      "nameAr": "Name (Arabic)",
+      "nameEn": "Name (English)",
+      "descriptions": "Description",
+      "descriptionAr": "Description (Arabic)",
+      "descriptionEn": "Description (English)",
+      "logo": "Logo",
+      "logoAlt": "{{name}} logo",
+      "noLogo": "No logo",
+      "callCenter": "Call center number",
+      "social": {
+        "title": "Social media",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "x": "X",
+        "youtube": "YouTube",
+        "snapchat": "Snapchat",
+        "tiktok": "TikTok"
+      },
+      "cuisine": "Cuisine",
+      "priceRange": "Price range",
+      "businessType": "Business type",
+      "domain": "Domain",
+      "subdomain": "Subdomain"
+    },
+    "ordering": {
+      "title": "Ordering settings",
+      "offersDelivery": "Offers delivery",
+      "offersPickup": "Offers pickup",
+      "paymentTiming": {
+        "label": "Payment timing",
+        "PayLater": "Pay later",
+        "PayFirst": "Pay first"
+      },
+      "holdMinutes": "Order hold time (minutes)"
+    },
+    "branch": {
+      "name": "Branch name",
+      "address": "Address",
+      "phone": "Phone number",
+      "alternativePhone": "Alternative phone number",
+      "city": "City",
+      "governorate": "Governorate",
+      "country": "Country",
+      "main": "Main branch",
+      "disabled": "Disabled",
+      "flags": {
+        "title": "Branch status",
+        "onlineOrderingDisabled": "Online ordering disabled",
+        "pickupDisabled": "Pickup disabled",
+        "deliveryDisabled": "Delivery disabled",
+        "busy": "Busy"
+      },
+      "location": "Location",
+      "latitude": "Latitude",
+      "longitude": "Longitude"
+    },
+    "hours": {
+      "title": "Working hours",
+      "allDay": "24 hours",
+      "closed": "Closed",
+      "overnight": "Ends the next day",
+      "from": "From",
+      "to": "To",
+      "days": {
+        "SAT": "Saturday",
+        "SUN": "Sunday",
+        "MON": "Monday",
+        "TUE": "Tuesday",
+        "WED": "Wednesday",
+        "THU": "Thursday",
+        "FRI": "Friday"
+      }
+    },
+    "delivery": {
+      "title": "Delivery",
+      "fee": "Delivery fee",
+      "feeOff": "Delivery fee service is off",
+      "maxDistance": "Maximum delivery distance (km)"
+    },
+    "zonesMap": {
+      "label": "Delivery zones map",
+      "listLabel": "Delivery zones",
+      "noZones": "This branch has no delivery zones.",
+      "noLocation": "This branch has no location set.",
+      "deliveryArea": "Delivery area",
+      "excluded": "Excluded area",
+      "branchPoint": "Branch location",
+      "loadError": "Could not load the map."
+    },
+    "settings": {
+      "currency": "Currency",
+      "noCurrency": "No currency set",
+      "tax": "Tax",
+      "taxRate": "Tax rate",
+      "taxRateValue": "14% (fixed)",
+      "enableTax": "Tax enabled",
+      "onlinePayment": "Online payment",
+      "cashOnDelivery": "Cash on delivery",
+      "underConstruction": "Under construction",
+      "on": "On",
+      "off": "Off"
+    },
+    "planInfo": {
+      "product": "Plan name"
+    },
+    "menuCounts": {
+      "items": "Items",
+      "categories": "Categories"
+    },
+    "devices": {
+      "name": "Device name",
+      "appType": "App type",
+      "deviceType": "Device type",
+      "model": "Model",
+      "os": "Operating system",
+      "osVersion": "OS version",
+      "appVersion": "App version",
+      "lastSeen": "Last seen",
+      "active": "Active",
+      "inactive": "Inactive",
+      "activated": "Activated",
+      "deactivated": "Deactivated",
+      "appTypes": {
+        "Pos": "POS",
+        "Kds": "KDS"
+      },
+      "deviceTypes": {
+        "Mobile": "Mobile",
+        "Pc": "PC"
+      }
+    },
+    "financials": {
+      "periodLabel": "Shifts and expenses period",
+      "shifts": "Shifts",
+      "expenses": "Expenses",
+      "totals": {
+        "label": "Period totals",
+        "shiftCount": "Number of shifts",
+        "totalSales": "Total sales",
+        "expensesTotal": "Total expenses"
+      },
+      "truncated": "Showing the newest records only. Totals cover the whole period.",
+      "shift": {
+        "branch": "Branch",
+        "status": "Status",
+        "openedBy": "Opened by",
+        "openedAt": "Opened at",
+        "closedAt": "Closed at",
+        "openingCash": "Opening cash",
+        "closingCash": "Closing cash",
+        "expectedCash": "Expected cash",
+        "difference": "Difference",
+        "differenceNote": "Difference note",
+        "cashSales": "Cash sales",
+        "nonCashSales": "Non-cash sales",
+        "reviewer": "Reviewer",
+        "statuses": {
+          "Open": "Open",
+          "Closed": "Closed",
+          "PendingApproval": "Pending approval"
+        }
+      },
+      "expense": {
+        "date": "Date",
+        "category": "Category",
+        "amount": "Amount",
+        "notes": "Notes"
+      }
+    }
+  },
+  "SUPPORT": {
+    "title": "Support requests",
+    "tables": {
+      "new": "New requests",
+      "all": "All requests"
+    },
+    "tabsLabel": "Filter requests by status",
+    "tabs": {
+      "all": "All",
+      "red": "Red",
+      "expired": "Expired",
+      "gray": "Gray",
+      "yellow": "Yellow",
+      "green": "Green"
+    },
+    "columns": {
+      "restaurant": "Restaurant",
+      "type": "Type",
+      "message": "Message",
+      "sentAt": "Sent at",
+      "timeRemaining": "Time remaining",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "new": "New",
+      "inProgress": "In progress",
+      "done": "Done",
+      "expired": "Expired",
+      "expiringSoon": "Expiring soon"
+    },
+    "remaining": {
+      "days": {
+        "one": "1 day left",
+        "two": "2 days left",
+        "few": "{{count}} days left",
+        "other": "{{count}} days left"
+      },
+      "hours": {
+        "one": "1 hour left",
+        "two": "2 hours left",
+        "few": "{{count}} hours left",
+        "other": "{{count}} hours left"
+      },
+      "minutes": {
+        "one": "1 minute left",
+        "two": "2 minutes left",
+        "few": "{{count}} minutes left",
+        "other": "{{count}} minutes left"
+      },
+      "lessThanMinute": "Less than a minute left",
+      "expired": "Expired",
+      "done": "Done"
+    },
+    "actions": {
+      "start": "Start",
+      "continueEditing": "Continue editing",
+      "takeOver": "Take over",
+      "done": "Done"
+    },
+    "holder": "Handled by {{name}}",
+    "takeover": {
+      "title": "Take over this request",
+      "message": "This request is being handled by {{name}}. Take it over?",
+      "confirm": "Confirm",
+      "cancel": "Cancel"
+    },
+    "doneDialog": {
+      "title": "Mark as done",
+      "question": "Did you finish all the changes requested in the message?",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "requestNotFound": "Request not found.",
+    "backToList": "Back to support requests",
+    "requestNumber": "Request {{number}}",
+    "complainType": {
+      "suggestion": "Suggestion",
+      "complaint": "Complaint",
+      "support": "Support",
+      "unknown": "Other"
+    },
+    "detail": {
+      "panel": "Request details",
+      "restaurant": "Restaurant",
+      "type": "Type",
+      "message": "Message",
+      "sentAt": "Sent at",
+      "status": "Status",
+      "holder": "Handled by",
+      "startedAt": "Started at",
+      "completedAt": "Completed at",
+      "openRestaurant": "Open restaurant"
+    },
+    "changes": {
+      "title": "Changes",
+      "empty": "No changes have been recorded yet.",
+      "by": "by {{name}}",
+      "requestNumberLabel": "Request {{number}}",
+      "area": {
+        "Basics": "Basics",
+        "OrderingSettings": "Ordering settings",
+        "Settings": "Settings",
+        "Branch": "Branch",
+        "Device": "Device"
+      },
+      "subArea": {
+        "Logo": "Logo",
+        "Info": "Info",
+        "WorkingHours": "Working hours",
+        "Location": "Location",
+        "Delivery": "Delivery"
+      },
+      "action": {
+        "Updated": "Updated",
+        "Renamed": "Renamed",
+        "Deactivated": "Deactivated"
+      },
+      "kind": {
+        "Start": "Started the request",
+        "Complete": "Completed the request"
+      },
+      "start": "{{name}} started the request",
+      "complete": "{{name}} completed the request",
+      "takeover": "{{from}} handed request {{number}} over to {{to}}",
+      "change": "{{name}}: {{action}} {{area}}",
+      "changeTarget": "{{name}}: {{action}} {{area}} ({{target}})",
+      "unknownArea": "Other area",
+      "unknownSubArea": "Other section",
+      "unknownAction": "Changed"
+    },
+    "empty": {
+      "new": "No new requests",
+      "all": "No requests",
+      "tab": "No requests in this tab"
+    },
+    "error": {
+      "new": "Could not load the new requests.",
+      "all": "Could not load the requests.",
+      "detail": "Could not load the request.",
+      "changes": "Could not load the changes.",
+      "retry": "Retry"
+    },
+    "stale": {
+      "holder": "Someone else already acted on this request; the list was refreshed.",
+      "version": "Someone else already acted on this request; the list was refreshed."
+    },
+    "highlighted": "Opened from a notification",
+    "edit": {
+      "requestFor": "Request {{number}} for {{restaurant}}",
+      "doneFailed": "The request could not be completed."
+    }
   }
 }

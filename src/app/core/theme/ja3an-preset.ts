@@ -59,6 +59,15 @@ export const Ja3anPreset = definePreset(Aura, {
     }
   },
   components: {
+    // Small text on white must reach 4.5:1: surface.600 instead of surface.500.
+    togglebutton: {
+      colorScheme: {
+        light: { root: { color: '{surface.600}', hoverColor: '{surface.700}' } }
+      }
+    },
+    select: {
+      colorScheme: { light: { root: { placeholderColor: '{surface.600}' } } }
+    },
     toast: {
       root: { borderRadius: '8px' },
       colorScheme: {

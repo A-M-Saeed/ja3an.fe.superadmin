@@ -1,0 +1,195 @@
+<div class="dash" *transloco="let t">
+  <header class="dash__head enter" style="--i: 0">
+    <div class="dash__titles">
+      <h1 class="dash__title">{{ t('RESTAURANTS_REVENUE.title') }}</h1>
+      <p class="dash__subtitle">{{ t('RESTAURANTS_REVENUE.subtitle') }}</p>
+    </div>
+    <div class="dash__updated">
+      <span aria-live="polite">{{ updatedText() }}</span>
+      <button
+        type="button"
+        class="dash__refresh"
+        [class.dash__refresh--spin]="store.refreshing()"
+        [attr.aria-label]="t('RESTAURANTS_REVENUE.refresh')"
+        [title]="t('RESTAURANTS_REVENUE.refresh')"
+        (click)="refresh()">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div
+    class="dash__filters enter"
+    style="--i: 0"
+    role="group"
+    [attr.aria-label]="t('RESTAURANTS_REVENUE.filters')">
+    <div class="dash__field dash__field--currency">
+      <span class="dash__label">{{ t('RESTAURANTS_REVENUE.currency') }}</span>
+      <app-currency-select
+        [currency]="store.currency()"
+        [currencies]="store.currencies()"
+        [ariaLabel]="t('RESTAURANTS_REVENUE.currency')"
+        (currencyChange)="store.setCurrency($event)" />
+    </div>
+
+    <div class="dash__field dash__field--restaurants">
+      <span class="dash__label">{{
+        t('RESTAURANTS_REVENUE.restaurants')
+      }}</span>
+      @if (
+        store.options().data === null && store.options().status === 'error'
+      ) {
+        <div class="dash__error" role="alert">
+          <span>{{ t(optionsErrorKey()) }}</span>
+          <p-button
+            [label]="t('COMMON.retry')"
+            icon="pi pi-refresh"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="store.retryOptions()" />
+        </div>
+      } @else if (store.options().data === null) {
+        <p-skeleton height="2.5rem" />
+        <span class="sa-visually-hidden" role="status">{{
+          t('COMMON.loading')
+        }}</span>
+      } @else {
+        <app-restaurant-picker
+          [restaurants]="store.offeredRestaurants()"
+          [suggestions]="store.suggestions()"
+          [maxSelected]="maxRestaurants"
+          [selectedIds]="store.restaurantIds()"
+          (selectedIdsChange)="store.selectRestaurants($event)"
+          [searchText]="store.searchText()"
+          (searchTextChange)="store.setSearchText($event)" />
+      }
+    </div>
+
+    @if (store.branchFilterApplies()) {
+      <div class="dash__field dash__field--branches">
+        <span class="dash__label">{{ t('RESTAURANTS_REVENUE.branches') }}</span>
+        @if (store.branches().status === 'error') {
+          <div class="dash__error" role="alert">
+            <span>{{ t(branchesErrorKey()) }}</span>
+            <p-button
+              [label]="t('COMMON.retry')"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="store.retryBranches()" />
+          </div>
+        } @else {
+          <app-branch-filter
+            [branches]="store.branches().data ?? []"
+            [loading]="store.branches().status === 'loading'"
+            [selectedIds]="store.branchIds()"
+            (selectedIdsChange)="store.setBranchIds($event)" />
+        }
+      </div>
+    }
+
+    <div class="dash__field dash__field--period">
+      <app-period-filter
+        [period]="store.period()"
+        [serverErrorCode]="store.serverErrorCode()"
+        (periodChange)="store.setPeriod($event)" />
+      <p class="dash__caption">{{ compareCaption() }}</p>
+    </div>
+  </div>
+
+  @if (store.initialLoading()) {
+    <div
+      class="dash__skeleton viz-motion"
+      role="status"
+      [attr.aria-label]="t('RESTAURANTS_REVENUE.loading')">
+      <div class="dash__kpis">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="bone-card bone-card--kpi">
+            <div class="bone-row">
+              <span class="bone" style="width: 72px"></span>
+              <span class="bone bone--pill"></span>
+            </div>
+            <span class="bone" style="width: 60%; height: 28px"></span>
+            <span class="bone" style="height: 36px"></span>
+            <span class="bone" style="width: 80%; height: 10px"></span>
+          </div>
+        }
+      </div>
+      <div class="dash__row dash__row--wide">
+        <div class="bone-card bone-card--tall">
+          <span class="bone" style="width: 40%; height: 16px"></span>
+          <span class="bone" style="width: 25%; height: 12px"></span>
+          <span class="bone bone--chart"></span>
+        </div>
+        <div class="bone-card bone-card--tall">
+          <span class="bone" style="width: 60%; height: 16px"></span>
+          <span class="bone" style="width: 40%; height: 12px"></span>
+          <span class="bone" style="height: 28px"></span>
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <span class="bone" style="height: 10px"></span>
+          }
+        </div>
+      </div>
+    </div>
+  } @else {
+    @if (overviewError(); as error) {
+      <app-dash-card
+        class="enter"
+        style="--i: 1"
+        [title]="t('RESTAURANTS_REVENUE.title')"
+        state="error"
+        [errorText]="error"
+        (retry)="store.retry('overview')" />
+    } @else {
+      @if (store.kpis(); as kpis) {
+        <div
+          class="dash__kpis"
+          role="region"
+          [attr.aria-label]="t('RESTAURANTS_REVENUE.kpi.aria')">
+          @for (tile of kpis; track tile.key; let i = $index) {
+            <app-kpi-tile
+              class="enter"
+              [style.--i]="i + 1"
+              [class.stale]="store.overviewRes().status === 'loading'"
+              [label]="t(kpiLabels[tile.key])"
+              [value]="tile.current"
+              [format]="tileFormat(tile)"
+              [currency]="locale.currency()"
+              [delta]="tile.delta"
+              [spark]="tile.spark"
+              [caption]="caption(tile)"
+              [secondary]="secondary(tile)"
+              [play]="store.overviewRes().motion" />
+          }
+        </div>
+      }
+    }
+
+    @if (store.isEmpty()) {
+      <app-revenue-empty class="enter" style="--i: 5" />
+    } @else {
+      <!-- Both read the overview: its page-level error card speaks for them. -->
+      @if (!overviewError()) {
+        <div class="dash__row dash__row--wide">
+          <app-revenue-card class="enter" style="--i: 5" />
+          <app-sources-card class="enter" style="--i: 6" />
+        </div>
+      }
+      <app-handling-card class="enter" style="--i: 7" />
+      <app-busiest-card class="enter" style="--i: 8" />
+      <div class="dash__row" [class.dash__row--half]="store.showTopItems()">
+        @if (store.showTopItems()) {
+          <app-top-items-card class="enter" style="--i: 9" />
+        }
+        <app-payments-card class="enter" style="--i: 10" />
+      </div>
+      @if (store.showRanking()) {
+        <app-restaurants-card class="enter" style="--i: 11" />
+      }
+    }
+  }
+</div>

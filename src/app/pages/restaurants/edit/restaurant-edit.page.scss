@@ -1,0 +1,46 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.re {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-inline-size: 0;
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  &__back {
+    align-self: flex-start;
+    font-size: var(--fs-sm);
+    color: var(--primary, currentColor);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-bold);
+    color: var(--text);
+  }
+
+  &__note {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--gray-600);
+  }
+
+  &__not-found {
+    margin: 0;
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--gray-600);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+}

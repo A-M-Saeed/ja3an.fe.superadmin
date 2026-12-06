@@ -1,0 +1,88 @@
+<ng-container *transloco="let t">
+  <div class="pf">
+    <span class="sa-visually-hidden" [id]="labelId">{{
+      t('PERIOD.label')
+    }}</span>
+    <div class="pf__bar">
+      <p-selectbutton
+        class="pf__presets"
+        [options]="options()"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        [ngModel]="shown()"
+        [ariaLabelledBy]="labelId"
+        (onOptionClick)="choose($event.option.value)"
+        (click)="onPresetsActivate($event)"
+        (keydown.enter)="onPresetsActivate($event)"
+        (keydown.space)="onPresetsActivate($event)" />
+      <p-select
+        class="pf__select"
+        appendTo="body"
+        [style]="{ inlineSize: '100%' }"
+        [options]="options()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="selectValue()"
+        [placeholder]="customLabel()"
+        [ariaLabel]="t('PERIOD.label')"
+        (onChange)="choose($event.value)" />
+      <p class="pf__range">
+        <span class="pf__range-label">{{ t('PERIOD.showing') }}</span>
+        <bdi dir="ltr">
+          {{ period().range.from | appDate }} -
+          {{ period().range.to | appDate }}
+        </bdi>
+      </p>
+    </div>
+
+    @if (panelOpen()) {
+      <div class="pf__anchor">
+        <div
+          class="pf__panel"
+          role="group"
+          [id]="panelId"
+          [attr.aria-label]="t('PERIOD.pickRange')"
+          (keydown.escape)="cancel()">
+          <p-datepicker
+            [inline]="true"
+            selectionMode="range"
+            dateFormat="dd/mm/yy"
+            [maxDate]="maxDate()"
+            [readonlyInput]="true"
+            [ngModel]="draft()"
+            (ngModelChange)="onDraft($event)" />
+          <div class="pf__panel-footer">
+            <p class="pf__draft">
+              @if (draft()?.[0]; as start) {
+                <span>{{ t('PERIOD.from') }}</span>
+                <bdi dir="ltr">{{ start | appDate }}</bdi>
+                @if (draft()?.[1]; as end) {
+                  <span>{{ t('PERIOD.to') }}</span>
+                  <bdi dir="ltr">{{ end | appDate }}</bdi>
+                }
+              } @else {
+                <span>{{ t('PERIOD.pickRange') }}</span>
+              }
+            </p>
+            <div class="pf__actions">
+              <p-button
+                [label]="t('PERIOD.cancel')"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="cancel()" />
+              <p-button [label]="t('PERIOD.apply')" (onClick)="apply()" />
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (shownError(); as err) {
+      <p class="pf__error" role="alert" [id]="errorId">
+        <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+        {{ t('PERIOD.errors.' + err) }}
+      </p>
+    }
+  </div>
+</ng-container>

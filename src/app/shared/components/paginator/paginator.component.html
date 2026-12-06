@@ -1,0 +1,24 @@
+<ng-container *transloco="let t">
+  <nav class="pg" [attr.aria-label]="t('COMMON.pagination.label')">
+    <p class="pg__summary">
+      {{
+        t('COMMON.pagination.summary', {
+          range: range().range,
+          total: range().total
+        })
+      }}
+    </p>
+    <!-- PrimeNG reads its aria strings at render time: the bar is re-created on a runtime locale change (page state lives in this component). -->
+    <ng-container #slot />
+    <ng-template #bar>
+      <p-paginator
+        class="pg__bar"
+        [first]="first()"
+        [rows]="pageSize()"
+        [totalRecords]="totalCount()"
+        [rowsPerPageOptions]="showPageSizes() ? pageSizes : undefined"
+        [showPageLinks]="true"
+        (onPageChange)="onPageChange($event)" />
+    </ng-template>
+  </nav>
+</ng-container>

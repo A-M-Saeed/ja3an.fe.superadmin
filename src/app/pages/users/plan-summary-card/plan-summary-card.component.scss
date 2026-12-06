@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.plan {
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+
+  &__title {
+    margin: 0 0 0.75rem;
+    font-size: var(--fs-md, 1rem);
+    font-weight: var(--fw-bold);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: 1rem;
+  }
+
+  &__as-of {
+    margin: 0.75rem 0 0;
+    font-size: var(--fs-xs);
+    color: var(--gray-600);
+  }
+}

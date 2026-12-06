@@ -2,7 +2,7 @@
 
 Super-admin portal for the Ja3an restaurant platform: the web app platform operators use to manage the platform as a whole (as opposed to `ja3an.fe.admin`, which restaurant owners and staff use). Angular 20, standalone, zoneless, PrimeNG 20 (Aura), Transloco (Arabic default, English), RTL first.
 
-This repository is currently a scaffold: tooling, theme, i18n, environments and an empty route table. Auth, layout and pages arrive through Spec Kit specs under `specs/`.
+The five pages are revenue, restaurants sales, users, restaurants (list, details, edit) and support requests, all working on mock data (`useMocks`) until the backend is available.
 
 ## Requirements
 
@@ -13,7 +13,7 @@ This repository is currently a scaffold: tooling, theme, i18n, environments and 
 
 ```bash
 npm install
-npm start        # http://localhost:4300
+npm start        # dev server on port 4300
 ```
 
 `npm start` serves the `development` configuration with the local environment (`src/environments/environment.ts`).
@@ -57,6 +57,14 @@ docker build --build-arg APP_VERSION=1.0 -t ja3an-fe-superadmin .
 ```
 
 Multi-stage build: `node:22-alpine` builds, `nginx:alpine` serves the result with an SPA fallback (`nginx.conf`).
+
+## Mocks and real data
+
+- Local runs use mocks (`useMocks: true`). Mock dev tools (admin switch, `saMockClock`, `saMockLog`, `sa.mock.*` failure flags) come from `src/app/core/mocks/mock-registry.ts`; the dev and production builds replace it with `mock-registry.noop.ts`.
+- `npm run build` and `npm run build:dev` end with `node scripts/verify-no-mocks.mjs dist/ja3an-fe-superadmin`, which fails if a mock marker is in the output.
+- Mock test accounts and scenarios: `specs/001-superadmin-portal/quickstart.md`.
+- To use real data, set `useMocks` to `false` in `src/environments/environment.ts` and set `APIUrl` and `wsUrl`.
+- localStorage keys all start with `sa_` (`sa_token`, `sa_refresh`, `sa_user`, `sa_lang`, `sa_theme`, `sa_refresh_failed`).
 
 ## Working on it
 

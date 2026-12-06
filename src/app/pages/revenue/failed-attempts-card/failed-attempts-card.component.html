@@ -1,0 +1,87 @@
+<ng-container *transloco="let t">
+  <section class="fail" [attr.aria-label]="t('REVENUE.failures.title')">
+    <h2 class="fail__title">{{ t('REVENUE.failures.title') }}</h2>
+    <app-list-state
+      [status]="status()"
+      [hasData]="failures() !== null"
+      [isEmpty]="isEmpty()"
+      [errorCode]="errorCode()"
+      [emptyText]="t('REVENUE.failures.empty')"
+      skeleton="block"
+      skeletonHeight="8rem"
+      [compact]="true"
+      (retry)="retry.emit()">
+      @if (failures(); as f) {
+        <p class="fail__lead">
+          {{ t('REVENUE.failures.total', { count: f.total }) }}
+          <span class="fail__retried">
+            {{ t('REVENUE.failures.retried', { count: f.retried }) }}
+          </span>
+        </p>
+
+        <div class="fail__cols">
+          <div>
+            <h3 class="fail__sub">{{ t('REVENUE.failures.byReason') }}</h3>
+            <ul class="fail__list">
+              @for (r of reasons(); track $index) {
+                <li class="fail__row">
+                  <span
+                    class="fail__label"
+                    [class.fail__label--muted]="!r.reason"
+                    [title]="r.reason || t('REVENUE.failures.unknownReason')"
+                    >{{ r.reason || t('REVENUE.failures.unknownReason') }}</span
+                  >
+                  <span class="fail__count">
+                    <bdi dir="ltr">{{ r.count }} ({{ r.percent }}%)</bdi>
+                  </span>
+                  <span class="fail__bar" aria-hidden="true">
+                    <span
+                      class="fail__bar-fill"
+                      [style.inline-size.%]="r.percent"></span>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="fail__sub">{{ t('REVENUE.failures.byRail') }}</h3>
+            <ul class="fail__list">
+              @for (r of rails(); track r.key) {
+                <li class="fail__row">
+                  <span class="fail__label">{{
+                    t('REVENUE.failures.rails.' + r.key)
+                  }}</span>
+                  <span class="fail__count">
+                    <bdi dir="ltr">{{ r.count }}</bdi>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="fail__sub">
+              {{ t('REVENUE.failures.topRestaurants') }}
+            </h3>
+            <ul class="fail__list">
+              @for (r of f.topRestaurants; track r.restaurantId) {
+                <li class="fail__row">
+                  <span
+                    class="fail__label"
+                    [class.fail__label--muted]="r.name === null"
+                    [title]="r.name ?? t('REVENUE.failures.noRestaurantName')">
+                    {{ r.name ?? t('REVENUE.failures.noRestaurantName') }}
+                  </span>
+                  <span class="fail__count">
+                    <bdi dir="ltr">{{ r.count }}</bdi>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+    </app-list-state>
+  </section>
+</ng-container>

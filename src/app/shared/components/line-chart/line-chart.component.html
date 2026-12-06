@@ -1,0 +1,40 @@
+<ng-container *transloco="let t">
+  <div class="chart-box" dir="ltr">
+    <p-chart
+      type="line"
+      width="100%"
+      height="100%"
+      [data]="config().data"
+      [options]="config().options"
+      [ariaLabel]="ariaLabel()" />
+  </div>
+  <div class="sa-visually-hidden">
+    <table>
+      <caption>
+        {{
+          t('CHART.tableFallback', { title: ariaLabel() })
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{{ t('CHART.date') }}</th>
+          @for (s of data().series; track $index) {
+            <th scope="col">{{ s.label }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track $index) {
+          <tr>
+            <th scope="row">{{ row.label }}</th>
+            @for (v of row.values; track $index) {
+              <td>
+                <bdi dir="ltr">{{ v }}</bdi>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</ng-container>

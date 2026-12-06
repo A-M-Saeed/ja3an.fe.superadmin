@@ -1,0 +1,39 @@
+<ng-container *transloco="let t">
+  <button
+    type="button"
+    class="sa-profile-btn"
+    [attr.aria-label]="
+      user()?.imageUrl
+        ? t('SHELL.profile')
+        : initials() + ' ' + t('SHELL.profile')
+    "
+    aria-haspopup="menu"
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggle($event)">
+    @if (user()?.imageUrl; as image) {
+      <p-avatar [image]="image" shape="circle" aria-hidden="true" />
+    } @else {
+      <p-avatar
+        [label]="initials()"
+        shape="circle"
+        styleClass="sa-avatar"
+        aria-hidden="true" />
+    }
+  </button>
+  <p-menu
+    #menu
+    [model]="items()"
+    [popup]="true"
+    appendTo="body"
+    (onShow)="isOpen.set(true)"
+    (onHide)="isOpen.set(false)">
+    <ng-template #start>
+      <div class="sa-profile-card">
+        <span class="sa-profile-card__name">{{ name() }}</span>
+        @if (user()?.email; as email) {
+          <bdi class="sa-profile-card__email" dir="ltr">{{ email }}</bdi>
+        }
+      </div>
+    </ng-template>
+  </p-menu>
+</ng-container>

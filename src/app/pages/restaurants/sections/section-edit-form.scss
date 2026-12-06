@@ -1,0 +1,67 @@
+// Shared by the Basics, logo, ordering and settings edit forms.
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.ef {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--line);
+
+  &__title {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-bold);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0.75rem 1.25rem;
+  }
+
+  &__field {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+    min-inline-size: 0;
+
+    input,
+    textarea {
+      inline-size: 100%;
+    }
+  }
+
+  &__label {
+    font-size: var(--fs-xs);
+    color: var(--gray-600);
+  }
+
+  &__switch {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--gray-600);
+  }
+
+  &__error {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--error-text, var(--danger));
+  }
+
+  &__logo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+}

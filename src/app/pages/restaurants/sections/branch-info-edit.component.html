@@ -1,0 +1,74 @@
+<ng-container *transloco="let t">
+  <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
+    <h4 class="form__title">
+      {{ t('RESTAURANTS.edit.sectionTitles.branchInfo') }}
+    </h4>
+    <div class="form__grid">
+      @for (f of textFields; track f) {
+        <div class="field">
+          <label [for]="'bi-' + branch().id + '-' + f">{{
+            t(fieldLabel[f])
+          }}</label>
+          <input
+            pInputText
+            type="text"
+            [id]="'bi-' + branch().id + '-' + f"
+            [class.ltr]="isPhone(f)"
+            [attr.inputmode]="isPhone(f) ? 'tel' : null"
+            [attr.dir]="isPhone(f) ? 'ltr' : null"
+            [value]="values()[f]"
+            [attr.aria-invalid]="errors()[f] || serverError(f) ? 'true' : null"
+            [attr.aria-describedby]="
+              errors()[f] || serverError(f)
+                ? 'bi-' + branch().id + '-' + f + '-err'
+                : null
+            "
+            (input)="onText(f, $event)" />
+          @if (errors()[f]; as k) {
+            <span
+              class="field__error"
+              role="alert"
+              [id]="'bi-' + branch().id + '-' + f + '-err'"
+              >{{ t('RESTAURANTS.edit.branchInfo.errors.' + k) }}</span
+            >
+          } @else if (serverError(f); as s) {
+            <span
+              class="field__error"
+              role="alert"
+              [id]="'bi-' + branch().id + '-' + f + '-err'"
+              >{{ s }}</span
+            >
+          }
+        </div>
+      }
+    </div>
+
+    <div class="form__grid">
+      @for (f of flags; track f) {
+        <div class="field field--check">
+          <p-checkbox
+            [inputId]="'bi-' + branch().id + '-' + f"
+            [binary]="true"
+            [ngModel]="values()[f]"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="onFlag(f, $event)" />
+          <label [for]="'bi-' + branch().id + '-' + f">{{
+            t('RESTAURANTS.branch.flags.' + flagLabel[f])
+          }}</label>
+        </div>
+      }
+    </div>
+
+    <p class="form__note">
+      {{ t('RESTAURANTS.edit.branchInfo.readOnlyNote') }}
+    </p>
+
+    <app-form-save-bar
+      [status]="state().status"
+      [message]="state().message"
+      [canSave]="canSave()"
+      [canReset]="changed()"
+      (save)="save()"
+      (discard)="reset()" />
+  </form>
+</ng-container>

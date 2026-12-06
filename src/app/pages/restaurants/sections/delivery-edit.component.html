@@ -1,0 +1,122 @@
+<ng-container *transloco="let t">
+  <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
+    <h4 class="form__title">
+      {{ t('RESTAURANTS.edit.sectionTitles.delivery') }}
+    </h4>
+    <div class="form__grid">
+      <div class="field field--check">
+        <p-checkbox
+          [inputId]="'dl-' + branch().id + '-on'"
+          [binary]="true"
+          [ngModel]="values().feeOn"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="onFeeOn($event)" />
+        <label [for]="'dl-' + branch().id + '-on'">{{
+          t('RESTAURANTS.edit.delivery.feeOn')
+        }}</label>
+      </div>
+
+      <div class="field">
+        <label [for]="'dl-' + branch().id + '-fee'">{{
+          t('RESTAURANTS.edit.delivery.feeAmount')
+        }}</label>
+        <input
+          pInputText
+          type="text"
+          class="ltr"
+          dir="ltr"
+          inputmode="decimal"
+          [id]="'dl-' + branch().id + '-fee'"
+          [disabled]="!values().feeOn"
+          [value]="values().feeOn ? values().fee : '0'"
+          [attr.aria-invalid]="
+            errors().amount || amountServerError() ? 'true' : null
+          "
+          [attr.aria-describedby]="
+            errors().amount || amountServerError()
+              ? 'dl-' + branch().id + '-fee-err'
+              : null
+          "
+          (input)="onText('fee', $event)" />
+        @if (currencyCode(); as code) {
+          <span class="field__hint">{{
+            t('RESTAURANTS.edit.delivery.feeHint', { currency: code })
+          }}</span>
+        }
+        @if (feePreview(); as amount) {
+          <span class="field__hint">
+            {{ t('RESTAURANTS.edit.delivery.preview') }}:
+            <bdi dir="ltr">{{ amount | money: currency() }}</bdi>
+          </span>
+        }
+        @if (errors().amount; as k) {
+          <span
+            class="field__error"
+            role="alert"
+            [id]="'dl-' + branch().id + '-fee-err'"
+            >{{ t('RESTAURANTS.edit.delivery.errors.' + k) }}</span
+          >
+        } @else if (amountServerError(); as s) {
+          <span
+            class="field__error"
+            role="alert"
+            [id]="'dl-' + branch().id + '-fee-err'"
+            >{{ s }}</span
+          >
+        }
+      </div>
+
+      <div class="field">
+        <label [for]="'dl-' + branch().id + '-distance'">{{
+          t('RESTAURANTS.delivery.maxDistance')
+        }}</label>
+        <input
+          pInputText
+          type="text"
+          class="ltr"
+          dir="ltr"
+          inputmode="decimal"
+          [id]="'dl-' + branch().id + '-distance'"
+          [value]="values().distanceKm"
+          [attr.aria-invalid]="
+            errors().distance || distanceServerError() ? 'true' : null
+          "
+          [attr.aria-describedby]="
+            errors().distance || distanceServerError()
+              ? 'dl-' + branch().id + '-distance-err'
+              : null
+          "
+          (input)="onText('distanceKm', $event)" />
+        <span class="field__hint">
+          {{ t('RESTAURANTS.edit.delivery.distanceHint') }}
+          @if (distanceMetres(); as m) {
+            <bdi dir="ltr">{{ m | kmFromMetres }}</bdi>
+          }
+        </span>
+        @if (errors().distance; as k) {
+          <span
+            class="field__error"
+            role="alert"
+            [id]="'dl-' + branch().id + '-distance-err'"
+            >{{ t('RESTAURANTS.edit.delivery.errors.' + k) }}</span
+          >
+        } @else if (distanceServerError(); as s) {
+          <span
+            class="field__error"
+            role="alert"
+            [id]="'dl-' + branch().id + '-distance-err'"
+            >{{ s }}</span
+          >
+        }
+      </div>
+    </div>
+
+    <app-form-save-bar
+      [status]="state().status"
+      [message]="state().message"
+      [canSave]="canSave()"
+      [canReset]="changed()"
+      (save)="save()"
+      (discard)="reset()" />
+  </form>
+</ng-container>

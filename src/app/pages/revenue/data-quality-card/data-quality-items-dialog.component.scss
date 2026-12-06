@@ -1,0 +1,34 @@
+.dqi {
+  min-inline-size: 0;
+
+  &__scroll {
+    overflow-x: auto;
+  }
+
+  &__table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-sm, 0.875rem);
+
+    th,
+    td {
+      padding: 0.5rem 0.625rem;
+      text-align: start;
+      white-space: nowrap;
+      border-block-end: 1px solid var(--line);
+    }
+
+    th {
+      font-weight: var(--fw-bold);
+      color: var(--gray-600);
+    }
+  }
+
+  &__num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__muted {
+    color: var(--gray-600);
+  }
+}

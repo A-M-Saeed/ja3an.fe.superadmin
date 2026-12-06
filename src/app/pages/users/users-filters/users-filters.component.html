@@ -1,0 +1,132 @@
+<ng-container *transloco="let t">
+  <form
+    class="uf"
+    role="search"
+    [attr.aria-label]="t('USERS.filters.label')"
+    (submit)="$event.preventDefault()">
+    <div class="uf__field uf__field--search">
+      <label class="uf__label" for="uf-search">{{
+        t('USERS.filters.searchLabel')
+      }}</label>
+      <input
+        id="uf-search"
+        class="uf__search"
+        type="search"
+        pInputText
+        autocomplete="off"
+        [attr.maxlength]="searchMaxLength"
+        [placeholder]="t('USERS.filters.searchPlaceholder')"
+        [ngModel]="typed()"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="onSearch($event)" />
+    </div>
+
+    <div class="uf__field">
+      <span class="uf__label" id="uf-restaurant-l">{{
+        t('USERS.filters.restaurant')
+      }}</span>
+      <p-select
+        class="uf__control"
+        [style]="{ inlineSize: '100%' }"
+        [options]="restaurantChoices()"
+        optionLabel="label"
+        optionValue="id"
+        [filter]="true"
+        filterBy="label"
+        [showClear]="true"
+        [loading]="optionsLoading()"
+        [disabled]="optionsLoading() || optionsFailed()"
+        [placeholder]="t('COMMON.all')"
+        ariaLabelledBy="uf-restaurant-l"
+        [ngModel]="filters().restaurantId ?? null"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="patch({ restaurantId: $event ?? undefined })" />
+      @if (optionsLoading()) {
+        <span class="sa-visually-hidden" role="status">{{
+          t('COMMON.loading')
+        }}</span>
+      }
+      @if (optionsFailed()) {
+        <div class="uf__error" role="alert">
+          <span>{{ t('USERS.filters.restaurantsError') }}</span>
+          <p-button
+            [label]="t('COMMON.retry')"
+            icon="pi pi-refresh"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="retryOptions.emit()" />
+        </div>
+      }
+    </div>
+
+    <div class="uf__field">
+      <span class="uf__label" id="uf-plan-l">{{
+        t('USERS.filters.plan')
+      }}</span>
+      <p-select
+        class="uf__control"
+        [style]="{ inlineSize: '100%' }"
+        [options]="plans()"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        [placeholder]="t('COMMON.all')"
+        ariaLabelledBy="uf-plan-l"
+        [ngModel]="filters().plan ?? null"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="patch({ plan: $event ?? undefined })" />
+    </div>
+
+    <div class="uf__field">
+      <span class="uf__label" id="uf-range-l">{{
+        t('USERS.filters.signUpRange')
+      }}</span>
+      <p-datepicker
+        class="uf__control uf__range"
+        [style]="{ inlineSize: '100%' }"
+        selectionMode="range"
+        dateFormat="dd/mm/yy"
+        [maxDate]="maxDate()"
+        (onShow)="refreshMaxDate()"
+        [showButtonBar]="true"
+        [readonlyInput]="true"
+        [showIcon]="true"
+        [placeholder]="rangePlaceholder()"
+        ariaLabelledBy="uf-range-l"
+        [ngModel]="range()"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="onRange($event)" />
+    </div>
+
+    <div class="uf__field">
+      <span class="uf__label" id="uf-status-l">{{
+        t('USERS.filters.status')
+      }}</span>
+      <p-select
+        class="uf__control"
+        [style]="{ inlineSize: '100%' }"
+        [options]="statuses()"
+        optionLabel="label"
+        optionValue="value"
+        [showClear]="true"
+        [placeholder]="t('COMMON.all')"
+        ariaLabelledBy="uf-status-l"
+        [ngModel]="filters().isBlocked ?? null"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="patch({ isBlocked: $event ?? undefined })" />
+    </div>
+
+    <div class="uf__actions">
+      <p-button
+        type="button"
+        class="uf__clear"
+        [label]="t('USERS.filters.clearAll')"
+        icon="pi pi-filter-slash"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!hasFilters()"
+        (onClick)="onClearAll()" />
+    </div>
+  </form>
+</ng-container>

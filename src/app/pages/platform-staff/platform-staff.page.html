@@ -1,0 +1,106 @@
+<section class="ps" *transloco="let t">
+  <h1 class="ps__title">{{ t('USERS.platformStaff.title') }}</h1>
+  @if (hasData()) {
+    <p class="ps__total">
+      <span class="ps__total-label">{{
+        t('USERS.figures.platformUsers')
+      }}</span>
+      <strong class="ps__total-value">{{ store.totalCount() }}</strong>
+    </p>
+  }
+
+  <app-list-state
+    [status]="store.table().status"
+    [hasData]="hasData()"
+    [isEmpty]="isEmpty()"
+    [errorCode]="store.table().errorCode"
+    [emptyText]="t('USERS.platformStaff.empty')"
+    (retry)="store.retry()">
+    <div class="ps__scroll">
+      <p-table
+        [value]="list()"
+        [lazy]="true"
+        [totalRecords]="store.totalCount()"
+        dataKey="id"
+        [tableStyle]="{ 'min-inline-size': '46rem' }">
+        <ng-template #caption>
+          <span class="sa-visually-hidden">{{
+            t('USERS.platformStaff.title')
+          }}</span>
+        </ng-template>
+        <ng-template #header>
+          <tr>
+            <th scope="col">{{ t('USERS.table.headers.name') }}</th>
+            <th scope="col">{{ t('USERS.table.headers.email') }}</th>
+            <th scope="col">{{ t('USERS.table.headers.role') }}</th>
+            <th scope="col">{{ t('USERS.table.headers.status') }}</th>
+            <th scope="col">{{ t('USERS.table.headers.signUpDate') }}</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row>
+          <tr>
+            <td>
+              @if (row.name) {
+                {{ row.name }}
+              } @else {
+                <span class="ps__muted">{{ t('COMMON.notAvailable') }}</span>
+              }
+              @if (permissions.isSelf(row.id)) {
+                <span class="ps__you">{{ t('USERS.platformStaff.you') }}</span>
+              }
+            </td>
+            <td class="ps__email">
+              @if (row.email) {
+                <bdi dir="ltr">{{ row.email }}</bdi>
+              } @else {
+                <span class="ps__muted">{{ t('COMMON.notAvailable') }}</span>
+              }
+            </td>
+            <td>
+              @if (canChangeRole(row)) {
+                <p-select
+                  #roleSelect
+                  class="ps__role"
+                  size="small"
+                  optionLabel="label"
+                  optionValue="value"
+                  [options]="roleChoices()"
+                  [ngModel]="currentRole(row)"
+                  [ngModelOptions]="{ standalone: true }"
+                  [disabled]="store.roleBusyId() !== null"
+                  [ariaLabel]="t('USERS.platformStaff.changeRole')"
+                  (onChange)="onRoleChange(row, $event.value, roleSelect)" />
+              } @else {
+                <app-user-roles [roles]="row.roles" />
+              }
+            </td>
+            <td>
+              <span
+                class="ps__status"
+                [class.ps__status--blocked]="row.isBlocked">
+                {{
+                  row.isBlocked
+                    ? t('USERS.status.blocked')
+                    : t('USERS.status.active')
+                }}
+              </span>
+            </td>
+            <td>
+              @if (row.signUpDate) {
+                <bdi dir="ltr">{{ row.signUpDate | appDate }}</bdi>
+              } @else {
+                <span class="ps__muted">{{ t('COMMON.notAvailable') }}</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+    <app-paginator
+      [totalCount]="store.totalCount()"
+      [pageNumber]="store.pageNumber()"
+      (pageNumberChange)="store.setPage($event)"
+      [pageSize]="store.pageSize()"
+      (pageSizeChange)="store.setPageSize($event)" />
+  </app-list-state>
+</section>

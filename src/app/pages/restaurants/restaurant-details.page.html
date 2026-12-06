@@ -1,0 +1,26 @@
+<div class="rd" *transloco="let t">
+  <header class="rd__header">
+    <a class="rd__back" routerLink="/restaurants">{{
+      t('RESTAURANTS.backToList')
+    }}</a>
+    @if (details.data()) {
+      <h1 class="rd__title">{{ name() || t('RESTAURANTS.unnamed') }}</h1>
+    } @else if (details.notFound() || details.failed()) {
+      <h1 class="rd__title">{{ t('RESTAURANTS.title') }}</h1>
+    } @else {
+      <h1 class="rd__title">
+        <p-skeleton width="12rem" height="2rem" />
+        <span class="sa-visually-hidden">{{ t('COMMON.loading') }}</span>
+      </h1>
+    }
+  </header>
+
+  @if (details.notFound()) {
+    <p class="rd__not-found" role="alert">
+      {{ t('RESTAURANTS.restaurantNotFound') }}
+    </p>
+  } @else {
+    <app-restaurant-section-nav [base]="base()" mode="view" />
+    <router-outlet />
+  }
+</div>

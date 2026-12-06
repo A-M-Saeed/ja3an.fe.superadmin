@@ -1,3 +1,6 @@
 <router-outlet />
 <p-toast key="toast-left" position="top-left" />
 <p-toast key="toast-right" position="top-right" />
+<p-confirmdialog [rtl]="language.dir() === 'rtl'" />
+<app-unsaved-work-dialog />
+<app-session-expired-dialog />

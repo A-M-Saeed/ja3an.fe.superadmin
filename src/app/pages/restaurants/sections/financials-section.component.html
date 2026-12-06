@@ -1,0 +1,270 @@
+<ng-container *transloco="let t">
+  <section class="section" aria-labelledby="financials-title">
+    <h2 class="section__title" id="financials-title">
+      {{ t('RESTAURANTS.sections.financials') }}
+    </h2>
+    @if (readOnlyReason(); as reason) {
+      <p class="section__reason">{{ reason }}</p>
+    }
+
+    <app-period-filter
+      [period]="store.period()"
+      [serverErrorCode]="store.serverErrorCode()"
+      (periodChange)="store.setPeriod($event)" />
+
+    @if (store.notFound()) {
+      <p class="section__empty fin__not-found" role="alert">
+        {{ t('RESTAURANTS.restaurantNotFound') }}
+      </p>
+    } @else if (store.failed() && store.financials().data === null) {
+      <div class="fin__error" role="alert">
+        <span>{{ t('RESTAURANTS.section.error.financials') }}</span>
+        <p-button
+          [label]="t('RESTAURANTS.section.retry')"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="store.retry()" />
+      </div>
+    } @else if (loading()) {
+      <p class="section__note" role="status">{{ t('COMMON.loading') }}</p>
+    } @else {
+      <dl
+        class="kv fin__totals"
+        [attr.aria-label]="t('RESTAURANTS.financials.totals.label')">
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.financials.totals.shiftCount') }}</dt>
+          <dd class="fin__total-shifts">
+            <bdi dir="ltr">{{ store.shiftCount() }}</bdi>
+          </dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.financials.totals.totalSales') }}</dt>
+          <dd class="fin__total-sales">
+            <bdi dir="ltr">{{
+              store.totalSales() | money: store.currency()
+            }}</bdi>
+          </dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.financials.totals.expensesTotal') }}</dt>
+          <dd class="fin__total-expenses">
+            <bdi dir="ltr">{{
+              store.expensesTotal() | money: store.currency()
+            }}</bdi>
+          </dd>
+        </div>
+      </dl>
+
+      @if (store.isTruncated()) {
+        <p class="section__note fin__truncated">
+          {{ t('RESTAURANTS.financials.truncated') }}
+        </p>
+      }
+
+      @if (store.failed()) {
+        <div class="fin__error" role="alert">
+          <span>{{ t('RESTAURANTS.section.error.financials') }}</span>
+          <p-button
+            [label]="t('RESTAURANTS.section.retry')"
+            icon="pi pi-refresh"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="store.retry()" />
+        </div>
+      }
+
+      <h3 class="section__subtitle">
+        {{ t('RESTAURANTS.financials.shifts') }}
+      </h3>
+      @if (shifts().length === 0) {
+        <p class="section__empty fin__empty-shifts">
+          {{ t('RESTAURANTS.section.empty.shifts') }}
+        </p>
+      } @else {
+        <div class="fin__scroll fin__shifts">
+          <p-table
+            [value]="shifts()"
+            dataKey="id"
+            [tableStyle]="{ 'min-inline-size': '70rem' }">
+            <ng-template #header>
+              <tr>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.branch') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.status') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.openedBy') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.openedAt') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.closedAt') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.openingCash') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.closingCash') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.expectedCash') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.difference') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.differenceNote') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.cashSales') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.nonCashSales') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.shift.reviewer') }}
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-shift>
+              <tr>
+                <td>{{ branchName(shift) || t('COMMON.notAvailable') }}</td>
+                <td>
+                  @if (statusKey(shift); as key) {
+                    {{ t('RESTAURANTS.financials.shift.statuses.' + key) }}
+                  } @else {
+                    {{ shift.status }}
+                  }
+                </td>
+                <td>{{ shift.openedByName || t('COMMON.notAvailable') }}</td>
+                <td>
+                  <bdi dir="ltr">{{
+                    shift.openedAt | appDate: { time: true }
+                  }}</bdi>
+                </td>
+                <td>
+                  @if (shift.closedAt) {
+                    <bdi dir="ltr">{{
+                      shift.closedAt | appDate: { time: true }
+                    }}</bdi>
+                  } @else {
+                    <span class="muted">{{ t('COMMON.notAvailable') }}</span>
+                  }
+                </td>
+                <td>
+                  <bdi dir="ltr">{{
+                    shift.openingCash | money: store.currency()
+                  }}</bdi>
+                </td>
+                <td>
+                  @if (isOpen(shift) || missing(shift.closingCash)) {
+                    <span class="muted">{{ t('COMMON.notAvailable') }}</span>
+                  } @else {
+                    <bdi dir="ltr">{{
+                      shift.closingCash | money: store.currency()
+                    }}</bdi>
+                  }
+                </td>
+                <td>
+                  @if (isOpen(shift) || missing(shift.expectedCash)) {
+                    <span class="muted">{{ t('COMMON.notAvailable') }}</span>
+                  } @else {
+                    <bdi dir="ltr">{{
+                      shift.expectedCash | money: store.currency()
+                    }}</bdi>
+                  }
+                </td>
+                <td>
+                  @if (isOpen(shift) || missing(shift.difference)) {
+                    <span class="muted">{{ t('COMMON.notAvailable') }}</span>
+                  } @else {
+                    <bdi dir="ltr">{{
+                      shift.difference | money: store.currency()
+                    }}</bdi>
+                  }
+                </td>
+                <td>
+                  @if (!isOpen(shift) && shift.differenceNote) {
+                    {{ shift.differenceNote }}
+                  } @else {
+                    <span class="muted">{{ t('COMMON.notAvailable') }}</span>
+                  }
+                </td>
+                <td>
+                  <bdi dir="ltr">{{
+                    shift.cashSales | money: store.currency()
+                  }}</bdi>
+                </td>
+                <td>
+                  <bdi dir="ltr">{{
+                    shift.nonCashSales | money: store.currency()
+                  }}</bdi>
+                </td>
+                <td>
+                  @if (!isOpen(shift) && shift.reviewedByName) {
+                    {{ shift.reviewedByName }}
+                  } @else {
+                    <span class="muted">{{ t('COMMON.notAvailable') }}</span>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+
+      <h3 class="section__subtitle">
+        {{ t('RESTAURANTS.financials.expenses') }}
+      </h3>
+      @if (expenses().length === 0) {
+        <p class="section__empty fin__empty-expenses">
+          {{ t('RESTAURANTS.section.empty.expenses') }}
+        </p>
+      } @else {
+        <div class="fin__scroll fin__expenses">
+          <p-table
+            [value]="expenses()"
+            dataKey="id"
+            [tableStyle]="{ 'min-inline-size': '30rem' }">
+            <ng-template #header>
+              <tr>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.expense.date') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.expense.category') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.expense.amount') }}
+                </th>
+                <th scope="col">
+                  {{ t('RESTAURANTS.financials.expense.notes') }}
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-expense>
+              <tr>
+                <td>
+                  <bdi dir="ltr">{{ expense.date | appDate }}</bdi>
+                </td>
+                <td>{{ expense.categoryName || t('COMMON.notAvailable') }}</td>
+                <td>
+                  <bdi dir="ltr">{{
+                    expense.amount | money: store.currency()
+                  }}</bdi>
+                </td>
+                <td>{{ expense.notes || t('COMMON.notAvailable') }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      }
+    }
+  </section>
+</ng-container>

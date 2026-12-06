@@ -1,0 +1,42 @@
+<ng-container *transloco="let t">
+  <section class="figures" [attr.aria-label]="t('REVENUE.figuresLabel')">
+    <app-stat-tile
+      [label]="t('REVENUE.totalInclVat')"
+      [hint]="t('REVENUE.totalInclVatHint')"
+      [value]="data()?.totalInclVat ?? null"
+      [currency]="data()?.currency ?? null"
+      [status]="summary().status"
+      [errorCode]="summary().errorCode"
+      (retry)="retry.emit()" />
+    <app-stat-tile
+      [label]="t('REVENUE.totalExclVat')"
+      [hint]="t('REVENUE.totalExclVatHint')"
+      [value]="data()?.totalExclVat ?? null"
+      [currency]="data()?.currency ?? null"
+      [status]="summary().status"
+      [errorCode]="summary().errorCode"
+      (retry)="retry.emit()" />
+    <app-stat-tile
+      [label]="t('REVENUE.vatAmount')"
+      [hint]="t('REVENUE.vatAmountHint')"
+      [value]="data()?.vatAmount ?? null"
+      [currency]="data()?.currency ?? null"
+      [status]="summary().status"
+      [errorCode]="summary().errorCode"
+      (retry)="retry.emit()" />
+    <app-stat-tile
+      [label]="t('REVENUE.payingRestaurants')"
+      [hint]="t('REVENUE.payingRestaurantsHint')"
+      [value]="data()?.payingRestaurants ?? null"
+      [status]="summary().status"
+      [errorCode]="summary().errorCode"
+      (retry)="retry.emit()" />
+    <app-stat-tile
+      [label]="t('REVENUE.failedPayments')"
+      [hint]="t('REVENUE.failedPaymentsHint')"
+      [value]="data()?.failedPaymentAttempts ?? null"
+      [status]="summary().status"
+      [errorCode]="summary().errorCode"
+      (retry)="retry.emit()" />
+  </section>
+</ng-container>

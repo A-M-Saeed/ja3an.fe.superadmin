@@ -1,0 +1,61 @@
+<section class="users" *transloco="let t">
+  <h1 class="users__title">{{ t('USERS.title') }}</h1>
+
+  <app-period-filter
+    [period]="store.period()"
+    [serverErrorCode]="store.serverErrorCode()"
+    (periodChange)="store.setPeriod($event)" />
+
+  <app-users-figures
+    [summary]="store.summary().data"
+    [status]="store.summary().status"
+    [errorCode]="store.summary().errorCode"
+    (retry)="store.retrySummary()" />
+
+  <div class="users__cards">
+    <app-plan-summary-card
+      [plan]="store.planSummary().data"
+      [status]="store.planSummary().status"
+      [errorCode]="store.planSummary().errorCode"
+      (retry)="store.retryPlanSummary()" />
+    <app-viz-card
+      [title]="t('USERS.signUpsChart.title')"
+      [status]="store.signUps().status"
+      [hasData]="chart() !== null"
+      [isEmpty]="chart()?.isEmpty ?? false"
+      [errorCode]="store.signUps().errorCode"
+      [emptyText]="t('USERS.signUpsChart.emptyPeriod')"
+      (retry)="store.retrySignUps()">
+      @if (chart(); as c) {
+        <p class="users__caption">{{ t('USERS.signUpsChart.caption') }}</p>
+        <app-line-chart
+          [data]="c.data"
+          [ariaLabel]="t('USERS.signUpsChart.aria')" />
+      }
+    </app-viz-card>
+  </div>
+
+  <div class="users__list">
+    <app-users-filters
+      [filters]="filters()"
+      (filtersChange)="onFilters($event)"
+      [restaurants]="store.options().data ?? []"
+      [optionsState]="store.options().status"
+      [optionsErrorCode]="store.options().errorCode"
+      (retryOptions)="store.retryOptions()"
+      (clearAll)="store.clearAll()" />
+    @if (dateErrorKey(); as key) {
+      <p class="users__date-error" role="alert">{{ t(key) }}</p>
+    }
+    <app-users-table
+      [rows]="store.table().data ? store.rows() : null"
+      [totalCount]="store.totalCount()"
+      [status]="store.table().status"
+      [errorCode]="store.table().errorCode"
+      [pageNumber]="store.pageNumber()"
+      (pageNumberChange)="store.setPage($event)"
+      [pageSize]="store.pageSize()"
+      (pageSizeChange)="store.setPageSize($event)"
+      (retry)="store.retryTable()" />
+  </div>
+</section>

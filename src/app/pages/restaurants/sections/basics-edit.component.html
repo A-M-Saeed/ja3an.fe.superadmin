@@ -1,0 +1,152 @@
+<ng-container *transloco="let t">
+  <form class="ef" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h3 class="ef__title">{{ t('RESTAURANTS.edit.sectionTitles.basics') }}</h3>
+    <p class="ef__hint">{{ t('RESTAURANTS.edit.fields.domainReadOnly') }}</p>
+
+    <ng-template #err let-field="field">
+      @if (clientError(field); as key) {
+        <p class="ef__error" role="alert" [id]="'be-' + field + '-err'">
+          {{ t(key) }}
+        </p>
+      } @else if (serverError(field); as msg) {
+        <p class="ef__error" role="alert" [id]="'be-' + field + '-err'">
+          {{ msg }}
+        </p>
+      }
+    </ng-template>
+
+    <div class="ef__grid">
+      <div class="ef__field">
+        <label class="ef__label" for="be-nameAr">{{
+          t('RESTAURANTS.basics.nameAr')
+        }}</label>
+        <input
+          id="be-nameAr"
+          pInputText
+          formControlName="nameAr"
+          [attr.aria-describedby]="describedBy('nameAr')"
+          autocomplete="off"
+          [attr.aria-invalid]="
+            clientError('nameAr') || serverError('nameAr') ? 'true' : null
+          " />
+        <ng-container *ngTemplateOutlet="err; context: { field: 'nameAr' }" />
+      </div>
+      <div class="ef__field">
+        <label class="ef__label" for="be-nameEn">{{
+          t('RESTAURANTS.basics.nameEn')
+        }}</label>
+        <input
+          id="be-nameEn"
+          pInputText
+          formControlName="nameEn"
+          [attr.aria-describedby]="describedBy('nameEn')"
+          autocomplete="off"
+          dir="ltr"
+          [attr.aria-invalid]="
+            clientError('nameEn') || serverError('nameEn') ? 'true' : null
+          " />
+        <ng-container *ngTemplateOutlet="err; context: { field: 'nameEn' }" />
+      </div>
+      <div class="ef__field">
+        <label class="ef__label" for="be-descriptionAr">{{
+          t('RESTAURANTS.basics.descriptionAr')
+        }}</label>
+        <textarea
+          id="be-descriptionAr"
+          pTextarea
+          rows="3"
+          formControlName="descriptionAr"
+          [attr.aria-describedby]="describedBy('descriptionAr')"></textarea>
+        <ng-container
+          *ngTemplateOutlet="err; context: { field: 'descriptionAr' }" />
+      </div>
+      <div class="ef__field">
+        <label class="ef__label" for="be-descriptionEn">{{
+          t('RESTAURANTS.basics.descriptionEn')
+        }}</label>
+        <textarea
+          id="be-descriptionEn"
+          pTextarea
+          rows="3"
+          dir="ltr"
+          formControlName="descriptionEn"
+          [attr.aria-describedby]="describedBy('descriptionEn')"></textarea>
+        <ng-container
+          *ngTemplateOutlet="err; context: { field: 'descriptionEn' }" />
+      </div>
+      <div class="ef__field">
+        <label class="ef__label" for="be-callCenterNumber">{{
+          t('RESTAURANTS.basics.callCenter')
+        }}</label>
+        <input
+          id="be-callCenterNumber"
+          pInputText
+          formControlName="callCenterNumber"
+          [attr.aria-describedby]="describedBy('callCenterNumber')"
+          autocomplete="off"
+          inputmode="tel"
+          dir="ltr" />
+        <ng-container
+          *ngTemplateOutlet="err; context: { field: 'callCenterNumber' }" />
+      </div>
+      <div class="ef__field">
+        <span class="ef__label" id="be-cuisine-l">{{
+          t('RESTAURANTS.basics.cuisine')
+        }}</span>
+        <p-select
+          [style]="{ inlineSize: '100%' }"
+          [options]="cuisines()"
+          optionLabel="label"
+          optionValue="code"
+          [showClear]="true"
+          ariaLabelledBy="be-cuisine-l"
+          formControlName="cuisine" />
+        <ng-container *ngTemplateOutlet="err; context: { field: 'cuisine' }" />
+      </div>
+      <div class="ef__field">
+        <span class="ef__label" id="be-priceRange-l">{{
+          t('RESTAURANTS.basics.priceRange')
+        }}</span>
+        <p-select
+          [style]="{ inlineSize: '100%' }"
+          [options]="priceRanges()"
+          optionLabel="label"
+          optionValue="code"
+          [showClear]="true"
+          ariaLabelledBy="be-priceRange-l"
+          formControlName="priceRange" />
+        <ng-container
+          *ngTemplateOutlet="err; context: { field: 'priceRange' }" />
+      </div>
+    </div>
+
+    <h4 class="ef__title">{{ t('RESTAURANTS.basics.social.title') }}</h4>
+    <div class="ef__grid">
+      @for (s of socials; track s) {
+        <div class="ef__field">
+          <label class="ef__label" [for]="'be-' + s">{{
+            t('RESTAURANTS.basics.social.' + s)
+          }}</label>
+          <input
+            [id]="'be-' + s"
+            pInputText
+            [formControlName]="s"
+            [attr.aria-describedby]="describedBy(s)"
+            autocomplete="off"
+            inputmode="url"
+            dir="ltr"
+            placeholder="https://" />
+          <ng-container *ngTemplateOutlet="err; context: { field: s }" />
+        </div>
+      }
+    </div>
+
+    <app-form-save-bar
+      [status]="state().status"
+      [message]="state().message"
+      [canSave]="canSave()"
+      [canReset]="changed()"
+      (save)="save()"
+      (discard)="reset()" />
+  </form>
+</ng-container>

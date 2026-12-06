@@ -1,0 +1,27 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.chart-box {
+  position: relative;
+  block-size: 18rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+// The host element is inline by default; as a shrinkable block the chart
+// follows its container when the viewport narrows or widens.
+.chart-box p-chart {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+@media (max-width: 767.98px) {
+  .chart-box {
+    block-size: 15rem;
+  }
+}

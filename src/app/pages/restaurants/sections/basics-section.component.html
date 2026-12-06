@@ -1,0 +1,138 @@
+<ng-container *transloco="let t">
+  <section class="section" aria-labelledby="basics-title">
+    <h2 class="section__title" id="basics-title">
+      {{ t('RESTAURANTS.sections.basics') }}
+    </h2>
+    @if (basics(); as b) {
+      <div class="logo">
+        @if (logo(); as url) {
+          <img
+            [src]="url"
+            [alt]="t('RESTAURANTS.basics.logoAlt', { name: name() })"
+            (error)="onLogoError()" />
+        } @else {
+          <span class="muted">{{ t('RESTAURANTS.basics.noLogo') }}</span>
+        }
+      </div>
+      @if (lookupsFailed()) {
+        <p class="section__note lookups-note" role="status">
+          {{ t('RESTAURANTS.basics.lookupsUnavailable') }}
+          <button type="button" class="link-button" (click)="retryLookups()">
+            {{ t('RESTAURANTS.section.retry') }}
+          </button>
+        </p>
+      }
+      <dl class="kv">
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.nameAr') }}</dt>
+          <dd>{{ b.nameAr || t('COMMON.notAvailable') }}</dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.nameEn') }}</dt>
+          <dd>{{ b.nameEn || t('COMMON.notAvailable') }}</dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.descriptionAr') }}</dt>
+          <dd>{{ b.descriptionAr || t('COMMON.notAvailable') }}</dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.descriptionEn') }}</dt>
+          <dd>{{ b.descriptionEn || t('COMMON.notAvailable') }}</dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.callCenter') }}</dt>
+          <dd>
+            @if (b.callCenterNumber) {
+              <bdi dir="ltr">{{ b.callCenterNumber }}</bdi>
+            } @else {
+              {{ t('COMMON.notAvailable') }}
+            }
+          </dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.cuisine') }}</dt>
+          <dd>{{ cuisine() || t('COMMON.notAvailable') }}</dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.priceRange') }}</dt>
+          <dd>{{ priceRange() || t('COMMON.notAvailable') }}</dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.businessType') }}</dt>
+          <dd>{{ businessType() || t('COMMON.notAvailable') }}</dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.domain') }}</dt>
+          <dd>
+            <bdi dir="ltr">{{ b.domain || t('COMMON.notAvailable') }}</bdi>
+          </dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.basics.subdomain') }}</dt>
+          <dd>
+            <bdi dir="ltr">{{ b.subdomain || t('COMMON.notAvailable') }}</bdi>
+          </dd>
+        </div>
+      </dl>
+
+      <h3 class="section__subtitle">
+        {{ t('RESTAURANTS.basics.social.title') }}
+      </h3>
+      <dl class="kv">
+        @for (s of socials(); track s.key) {
+          <div class="kv__item">
+            <dt>{{ t('RESTAURANTS.basics.social.' + s.key) }}</dt>
+            <dd>
+              @if (!s.value) {
+                {{ t('COMMON.notAvailable') }}
+              } @else if (s.isLink) {
+                <a [href]="s.value" target="_blank" rel="noopener noreferrer"
+                  ><bdi dir="ltr">{{ s.value }}</bdi></a
+                >
+              } @else {
+                <bdi dir="ltr">{{ s.value }}</bdi>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <h3 class="section__subtitle">{{ t('RESTAURANTS.ordering.title') }}</h3>
+      <dl class="kv">
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.ordering.offersDelivery') }}</dt>
+          <dd>
+            {{
+              b.orderingSettings.offersDelivery
+                ? t('COMMON.yes')
+                : t('COMMON.no')
+            }}
+          </dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.ordering.offersPickup') }}</dt>
+          <dd>
+            {{
+              b.orderingSettings.offersPickup ? t('COMMON.yes') : t('COMMON.no')
+            }}
+          </dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.ordering.paymentTiming.label') }}</dt>
+          <dd>
+            {{ paymentTiming() }}
+          </dd>
+        </div>
+        <div class="kv__item">
+          <dt>{{ t('RESTAURANTS.ordering.holdMinutes') }}</dt>
+          <dd>{{ b.orderingSettings.payFirstHoldMinutes }}</dd>
+        </div>
+      </dl>
+    } @else {
+      <p class="section__empty">{{ t('COMMON.notAvailable') }}</p>
+    }
+    @if (mode() === 'edit') {
+      <ng-content select="[sectionEdit]" />
+    }
+  </section>
+</ng-container>

@@ -48,4 +48,14 @@ describe('i18n parity (ar / en)', () => {
       .map(([k]) => k)
     expect(latinOnly).toEqual([])
   })
+
+  it('ships no mock namespace or mock sign-in text', () => {
+    for (const json of [ar, en]) {
+      const auth = (json as unknown as Record<string, Record<string, unknown>>)[
+        'AUTH'
+      ]
+      expect(auth['mock']).toBeUndefined()
+      expect(JSON.stringify(json)).not.toMatch(/mock|Sign in as/i)
+    }
+  })
 })

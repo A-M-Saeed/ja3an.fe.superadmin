@@ -1,0 +1,105 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+// Keeps its width on phones and scrolls inside this box, so status and time
+// remaining stay visible.
+.rt__scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
+.rt {
+  &__muted {
+    color: var(--gray-600);
+  }
+
+  &__type {
+    white-space: nowrap;
+  }
+
+  &__tag {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--gray-100, #f1f1f4);
+    color: var(--gray-700, #3f3f46);
+    font-size: 0.8125rem;
+  }
+
+  &__message {
+    overflow: hidden;
+  }
+
+  &__text {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  &__remaining {
+    white-space: nowrap;
+  }
+
+  &__row {
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--primary, #52194f);
+      outline-offset: -2px;
+    }
+
+    &--urgent,
+    &--expired {
+      // Colour is never the only cue: the chip text says why.
+      background: var(--error-bg, #fdecec);
+    }
+
+    &--highlight {
+      outline: 2px solid var(--primary, #52194f);
+      outline-offset: -2px;
+    }
+  }
+}
+
+:host ::ng-deep {
+  .p-datatable-thead > tr > th,
+  .p-datatable-tbody > tr > td {
+    padding: 0.625rem 0.75rem;
+  }
+
+  // Fixed layout with set widths: both tables line up column for column.
+  .p-datatable-table {
+    table-layout: fixed;
+  }
+
+  .p-datatable-thead > tr > th:nth-child(1) {
+    inline-size: 18%;
+  }
+
+  .p-datatable-thead > tr > th:nth-child(3) {
+    inline-size: 15%;
+  }
+
+  .p-datatable-thead > tr > th:nth-child(4) {
+    inline-size: 15%;
+  }
+
+  .p-datatable-thead > tr > th:nth-child(5) {
+    inline-size: 14%;
+  }
+
+  .rt__row--urgent > td,
+  .rt__row--expired > td {
+    background: transparent;
+  }
+
+  .rt__row--urgent > td:first-child,
+  .rt__row--expired > td:first-child {
+    border-inline-start: 4px solid var(--error-text, #b42318);
+  }
+}

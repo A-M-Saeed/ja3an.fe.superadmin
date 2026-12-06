@@ -1,0 +1,70 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px dashed var(--line);
+
+  &__title {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-bold);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 0.75rem 1.25rem;
+  }
+
+  &__note {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--gray-600);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+
+  label {
+    font-size: var(--fs-xs);
+    color: var(--gray-600);
+  }
+
+  input[pInputText] {
+    inline-size: 100%;
+  }
+
+  &__hint {
+    font-size: var(--fs-xs);
+    color: var(--gray-600);
+  }
+
+  &__error {
+    font-size: var(--fs-xs);
+    color: var(--error-text, #b42318);
+  }
+
+  &--check {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+
+    label {
+      font-size: var(--fs-sm);
+      color: inherit;
+    }
+  }
+}
+
+.ltr {
+  direction: ltr;
+  text-align: start;
+}

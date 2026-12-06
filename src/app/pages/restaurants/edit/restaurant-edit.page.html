@@ -1,0 +1,30 @@
+<div class="re" *transloco="let t">
+  <app-edit-banner
+    [number]="edit.grant()?.number ?? null"
+    [restaurantName]="bannerRestaurant()"
+    [message]="edit.grant()?.message ?? ''"
+    [expiresAt]="edit.expiresAt()"
+    [doneDisabled]="edit.doneDisabled()"
+    (done)="done()" />
+
+  <header class="re__header">
+    <a class="re__back" [routerLink]="['/restaurants', restaurantId()]">{{
+      t('RESTAURANTS.edit.backToDetails')
+    }}</a>
+    @if (details.data()) {
+      <h1 class="re__title">{{ name() || t('RESTAURANTS.unnamed') }}</h1>
+    } @else {
+      <h1 class="re__title">{{ t('RESTAURANTS.title') }}</h1>
+    }
+  </header>
+
+  @if (details.notFound()) {
+    <p class="re__not-found" role="alert">
+      {{ t('RESTAURANTS.restaurantNotFound') }}
+    </p>
+  } @else {
+    <p class="re__note">{{ t('RESTAURANTS.edit.readOnly.fixedFields') }}</p>
+    <app-restaurant-section-nav [base]="base()" mode="edit" />
+    <router-outlet />
+  }
+</div>

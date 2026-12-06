@@ -1,0 +1,50 @@
+<main class="login" *transloco="let t">
+  <form class="card" (ngSubmit)="submit()" novalidate>
+    <h1 class="title">{{ t('AUTH.title') }}</h1>
+
+    @if (errorKey(); as key) {
+      <p-message severity="error" role="alert">{{ t(key) }}</p-message>
+    }
+    @if (captchaFailed()) {
+      <p-message severity="error" role="alert">
+        {{ t('AUTH.captchaFailed') }}
+      </p-message>
+    }
+
+    <div class="field">
+      <label for="login-username">{{ t('AUTH.username') }}</label>
+      <input
+        id="login-username"
+        name="userName"
+        type="text"
+        pInputText
+        autocomplete="username"
+        [ngModel]="userName()"
+        (ngModelChange)="userName.set($event)" />
+    </div>
+
+    <div class="field">
+      <label for="login-password">{{ t('AUTH.password') }}</label>
+      <p-password
+        inputId="login-password"
+        name="password"
+        autocomplete="current-password"
+        [feedback]="false"
+        [toggleMask]="true"
+        [fluid]="true"
+        [ngModel]="password()"
+        (ngModelChange)="password.set($event)" />
+    </div>
+
+    <app-recaptcha
+      (tokenChange)="setCaptchaToken($event)"
+      (loadFailed)="captchaFailed.set(true)" />
+
+    <p-button
+      type="submit"
+      [fluid]="true"
+      [label]="submitting() ? t('AUTH.signingIn') : t('AUTH.signIn')"
+      [disabled]="!canSubmit()"
+      [loading]="submitting()" />
+  </form>
+</main>
