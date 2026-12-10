@@ -4,6 +4,7 @@ import type { NotificationsApi } from '../notifications/notifications-api.types'
 import type { NotificationsRealtime } from '../notifications/notifications-realtime'
 import type { LookupsApi } from '../lookups/lookups-api.types'
 import type { RestaurantOptionsApi } from '../restaurant-options/restaurant-options-api.types'
+import type { DataQualityApi } from '../../pages/data-quality/data-quality-api.types'
 import type { RevenueApi } from '../../pages/revenue/revenue-api.types'
 import type { RestaurantsRevenueApi } from '../../pages/restaurants-revenue/restaurants-revenue-api.types'
 import type { GrantEditApi } from '../../pages/restaurants/edit/grant-edit-api.types'
@@ -67,6 +68,15 @@ export async function loadMockRevenueApi(
   const { RevenueMockService } =
     await import('../../pages/revenue/mock/revenue-mock.service')
   return injector.get(RevenueMockService)
+}
+
+/** Resolves the mock data quality service, or `null` when mocks are not built in. */
+export async function loadMockDataQualityApi(
+  injector: Injector
+): Promise<DataQualityApi | null> {
+  const { DataQualityMockService } =
+    await import('../../pages/data-quality/mock/data-quality-mock.service')
+  return injector.get(DataQualityMockService)
 }
 
 /** Resolves the mock restaurants revenue service, or `null` when mocks are not built in. */

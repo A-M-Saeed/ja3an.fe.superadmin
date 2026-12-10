@@ -80,7 +80,7 @@ Mock mode only (`environment.useMocks: true`, `npm start`). These accounts exist
 
 ### P1 Foundation
 
-1. Open `/` while signed out: redirected to `/login`. Sign in as Admin One (`admin.one@mock.ja3an.test` / `AdminOne#2026`, see "Mock test accounts"): land on Revenue; sidebar shows 5 pages with the current one highlighted.
+1. Open `/` while signed out: redirected to `/login`. Sign in as Admin One (`admin.one@mock.ja3an.test` / `AdminOne#2026`, see "Mock test accounts"): land on Revenue; sidebar shows 7 pages (Data quality sits right after Revenue) with the current one highlighted.
 2. Sign in as the restaurant owner (`owner@mock.ja3an.test` / `Owner#2026`): the "this portal is for platform staff only" message appears, no `sa_token` or `sa_refresh` exists afterwards, the mock records that the token was revoked, and no page is reachable. (Real mode: any valid non-platform account behaves the same, because the shared login accepts every account and the portal checks `roles` itself.)
 3. Toggle language: texts and direction flip (RTL to LTR) at once and persist after reload; first visit is Arabic. In Arabic, every number and date still uses Latin digits (0-9) while month and day names are Arabic words.
 4. Collapse the sidebar on desktop (icons only); narrow the window below 768 px: the sidebar becomes an overlay and closes after choosing a page.

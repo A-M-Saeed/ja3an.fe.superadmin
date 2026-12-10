@@ -6,12 +6,17 @@ export interface NavItem {
   route: string
 }
 
-/** The five pages of the portal, in sidebar order. */
+/** The pages of the portal, in sidebar order. */
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     labelKey: 'SHELL.nav.revenue',
     icon: 'pi pi-chart-line',
     route: '/revenue'
+  },
+  {
+    labelKey: 'SHELL.nav.dataQuality',
+    icon: 'pi pi-verified',
+    route: '/data-quality'
   },
   {
     labelKey: 'SHELL.nav.restaurantsRevenue',

@@ -19,25 +19,25 @@ import { PaginatorComponent } from '@shared/components/paginator/paginator.compo
 import { connectResource, createResource } from '@shared/models/resource'
 import { AppDatePipe } from '@shared/pipes/app-date.pipe'
 import { MoneyPipe } from '@shared/pipes/money.pipe'
-import { REVENUE_API } from '../revenue-api'
+import type { RevenueQuery } from '../../revenue/revenue-api.types'
+import { DATA_QUALITY_API } from '../data-quality-api'
 import {
   DataQualityCode,
-  DataQualityItemsPage,
-  RevenueQuery
-} from '../revenue-api.types'
+  DataQualityItemsPage
+} from '../data-quality-api.types'
 import {
   DATA_QUALITY_DETAIL_CODES,
   itemDetail,
   itemStatusKey,
   shortPaymentId
-} from '../revenue.mappers'
+} from '../data-quality.mappers'
 
 const DIALOG_PAGE_SIZE = 10
 
 /**
  * The payments behind one data quality check, paged. Loads its own page
- * (loading, empty, error with Retry) straight from the revenue API, so a
- * failure here never touches the rest of the revenue page. Everything is
+ * (loading, empty, error with Retry) straight from the data quality API, so a
+ * failure here never touches the rest of the data quality page. Everything is
  * rendered as plain text.
  */
 @Component({
@@ -56,7 +56,7 @@ const DIALOG_PAGE_SIZE = 10
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DataQualityItemsDialogComponent {
-  private readonly api = inject(REVENUE_API)
+  private readonly api = inject(DATA_QUALITY_API)
   private readonly destroyRef = inject(DestroyRef)
   private sub: Subscription | null = null
 

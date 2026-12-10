@@ -5,15 +5,15 @@ import { Observable, of, throwError } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
 import ar from '../../../../assets/i18n/ar.json'
 import en from '../../../../assets/i18n/en.json'
-import { REVENUE_API } from '../revenue-api'
+import { DATA_QUALITY_API } from '../data-quality-api'
 import {
+  DataQualityApi,
   DataQualityCode,
   DataQualityItem,
   DataQualityItemsPage,
   DataQualityItemsQuery,
-  RevenueApi,
   RevenueDataQuality
-} from '../revenue-api.types'
+} from '../data-quality-api.types'
 import { DataQualityCardComponent } from './data-quality-card.component'
 
 const report: RevenueDataQuality = {
@@ -98,7 +98,7 @@ describe('DataQualityCardComponent', () => {
         calls.push({ code, query })
         return itemsFn(code, query)
       }
-    } as unknown as RevenueApi
+    } as unknown as DataQualityApi
     TestBed.configureTestingModule({
       imports: [
         DataQualityCardComponent,
@@ -109,7 +109,7 @@ describe('DataQualityCardComponent', () => {
       ],
       providers: [
         provideNoopAnimations(),
-        { provide: REVENUE_API, useValue: api }
+        { provide: DATA_QUALITY_API, useValue: api }
       ]
     })
     fixture = TestBed.createComponent(DataQualityCardComponent)

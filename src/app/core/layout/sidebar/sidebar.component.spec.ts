@@ -49,6 +49,7 @@ describe('SidebarComponent', () => {
         provideRouter(
           [
             'revenue',
+            'data-quality',
             'restaurants-revenue',
             'users',
             'platform-staff',
@@ -72,10 +73,11 @@ describe('SidebarComponent', () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it('lists the six pages in order', async () => {
+  it('lists the seven pages in order', async () => {
     await create()
     expect(links().map((a) => a.textContent?.trim())).toEqual([
       'Revenue',
+      'Data quality',
       'Restaurants revenue',
       'Restaurant owners',
       'Platform staff',
@@ -84,6 +86,7 @@ describe('SidebarComponent', () => {
     ])
     expect(links().map((a) => a.getAttribute('href'))).toEqual([
       '/revenue',
+      '/data-quality',
       '/restaurants-revenue',
       '/users',
       '/platform-staff',
@@ -157,7 +160,7 @@ describe('SidebarComponent', () => {
     fixture.componentRef.setInput('mobileOpen', true)
     await fixture.whenStable()
 
-    links()[2].click()
+    links()[3].click()
     await fixture.whenStable()
     expect(router.url).toBe('/users')
     expect(fixture.componentInstance.mobileOpen()).toBe(false)

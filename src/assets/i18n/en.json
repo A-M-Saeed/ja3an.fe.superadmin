@@ -97,6 +97,7 @@
   "SHELL": {
     "nav": {
       "revenue": "Revenue",
+      "dataQuality": "Data quality",
       "restaurantsRevenue": "Restaurants revenue",
       "users": "Restaurant owners",
       "platformStaff": "Platform staff",
@@ -327,94 +328,96 @@
         "unknown": "Unknown"
       }
     },
-    "dataQuality": {
-      "title": "Data quality",
-      "allClear": "All checks passed. No data issues found.",
-      "issues": "{{count}} data issues found",
-      "allTime": "All time, not limited to the selected period",
-      "scopePeriod": "Only payments paid inside the selected period are checked.",
-      "scopeAllTime": "All payments ever recorded are checked, whatever period is selected.",
-      "viewItems": "View affected payments",
-      "explain": {
-        "what": "What it means",
-        "why": "Why it matters",
-        "scope": "What is checked",
-        "todo": "What to do"
-      },
-      "items": {
-        "title": "Affected payments: {{check}}",
-        "paymentId": "Payment",
-        "restaurant": "Restaurant",
-        "amount": "Amount",
-        "subtotal": "Subtotal",
-        "tax": "Tax",
-        "status": "Status",
-        "paidAt": "Paid on",
-        "createdAt": "Created on",
-        "detail": "Detail",
-        "noPaidDate": "No paid date",
-        "noCurrency": "No currency",
-        "invoice": "Invoice",
-        "noInvoice": "No invoice",
-        "empty": "No affected payments were found for this check.",
-        "statuses": {
-          "paid": "Paid",
-          "pending": "Pending",
-          "failed": "Failed",
-          "cancelled": "Cancelled",
-          "refunded": "Refunded"
-        }
-      },
-      "checks": {
-        "taxMismatch": {
-          "title": "Amounts that do not add up",
-          "hint": "Subtotal plus tax differs from the payment amount.",
-          "what": "A payment where the subtotal plus the tax is not equal to the payment amount (compared to 2 decimals).",
-          "why": "Revenue excluding VAT and VAT are sums of the stored subtotal and tax of each payment. When they do not add up to the amount charged, those two figures can be wrong for these payments.",
-          "todo": "Ask the backend team to review these payments and correct the stored values."
-        },
-        "taxRateNot14": {
-          "title": "Tax rate is not 14%",
-          "hint": "Payments whose stored tax rate differs from 14%.",
-          "what": "A payment whose stored tax rate is not 14%, or, when no rate is stored, whose tax is not the standard 14% share of the amount.",
-          "why": "Revenue excluding VAT and VAT are taken from the stored values, so a different rate can distort them for these payments.",
-          "todo": "Ask the backend team to review these payments and confirm the right tax rate."
-        },
-        "restaurantMissing": {
-          "title": "Restaurant not found",
-          "hint": "Payments linked to a restaurant that no longer exists.",
-          "what": "A payment that belongs to a restaurant that was deleted or is unknown to the system.",
-          "why": "The payment still counts in the revenue totals, but it cannot be shown under a restaurant name, so restaurant views may not account for it.",
-          "todo": "Ask the backend team to review these payments and link them to the right restaurant or confirm they can be ignored."
-        },
-        "paidWithoutPaidAt": {
-          "title": "Paid with no payment date",
-          "hint": "Paid payments without a paid date. Legacy data only.",
-          "what": "A payment marked as paid that has no paid date.",
-          "why": "Revenue is grouped by the paid date, so period totals and charts may leave this payment out or place it in the wrong period.",
-          "todo": "Ask the backend team to review these payments and fill in the missing paid dates."
-        },
-        "nonEgpOrEmptyCurrency": {
-          "title": "Currency is not EGP",
-          "hint": "Payments with another currency or no currency.",
-          "what": "A payment whose currency is empty or anything other than EGP.",
-          "why": "The revenue figures are in EGP, so these payments may be left out of the EGP totals or counted at the wrong value.",
-          "todo": "Ask the backend team to review these payments and correct the currency."
-        },
-        "duplicateInvoiceRows": {
-          "title": "Duplicate invoice rows",
-          "hint": "More than one row exists for the same invoice.",
-          "what": "The same invoice is recorded in more than one payment row. The count is the number of extra rows.",
-          "why": "Revenue may be counted twice for the same invoice, so the totals can be too high.",
-          "todo": "Ask the backend team to review these payments and remove the duplicated rows."
-        }
-      }
-    },
     "paymentTypes": {
       "newSubscription": "New subscription",
       "renewal": "Renewal",
       "planChange": "Plan change",
       "addOn": "Add-on"
+    }
+  },
+  "DATA_QUALITY": {
+    "title": "Data quality",
+    "subtitle": "Checks on the payments ledger. Period checks follow the selected period.",
+    "allClear": "All checks passed. No data issues found.",
+    "issues": "{{count}} data issues found",
+    "allTime": "All time, not limited to the selected period",
+    "scopePeriod": "Only payments paid inside the selected period are checked.",
+    "scopeAllTime": "All payments ever recorded are checked, whatever period is selected.",
+    "viewItems": "View affected payments",
+    "explain": {
+      "what": "What it means",
+      "why": "Why it matters",
+      "scope": "What is checked",
+      "todo": "What to do"
+    },
+    "items": {
+      "title": "Affected payments: {{check}}",
+      "paymentId": "Payment",
+      "restaurant": "Restaurant",
+      "noRestaurantName": "Restaurant not found",
+      "amount": "Amount",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "status": "Status",
+      "paidAt": "Paid on",
+      "createdAt": "Created on",
+      "detail": "Detail",
+      "noPaidDate": "No paid date",
+      "noCurrency": "No currency",
+      "invoice": "Invoice",
+      "noInvoice": "No invoice",
+      "empty": "No affected payments were found for this check.",
+      "statuses": {
+        "paid": "Paid",
+        "pending": "Pending",
+        "failed": "Failed",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded"
+      }
+    },
+    "checks": {
+      "taxMismatch": {
+        "title": "Amounts that do not add up",
+        "hint": "Subtotal plus tax differs from the payment amount.",
+        "what": "A payment where the subtotal plus the tax is not equal to the payment amount (compared to 2 decimals).",
+        "why": "Revenue excluding VAT and VAT are sums of the stored subtotal and tax of each payment. When they do not add up to the amount charged, those two figures can be wrong for these payments.",
+        "todo": "Ask the backend team to review these payments and correct the stored values."
+      },
+      "taxRateNot14": {
+        "title": "Tax rate is not 14%",
+        "hint": "Payments whose stored tax rate differs from 14%.",
+        "what": "A payment whose stored tax rate is not 14%, or, when no rate is stored, whose tax is not the standard 14% share of the amount.",
+        "why": "Revenue excluding VAT and VAT are taken from the stored values, so a different rate can distort them for these payments.",
+        "todo": "Ask the backend team to review these payments and confirm the right tax rate."
+      },
+      "restaurantMissing": {
+        "title": "Restaurant not found",
+        "hint": "Payments linked to a restaurant that no longer exists.",
+        "what": "A payment that belongs to a restaurant that was deleted or is unknown to the system.",
+        "why": "The payment still counts in the revenue totals, but it cannot be shown under a restaurant name, so restaurant views may not account for it.",
+        "todo": "Ask the backend team to review these payments and link them to the right restaurant or confirm they can be ignored."
+      },
+      "paidWithoutPaidAt": {
+        "title": "Paid with no payment date",
+        "hint": "Paid payments without a paid date. Legacy data only.",
+        "what": "A payment marked as paid that has no paid date.",
+        "why": "Revenue is grouped by the paid date, so period totals and charts may leave this payment out or place it in the wrong period.",
+        "todo": "Ask the backend team to review these payments and fill in the missing paid dates."
+      },
+      "nonEgpOrEmptyCurrency": {
+        "title": "Currency is not EGP",
+        "hint": "Payments with another currency or no currency.",
+        "what": "A payment whose currency is empty or anything other than EGP.",
+        "why": "The revenue figures are in EGP, so these payments may be left out of the EGP totals or counted at the wrong value.",
+        "todo": "Ask the backend team to review these payments and correct the currency."
+      },
+      "duplicateInvoiceRows": {
+        "title": "Duplicate invoice rows",
+        "hint": "More than one row exists for the same invoice.",
+        "what": "The same invoice is recorded in more than one payment row. The count is the number of extra rows.",
+        "why": "Revenue may be counted twice for the same invoice, so the totals can be too high.",
+        "todo": "Ask the backend team to review these payments and remove the duplicated rows."
+      }
     }
   },
   "VIZ": {

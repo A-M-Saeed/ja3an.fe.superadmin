@@ -10,7 +10,6 @@ import { BarChartComponent } from '@shared/components/bar-chart/bar-chart.compon
 import { LineChartComponent } from '@shared/components/line-chart/line-chart.component'
 import { PeriodFilterComponent } from '@shared/components/period-filter/period-filter.component'
 import { VizCardComponent } from '@shared/components/viz-card/viz-card.component'
-import { DataQualityCardComponent } from './data-quality-card/data-quality-card.component'
 import { FailedAttemptsCardComponent } from './failed-attempts-card/failed-attempts-card.component'
 import { RevenueFiguresComponent } from './revenue-figures/revenue-figures.component'
 import {
@@ -29,7 +28,6 @@ type Texts = Record<string, unknown>
   selector: 'app-revenue-page',
   imports: [
     BarChartComponent,
-    DataQualityCardComponent,
     FailedAttemptsCardComponent,
     LineChartComponent,
     PeriodFilterComponent,

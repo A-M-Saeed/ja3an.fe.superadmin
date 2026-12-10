@@ -12,14 +12,16 @@ import { ButtonModule } from 'primeng/button'
 import { ListStateComponent } from '@shared/components/list-state/list-state.component'
 import type { ResourceStatus } from '@shared/models/resource'
 import { MoneyPipe } from '@shared/pipes/money.pipe'
-import type { DataQualityCode, RevenueDataQuality } from '../revenue-api.types'
-import { toDataQualityView } from '../revenue.mappers'
+import type {
+  DataQualityCode,
+  RevenueDataQuality
+} from '../data-quality-api.types'
+import { toDataQualityView } from '../data-quality.mappers'
 import { DataQualityItemsDialogComponent } from './data-quality-items-dialog.component'
 
 /**
  * Data quality checks of the payments ledger. All clear is the good state; any
- * count above zero is a warning with the total. Independent of the rest of the
- * page: its own skeleton, error and Retry.
+ * count above zero is a warning with the total. Its own skeleton, error and Retry.
  */
 @Component({
   selector: 'app-data-quality-card',

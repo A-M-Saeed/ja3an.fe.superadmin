@@ -32,7 +32,7 @@ src/app/
   core/
     auth/                 session, token + refresh, guards (auth, guest, platform), login helpers, auth API
     http/                 interceptors, Result envelope + paging + error mapping, loading service
-    layout/               shell, sidebar, header, profile menu, notification bell, nav-items.ts (the five pages)
+    layout/               shell, sidebar, header, profile menu, notification bell, nav-items.ts (the seven pages)
     notifications/        inbox store, MQTT realtime (lazy mqtt chunk), notification targets
     restaurant-options/   shared restaurant-options domain (picker data, Arabic-normalised search)
     lookups/              shared lookups domain and store (lookup labels)
@@ -46,7 +46,7 @@ src/app/
     models/, pipes/       period model; money, compactNumber, appDate, kmFromMetres pipes (Latin digits)
     services/             toaster, confirm
     unsaved-changes/      leave-page and unsaved-work guard
-  pages/                  revenue, restaurants-revenue, users, restaurants (list, details, edit), support-requests, login, not-found
+  pages/                  revenue, data-quality, restaurants-revenue, users, restaurants (list, details, edit), support-requests, login, not-found
                           each page owns its API domain: <page>-api.types.ts, -http.service.ts, mock/, -api.ts (token), -mock-active.ts, store, routes
 src/assets/i18n/{ar,en}.json
 src/environments/   environment.ts (local), .dev.ts, .prod.ts, app-version.ts

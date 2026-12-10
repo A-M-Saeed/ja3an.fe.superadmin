@@ -67,6 +67,8 @@ All are `PlatformAdministration` reads except #38 and #39 (`ManagePlatformUsers`
 | 39  | PUT `SuperAdmin/Users/{id}/PlatformRole`          | n/a   | `proposed/users-split.md:96`                        | Proposed, decisions applied |
 | 40  | GET `SuperAdmin/Revenue/DataQuality/{code}/Items` | n/a   | `proposed/revenue-data-quality-and-failures.md:112` | Proposed, decisions applied |
 
+**Data quality page:** #31 and #40 are now consumed by the standalone Data quality page (`/data-quality`, own sidebar item), no longer by the Revenue page. The routes and the contract are unchanged.
+
 Phase applies to the platform dashboard only: phase 1 is the minimum for the Restaurants revenue page to show real numbers (#32, #36); phase 2 fills the remaining cards (#33, #34, #35).
 
 ## Not numbered

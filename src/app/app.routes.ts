@@ -52,6 +52,13 @@ export const routes: Routes = [
           import('@pages/revenue/revenue.routes').then((m) => m.REVENUE_ROUTES)
       },
       {
+        path: 'data-quality',
+        loadChildren: () =>
+          import('@pages/data-quality/data-quality.routes').then(
+            (m) => m.DATA_QUALITY_ROUTES
+          )
+      },
+      {
         path: 'restaurants-revenue',
         loadChildren: () =>
           import('@pages/restaurants-revenue/restaurants-revenue.routes').then(

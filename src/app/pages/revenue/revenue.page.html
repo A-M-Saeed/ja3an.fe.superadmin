@@ -53,10 +53,4 @@
       }
     </app-viz-card>
   </div>
-
-  <app-data-quality-card
-    [report]="store.dataQuality().data"
-    [status]="store.dataQuality().status"
-    [errorCode]="store.dataQuality().errorCode"
-    (retry)="store.retryDataQuality()" />
 </section>

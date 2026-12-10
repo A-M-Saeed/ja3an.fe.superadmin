@@ -8,12 +8,7 @@ import { LineChartComponent } from '@shared/components/line-chart/line-chart.com
 import ar from '../../../assets/i18n/ar.json'
 import en from '../../../assets/i18n/en.json'
 import { REVENUE_API } from './revenue-api'
-import {
-  RevenueApi,
-  RevenueDataQuality,
-  RevenueSeries,
-  RevenueSummary
-} from './revenue-api.types'
+import { RevenueApi, RevenueSeries, RevenueSummary } from './revenue-api.types'
 import { RevenuePageComponent } from './revenue.page'
 import { RevenueStore } from './revenue.store'
 
@@ -69,45 +64,6 @@ const summary: RevenueSummary = {
   }
 }
 
-const quality = (count: number): RevenueDataQuality => ({
-  from: '2026-10-30',
-  to: '2026-11-28',
-  currency: 'EGP',
-  checks: [
-    { code: 'taxMismatch', count: 0, amountAffected: 0, scope: 'period' },
-    {
-      code: 'taxRateNot14',
-      count,
-      amountAffected: count * 57,
-      scope: 'period'
-    },
-    {
-      code: 'restaurantMissing',
-      count: 0,
-      amountAffected: 0,
-      scope: 'allTime'
-    },
-    {
-      code: 'paidWithoutPaidAt',
-      count: 0,
-      amountAffected: 0,
-      scope: 'allTime'
-    },
-    {
-      code: 'nonEgpOrEmptyCurrency',
-      count: 0,
-      amountAffected: 0,
-      scope: 'period'
-    },
-    {
-      code: 'duplicateInvoiceRows',
-      count: 0,
-      amountAffected: 0,
-      scope: 'allTime'
-    }
-  ]
-})
-
 const series: RevenueSeries = {
   granularity: 'day',
   currency: 'EGP',
@@ -140,11 +96,7 @@ describe('RevenuePageComponent', () => {
   async function render(over: Partial<RevenueApi> = {}): Promise<void> {
     api = {
       getSummary: over.getSummary ?? (() => of(summary)),
-      getSeries: over.getSeries ?? (() => of(series)),
-      getDataQuality: over.getDataQuality ?? (() => of(quality(2))),
-      getDataQualityItems:
-        over.getDataQualityItems ??
-        (() => of({ items: [], pageNumber: 1, pageSize: 10, totalCount: 0 }))
+      getSeries: over.getSeries ?? (() => of(series))
     }
     TestBed.configureTestingModule({
       imports: [
@@ -338,64 +290,8 @@ describe('RevenuePageComponent', () => {
     })
   })
 
-  describe('data quality card', () => {
-    const card = (): HTMLElement =>
-      el().querySelector('app-data-quality-card') as HTMLElement
-
-    it('warns with the total issue count and each check with its amount', async () => {
-      await render()
-      const text = (card().textContent ?? '').replace(/\s+/g, ' ')
-      expect(text).toContain('2 data issues found')
-      expect(text).toContain('Tax rate is not 14%')
-      expect(text).toContain('114.00 EGP')
-      expect(card().querySelectorAll('li')).toHaveLength(6)
-    })
-
-    it('marks all-time checks with a note', async () => {
-      await render()
-      const items = Array.from(card().querySelectorAll('li'))
-      const withNote = items.filter((li) =>
-        (li.textContent ?? '').includes('All time')
-      )
-      expect(withNote).toHaveLength(3)
-    })
-
-    it('flagged rows expand an explanation; clear rows are not buttons', async () => {
-      await render()
-      const buttons = card().querySelectorAll('button.dq__row')
-      expect(buttons).toHaveLength(1)
-      ;(buttons[0] as HTMLButtonElement).click()
-      await settle()
-      expect(buttons[0].getAttribute('aria-expanded')).toBe('true')
-      expect(card().textContent).toContain('What to do')
-      expect(card().textContent).toContain('View affected payments')
-    })
-
-    it('shows the good state when every check is clear', async () => {
-      await render({ getDataQuality: () => of(quality(0)) })
-      expect(card().textContent).toContain('All checks passed')
-      expect(card().textContent).not.toMatch(/\d+ data issues found/)
-    })
-
-    it('a failure shows its own error and Retry and leaves the rest of the page', async () => {
-      let fail = true
-      await render({
-        getDataQuality: (): Observable<RevenueDataQuality> =>
-          fail
-            ? throwError(() => new ApiError({ status: 500, code: 'Server' }))
-            : of(quality(0))
-      })
-      expect(card().querySelector('[role="alert"]')).not.toBeNull()
-      expect(tiles()[0]).toContain('1,140.00 EGP')
-      expect(el().querySelector('.stub-line')).not.toBeNull()
-      expect(
-        el().querySelector('app-failed-attempts-card [role="alert"]')
-      ).toBeNull()
-      const retry = card().querySelector('button') as HTMLButtonElement
-      fail = false
-      retry.click()
-      await settle()
-      expect(card().textContent).toContain('All checks passed')
-    })
+  it('has no data quality card (it moved to its own page)', async () => {
+    await render()
+    expect(el().querySelector('app-data-quality-card')).toBeNull()
   })
 })

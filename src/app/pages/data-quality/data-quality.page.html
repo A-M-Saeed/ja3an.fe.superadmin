@@ -1,0 +1,17 @@
+<section class="dqp" *transloco="let t">
+  <header class="dqp__head">
+    <h1 class="dqp__title">{{ t('DATA_QUALITY.title') }}</h1>
+    <p class="dqp__subtitle">{{ t('DATA_QUALITY.subtitle') }}</p>
+  </header>
+
+  <app-period-filter
+    [period]="store.period()"
+    [serverErrorCode]="store.serverErrorCode()"
+    (periodChange)="store.setPeriod($event)" />
+
+  <app-data-quality-card
+    [report]="store.dataQuality().data"
+    [status]="store.dataQuality().status"
+    [errorCode]="store.dataQuality().errorCode"
+    (retry)="store.retry()" />
+</section>

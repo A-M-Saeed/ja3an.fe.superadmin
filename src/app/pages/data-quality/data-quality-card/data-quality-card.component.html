@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
-  <section class="dq" [attr.aria-label]="t('REVENUE.dataQuality.title')">
-    <h2 class="dq__title">{{ t('REVENUE.dataQuality.title') }}</h2>
+  <section class="dq" [attr.aria-label]="t('DATA_QUALITY.title')">
+    <h2 class="dq__title">{{ t('DATA_QUALITY.title') }}</h2>
     <app-list-state
       [status]="status()"
       [hasData]="report() !== null"
@@ -13,12 +13,12 @@
         @if (v.allClear) {
           <p class="dq__banner dq__banner--ok" role="status">
             <i class="pi pi-check-circle" aria-hidden="true"></i>
-            {{ t('REVENUE.dataQuality.allClear') }}
+            {{ t('DATA_QUALITY.allClear') }}
           </p>
         } @else {
           <p class="dq__banner dq__banner--warn" role="status">
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-            {{ t('REVENUE.dataQuality.issues', { count: v.totalIssues }) }}
+            {{ t('DATA_QUALITY.issues', { count: v.totalIssues }) }}
           </p>
         }
         <ul class="dq__list">
@@ -47,33 +47,29 @@
                     [attr.id]="'dq-panel-' + c.code"
                     [attr.aria-labelledby]="'dq-toggle-' + c.code">
                     <dl class="dq__explain">
-                      <dt>{{ t('REVENUE.dataQuality.explain.what') }}</dt>
+                      <dt>{{ t('DATA_QUALITY.explain.what') }}</dt>
                       <dd>
-                        {{
-                          t('REVENUE.dataQuality.checks.' + c.code + '.what')
-                        }}
+                        {{ t('DATA_QUALITY.checks.' + c.code + '.what') }}
                       </dd>
-                      <dt>{{ t('REVENUE.dataQuality.explain.why') }}</dt>
+                      <dt>{{ t('DATA_QUALITY.explain.why') }}</dt>
                       <dd>
-                        {{ t('REVENUE.dataQuality.checks.' + c.code + '.why') }}
+                        {{ t('DATA_QUALITY.checks.' + c.code + '.why') }}
                       </dd>
-                      <dt>{{ t('REVENUE.dataQuality.explain.scope') }}</dt>
+                      <dt>{{ t('DATA_QUALITY.explain.scope') }}</dt>
                       <dd>
                         {{
                           c.scope === 'allTime'
-                            ? t('REVENUE.dataQuality.scopeAllTime')
-                            : t('REVENUE.dataQuality.scopePeriod')
+                            ? t('DATA_QUALITY.scopeAllTime')
+                            : t('DATA_QUALITY.scopePeriod')
                         }}
                       </dd>
-                      <dt>{{ t('REVENUE.dataQuality.explain.todo') }}</dt>
+                      <dt>{{ t('DATA_QUALITY.explain.todo') }}</dt>
                       <dd>
-                        {{
-                          t('REVENUE.dataQuality.checks.' + c.code + '.todo')
-                        }}
+                        {{ t('DATA_QUALITY.checks.' + c.code + '.todo') }}
                       </dd>
                     </dl>
                     <p-button
-                      [label]="t('REVENUE.dataQuality.viewItems')"
+                      [label]="t('DATA_QUALITY.viewItems')"
                       icon="pi pi-list"
                       severity="secondary"
                       [outlined]="true"
@@ -97,13 +93,13 @@
   <ng-template #rowBody let-c>
     <div class="dq__text">
       <span class="dq__name">{{
-        t('REVENUE.dataQuality.checks.' + c.code + '.title')
+        t('DATA_QUALITY.checks.' + c.code + '.title')
       }}</span>
       <span class="dq__hint">{{
-        t('REVENUE.dataQuality.checks.' + c.code + '.hint')
+        t('DATA_QUALITY.checks.' + c.code + '.hint')
       }}</span>
       @if (c.scope === 'allTime') {
-        <span class="dq__scope">{{ t('REVENUE.dataQuality.allTime') }}</span>
+        <span class="dq__scope">{{ t('DATA_QUALITY.allTime') }}</span>
       }
     </div>
     <div class="dq__figures">

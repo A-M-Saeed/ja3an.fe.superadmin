@@ -8,10 +8,8 @@
     [dismissableMask]="true"
     [style]="{ width: '60rem', maxWidth: '96vw' }"
     [header]="
-      t('REVENUE.dataQuality.items.title', {
-        check: code()
-          ? t('REVENUE.dataQuality.checks.' + code() + '.title')
-          : ''
+      t('DATA_QUALITY.items.title', {
+        check: code() ? t('DATA_QUALITY.checks.' + code() + '.title') : ''
       })
     ">
     <div class="dqi">
@@ -20,7 +18,7 @@
         [hasData]="items().data !== null"
         [isEmpty]="isEmpty()"
         [errorCode]="items().errorCode"
-        [emptyText]="t('REVENUE.dataQuality.items.empty')"
+        [emptyText]="t('DATA_QUALITY.items.empty')"
         [skeletonRows]="5"
         [compact]="true"
         (retry)="retry()">
@@ -30,30 +28,30 @@
               <thead>
                 <tr>
                   <th scope="col">
-                    {{ t('REVENUE.dataQuality.items.paymentId') }}
+                    {{ t('DATA_QUALITY.items.paymentId') }}
                   </th>
                   <th scope="col">
-                    {{ t('REVENUE.dataQuality.items.restaurant') }}
+                    {{ t('DATA_QUALITY.items.restaurant') }}
                   </th>
                   <th scope="col">
-                    {{ t('REVENUE.dataQuality.items.amount') }}
+                    {{ t('DATA_QUALITY.items.amount') }}
                   </th>
                   <th scope="col">
-                    {{ t('REVENUE.dataQuality.items.subtotal') }}
+                    {{ t('DATA_QUALITY.items.subtotal') }}
                   </th>
-                  <th scope="col">{{ t('REVENUE.dataQuality.items.tax') }}</th>
+                  <th scope="col">{{ t('DATA_QUALITY.items.tax') }}</th>
                   <th scope="col">
-                    {{ t('REVENUE.dataQuality.items.status') }}
-                  </th>
-                  <th scope="col">
-                    {{ t('REVENUE.dataQuality.items.paidAt') }}
+                    {{ t('DATA_QUALITY.items.status') }}
                   </th>
                   <th scope="col">
-                    {{ t('REVENUE.dataQuality.items.createdAt') }}
+                    {{ t('DATA_QUALITY.items.paidAt') }}
+                  </th>
+                  <th scope="col">
+                    {{ t('DATA_QUALITY.items.createdAt') }}
                   </th>
                   @if (showDetail()) {
                     <th scope="col">
-                      {{ t('REVENUE.dataQuality.items.detail') }}
+                      {{ t('DATA_QUALITY.items.detail') }}
                     </th>
                   }
                 </tr>
@@ -71,7 +69,7 @@
                         {{ item.restaurantName }}
                       } @else {
                         <span class="dqi__muted">{{
-                          t('REVENUE.failures.noRestaurantName')
+                          t('DATA_QUALITY.items.noRestaurantName')
                         }}</span>
                       }
                     </td>
@@ -90,7 +88,7 @@
                     </td>
                     <td>
                       @if (statusKey(item.status); as key) {
-                        {{ t('REVENUE.dataQuality.items.statuses.' + key) }}
+                        {{ t('DATA_QUALITY.items.statuses.' + key) }}
                       } @else {
                         {{ item.status }}
                       }
@@ -102,7 +100,7 @@
                         }}</bdi>
                       } @else {
                         <span class="dqi__muted">{{
-                          t('REVENUE.dataQuality.items.noPaidDate')
+                          t('DATA_QUALITY.items.noPaidDate')
                         }}</span>
                       }
                     </td>
@@ -119,14 +117,14 @@
                               <bdi dir="ltr">{{ d.value }}</bdi>
                             }
                             @case ('noCurrency') {
-                              {{ t('REVENUE.dataQuality.items.noCurrency') }}
+                              {{ t('DATA_QUALITY.items.noCurrency') }}
                             }
                             @case ('invoice') {
-                              {{ t('REVENUE.dataQuality.items.invoice') }}
+                              {{ t('DATA_QUALITY.items.invoice') }}
                               <bdi dir="ltr">{{ d.value }}</bdi>
                             }
                             @case ('noInvoice') {
-                              {{ t('REVENUE.dataQuality.items.noInvoice') }}
+                              {{ t('DATA_QUALITY.items.noInvoice') }}
                             }
                           }
                         }
