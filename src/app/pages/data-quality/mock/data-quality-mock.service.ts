@@ -160,7 +160,9 @@ export class DataQualityMockService implements DataQualityApi {
           ...CHECK_META[code],
           entity: DATA_QUALITY_ENTITY_OF[code],
           count: rows.length,
-          amountAffected: toMoney(rows.reduce((a, r) => a + cents(r.amount), 0))
+          amountAffected: toMoney(
+            rows.reduce((a, r) => a + cents(r.amount ?? 0), 0)
+          )
         }
       }
       return {

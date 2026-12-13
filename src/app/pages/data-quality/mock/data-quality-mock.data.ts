@@ -291,7 +291,7 @@ export function generateDataQualitySeed(seedDate: string): DataQualitySeed {
     {
       purchaseId: 'purch-0001',
       restaurant: 2,
-      kind: 'Branch',
+      kind: 'Branches',
       count: 2,
       planName: 'Pro',
       status: 'Pending',
@@ -301,7 +301,7 @@ export function generateDataQualitySeed(seedDate: string): DataQualitySeed {
     {
       purchaseId: 'purch-0002',
       restaurant: 10,
-      kind: 'Staff',
+      kind: 'Upgrade',
       count: 5,
       planName: 'Basic',
       status: 'Failed',
@@ -312,7 +312,7 @@ export function generateDataQualitySeed(seedDate: string): DataQualitySeed {
     {
       purchaseId: 'purch-0003',
       restaurant: 8,
-      kind: 'Branch',
+      kind: 'Branches',
       count: 1,
       planName: 'Pro',
       status: 'Pending',
@@ -322,7 +322,7 @@ export function generateDataQualitySeed(seedDate: string): DataQualitySeed {
     {
       purchaseId: 'purch-0004',
       restaurant: 9,
-      kind: 'Staff',
+      kind: 'Mobile',
       count: 3,
       planName: 'Basic',
       status: 'Pending',
@@ -332,7 +332,7 @@ export function generateDataQualitySeed(seedDate: string): DataQualitySeed {
     {
       purchaseId: 'purch-0005',
       restaurant: 2,
-      kind: 'Branch',
+      kind: 'Branches',
       count: 1,
       planName: 'Pro',
       status: 'Completed',
@@ -907,6 +907,8 @@ export function webhookItemRows(seed: DataQualitySeed): DataQualityItem[] {
       eventId: e.eventId,
       eventType: e.eventType,
       source: e.source,
+      // The backend sends createdAt equal to receivedAt on a webhook event.
+      createdAt: ISO(now, e.receivedMinutesAgo),
       receivedAt: ISO(now, e.receivedMinutesAgo),
       processedAt:
         e.processedMinutesAgo === null ? null : ISO(now, e.processedMinutesAgo),

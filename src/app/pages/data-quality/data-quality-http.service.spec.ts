@@ -2,6 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
 import { firstValueFrom } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
+import { environment } from '@environment/environment'
 import {
   KEEP_HTTP_ERROR,
   LONG_TIMEOUT,
@@ -11,7 +12,7 @@ import {
   DATA_QUALITY_ROUTE,
   dataQualityItemsRoute
 } from './data-quality-routes'
-import { itemsPage, report } from './testing/data-quality-fixtures'
+import { item, itemsPage, report } from './testing/data-quality-fixtures'
 import { DataQualityHttpService } from './data-quality-http.service'
 
 const ok = <T>(value: T) => ({
@@ -47,6 +48,80 @@ describe('DataQualityHttpService', () => {
     expect(req.request.context.get(SKIP_RETRY)).toBe(true)
     req.flush(ok(value))
     expect(await p).toEqual(value)
+  })
+
+  it('builds the URL from environment.APIUrl and the query params', () => {
+    firstValueFrom(svc.getDataQuality(q)).catch(() => undefined)
+    const req = http.expectOne((r) => r.url.endsWith('/DataQuality'))
+    expect(req.request.urlWithParams).toBe(
+      `${environment.APIUrl}SuperAdmin/Revenue/DataQuality?from=2026-10-30&to=2026-11-28`
+    )
+    req.flush(ok(report()))
+  })
+
+  it('builds the Items URL with the code, range and paging', () => {
+    firstValueFrom(
+      svc.getDataQualityItems('webhookEventFailed', {
+        ...q,
+        pageNumber: 3,
+        pageSize: 25
+      })
+    ).catch(() => undefined)
+    const req = http.expectOne((r) => r.url.includes('/Items'))
+    expect(req.request.urlWithParams).toBe(
+      `${environment.APIUrl}SuperAdmin/Revenue/DataQuality/webhookEventFailed/Items?from=2026-10-30&to=2026-11-28&pageNumber=3&pageSize=25`
+    )
+    req.flush(ok(itemsPage([])))
+  })
+
+  it('unwraps res.value for the Items call (rows keep their nulls and zeros)', async () => {
+    const value = itemsPage([
+      item({
+        entity: 'session',
+        paymentId: null,
+        amount: 0,
+        subtotal: 0,
+        tax: 0
+      })
+    ])
+    const p = firstValueFrom(
+      svc.getDataQualityItems('pendingTooLong', {
+        ...q,
+        pageNumber: 1,
+        pageSize: 10
+      })
+    )
+    http.expectOne((r) => r.url.includes('/Items')).flush(ok(value))
+    const page = await p
+    expect(page).toEqual(value)
+    expect(page.items[0].paymentId).toBeNull()
+    expect(page.items[0].amount).toBe(0)
+  })
+
+  it('maps a 200 envelope with isFailure to an ApiError', async () => {
+    const p = firstValueFrom(svc.getDataQuality(q))
+    http
+      .expectOne((r) => r.url.endsWith('/DataQuality'))
+      .flush({
+        isFailure: true,
+        isSuccess: false,
+        error: { code: 'SuperAdmin.Revenue.InvalidRange', message: '' },
+        validationErrors: [],
+        hasValidationErrors: false,
+        value: null
+      })
+    const e = (await p.catch((x: unknown) => x)) as ApiError
+    expect(e).toBeInstanceOf(ApiError)
+    expect(e.code).toBe('SuperAdmin.Revenue.InvalidRange')
+  })
+
+  it('maps a network failure to an ApiError', async () => {
+    const p = firstValueFrom(svc.getDataQuality(q))
+    http
+      .expectOne((r) => r.url.endsWith('/DataQuality'))
+      .error(new ProgressEvent('error'))
+    const e = (await p.catch((x: unknown) => x)) as ApiError
+    expect(e).toBeInstanceOf(ApiError)
   })
 
   it('keeps both route strings in one constant', () => {

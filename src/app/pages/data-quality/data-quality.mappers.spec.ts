@@ -4,8 +4,10 @@ import {
   GENERIC_ITEM_COLUMNS,
   ITEM_COLUMNS,
   SEVERITY_STYLES,
+  addonKindKey,
   cancelKindKey,
   changeKindKey,
+  hasLinkedAmount,
   isKnownEntity,
   isVisibleCheck,
   itemColumns,
@@ -15,6 +17,24 @@ import {
   toDataQualityView
 } from './data-quality.mappers'
 import { check, report } from './testing/data-quality-fixtures'
+
+describe('hasLinkedAmount', () => {
+  it('is false for a zero, null or missing amount, true otherwise', () => {
+    expect(hasLinkedAmount({ amount: 0 })).toBe(false)
+    expect(hasLinkedAmount({ amount: null })).toBe(false)
+    expect(hasLinkedAmount({ amount: undefined })).toBe(false)
+    expect(hasLinkedAmount({ amount: 114 })).toBe(true)
+  })
+})
+
+describe('addonKindKey', () => {
+  it('maps Branches, Mobile and Upgrade; unknown kinds fall back to raw text', () => {
+    expect(addonKindKey('Branches')).toBe('branches')
+    expect(addonKindKey('Mobile')).toBe('mobile')
+    expect(addonKindKey('Upgrade')).toBe('upgrade')
+    expect(addonKindKey('Something')).toBeNull()
+  })
+})
 
 describe('HIDDEN_CHECK_CODES', () => {
   it('lists the three removed checks', () => {
@@ -187,6 +207,9 @@ describe('data quality item helpers', () => {
 
   it('has columns for the three new entities, a variant for sessions without a payment and a generic fallback', () => {
     expect(ITEM_COLUMNS.webhookEvent).not.toContain('restaurant')
+    // receivedAt equals createdAt on a webhook row: one time column only.
+    expect(ITEM_COLUMNS.webhookEvent).toContain('receivedAt')
+    expect(ITEM_COLUMNS.webhookEvent).not.toContain('createdAt')
     expect(ITEM_COLUMNS.scheduledChange).toContain('linkedAmount')
     expect(ITEM_COLUMNS.cancellation).toContain('hasError')
     expect(itemColumns('session', 'pendingTooLong')).toBe(ITEM_COLUMNS.session)

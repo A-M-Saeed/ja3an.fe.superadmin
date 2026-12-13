@@ -29,8 +29,10 @@ import {
   DataQualityItemsPage
 } from '../data-quality-api.types'
 import {
+  addonKindKey,
   cancelKindKey,
   changeKindKey,
+  hasLinkedAmount,
   itemColumns,
   itemRailKey,
   itemStatusKey,
@@ -102,6 +104,8 @@ export class DataQualityItemsPanelComponent {
   protected readonly shortId = shortId
   protected readonly statusKey = itemStatusKey
   protected readonly railKey = itemRailKey
+  protected readonly addonKindKey = addonKindKey
+  protected readonly hasLinkedAmount = hasLinkedAmount
   protected readonly changeKindKey = changeKindKey
   protected readonly cancelKindKey = cancelKindKey
 

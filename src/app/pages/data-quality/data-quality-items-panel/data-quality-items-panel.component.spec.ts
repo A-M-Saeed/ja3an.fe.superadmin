@@ -239,6 +239,7 @@ describe('DataQualityItemsPanelComponent', () => {
             eventType: 'INVOICE_PAYMENT_SUCCESS',
             source: 'KillBill',
             status: 'Received',
+            createdAt: '2026-11-01T10:00:00Z',
             receivedAt: '2026-11-01T10:00:00Z',
             processedAt: null,
             ageMinutes: 90,
@@ -256,6 +257,7 @@ describe('DataQualityItemsPanelComponent', () => {
       'Age',
       'Notification id'
     ])
+    expect(headers()).not.toContain('Created on')
     const c = cells()
     expect(c[0]).toBe('INVOICE_PAYMENT_SUCCESS')
     expect(c[1]).toBe('KillBill')
@@ -365,7 +367,7 @@ describe('DataQualityItemsPanelComponent', () => {
           item({
             entity: 'addonPurchase',
             purchaseId: 'p1',
-            kind: 'Branch',
+            kind: 'Branches',
             count: 2,
             planName: 'Pro',
             expiresAt: '2026-11-01T10:00:00Z',
@@ -385,9 +387,75 @@ describe('DataQualityItemsPanelComponent', () => {
       'Linked payment amount'
     ])
     const c = cells()
-    expect(c.slice(1, 4)).toEqual(['Branch', '2', 'Pro'])
+    expect(c.slice(1, 4)).toEqual(['Branches', '2', 'Pro'])
     expect(c[5]).toBe('Failed')
     expect(c[6]).toBe('228.00 EGP')
+  })
+
+  it('add-on kinds: Upgrade has a label, an unknown kind shows raw text', async () => {
+    await render('addonPurchaseStuck', 'addonPurchase', () =>
+      of(
+        itemsPage([
+          item({ entity: 'addonPurchase', kind: 'Upgrade', amount: 0 }),
+          item({ entity: 'addonPurchase', kind: 'Mobile', amount: 0 }),
+          item({ entity: 'addonPurchase', kind: 'Brand New', amount: 0 })
+        ])
+      )
+    )
+    expect(cells(0)[1]).toBe('Upgrade')
+    expect(cells(1)[1]).toBe('Mobile')
+    expect(cells(2)[1]).toBe('Brand New')
+  })
+
+  it('shows Not available, not 0.00, for zero amounts without a linked invoice', async () => {
+    await render('scheduledChangeNotApplied', 'scheduledChange', () =>
+      of(
+        itemsPage([
+          item({
+            entity: 'scheduledChange',
+            kind: 'AddAddon',
+            invoiceId: 'inv-1',
+            paymentId: null,
+            amount: 114,
+            subtotal: 100,
+            tax: 14
+          }),
+          item({
+            entity: 'scheduledChange',
+            kind: 'PlanChange',
+            invoiceId: 'inv-1',
+            paymentId: null,
+            amount: 0,
+            subtotal: 0,
+            tax: 0
+          }),
+          item({
+            entity: 'scheduledChange',
+            invoiceId: null,
+            paymentId: null,
+            amount: 0,
+            subtotal: 0,
+            tax: 0
+          })
+        ])
+      )
+    )
+    expect(headers()).toContain('Linked payment amount')
+    const idx = headers().indexOf('Linked payment amount')
+    expect(cells(0)[idx]).toBe('114.00 EGP')
+    expect(cells(1)[idx]).toBe('Not available')
+    expect(cells(2)[idx]).toBe('Not available')
+  })
+
+  it('a session or purchase with a payment but a null paymentId still shows its amount', async () => {
+    await render('pendingTooLong', 'session', () =>
+      of(
+        itemsPage([
+          item({ entity: 'session', paymentId: null, amount: 57, rail: 'Card' })
+        ])
+      )
+    )
+    expect(cells()[4]).toBe('57.00 EGP')
   })
 
   it('pages on the server, offers 10/25/50 and keeps the size within 50', async () => {
@@ -517,6 +585,7 @@ describe('DataQualityItemsPanelComponent', () => {
             entity: 'session',
             sessionId: 's1',
             paymentId: null,
+            amount: 0,
             pendingSince: null,
             rail: null
           })
@@ -539,6 +608,7 @@ describe('DataQualityItemsPanelComponent', () => {
             entity: 'addonPurchase',
             purchaseId: 'p1',
             paymentId: null,
+            amount: 0,
             kind: null,
             count: null,
             planName: null,

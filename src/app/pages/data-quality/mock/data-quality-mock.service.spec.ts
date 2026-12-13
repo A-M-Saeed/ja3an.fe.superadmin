@@ -300,7 +300,7 @@ describe('DataQualityMockService', () => {
           const page = await items(code, q, 1, 50)
           expect(page.totalCount).toBe(check?.count)
           expect(page.items).toHaveLength(check?.count ?? -1)
-          const sum = page.items.reduce((a, i) => a + c(i.amount), 0)
+          const sum = page.items.reduce((a, i) => a + c(i.amount ?? 0), 0)
           expect(sum).toBe(c(check?.amountAffected ?? 0))
         }
       }
@@ -398,6 +398,7 @@ describe('DataQualityMockService', () => {
         expect(i.ageMinutes).toBeGreaterThan(60)
       }
       expect(page.items[0].receivedAt! < page.items[3].receivedAt!).toBe(true)
+      for (const i of page.items) expect(i.createdAt).toBe(i.receivedAt)
     })
 
     it('scheduledChangeNotApplied counts the amount of a shared invoice once', async () => {
@@ -471,7 +472,7 @@ describe('DataQualityMockService', () => {
       expect(a.expiresAt! < b.expiresAt!).toBe(true)
       expect([a.entity, a.kind, a.count, a.planName]).toEqual([
         'addonPurchase',
-        'Branch',
+        'Branches',
         2,
         'Pro'
       ])
@@ -534,7 +535,7 @@ describe('DataQualityMockService', () => {
           expect(page.totalCount).toBe(check?.count)
           expect(page.items).toHaveLength(5)
           expect(c(check?.amountAffected ?? 0)).toBe(c(250 + 228))
-          expect(page.items.reduce((a, i) => a + c(i.amount), 0)).toBe(
+          expect(page.items.reduce((a, i) => a + c(i.amount ?? 0), 0)).toBe(
             c(check?.amountAffected ?? 0)
           )
           // The oldest row of each group is not listed.

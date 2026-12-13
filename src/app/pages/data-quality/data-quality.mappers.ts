@@ -226,6 +226,26 @@ export function isKnownEntity(
   return (DATA_QUALITY_KNOWN_ENTITIES as readonly string[]).includes(entity)
 }
 
+const ADDON_KIND_KEYS: Record<string, string> = {
+  Branches: 'branches',
+  Mobile: 'mobile',
+  Upgrade: 'upgrade'
+}
+/** Translation key of an add-on kind; null = show the raw text. */
+export const addonKindKey = (kind: string): string | null =>
+  ADDON_KIND_KEYS[kind] ?? null
+
+/**
+ * True when a session, purchase or scheduled-change row has a real linked
+ * payment amount. The backend sends 0 (never null) when there is no invoice or
+ * payment, so a missing or zero amount is shown as "Not available", not as
+ * 0.00. (Payment rows show their own amount cells as they are.)
+ */
+export const hasLinkedAmount = (item: {
+  amount: number | null | undefined
+}): boolean =>
+  item.amount !== null && item.amount !== undefined && item.amount !== 0
+
 const CHANGE_KIND_KEYS: Record<string, string> = {
   PlanChange: 'planChange',
   AddAddon: 'addAddon'

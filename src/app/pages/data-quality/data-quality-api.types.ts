@@ -89,9 +89,10 @@ export interface DataQualityItem {
   restaurantId: string | null
   /** Null when the restaurant is missing or the row has none. */
   restaurantName: string | null
-  amount: number
-  subtotal: number
-  tax: number
+  /** 0 (not null) on a row without a linked payment; see `hasLinkedAmount`. */
+  amount: number | null
+  subtotal: number | null
+  tax: number | null
   currency: string | null
   status: string
   /** Offset-aware ISO instant, or null. */
@@ -104,7 +105,7 @@ export interface DataQualityItem {
   rail: string | null
   purchaseId: string | null
   /**
-   * Add-on kind of a purchase; `PlanChange` / `AddAddon` of a scheduled
+   * Add-on kind of a purchase (`Branches` / `Mobile` / `Upgrade`); `PlanChange` / `AddAddon` of a scheduled
    * change; `FreeGrace` / `EndOfTerm` / `Immediate` / `MobileAddon` of a
    * cancellation.
    */
@@ -119,6 +120,7 @@ export interface DataQualityItem {
   eventType: string | null
   /** System a webhook event came from. */
   source: string | null
+  /** Equals `createdAt` on a webhook event; only `receivedAt` is shown. */
   receivedAt: string | null
   processedAt: string | null
   ageMinutes: number | null

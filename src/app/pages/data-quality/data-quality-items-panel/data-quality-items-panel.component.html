@@ -195,7 +195,7 @@
                           }
                         }
                         @case ('linkedAmount') {
-                          @if (item.paymentId) {
+                          @if (hasLinkedAmount(item)) {
                             <ng-container
                               *ngTemplateOutlet="
                                 money;
@@ -212,7 +212,11 @@
                         }
                         @case ('kind') {
                           @if (item.kind) {
-                            {{ item.kind }}
+                            @if (addonKindKey(item.kind); as key) {
+                              {{ t('DATA_QUALITY.items.addonKinds.' + key) }}
+                            } @else {
+                              {{ item.kind }}
+                            }
                           } @else {
                             <span class="dqi__muted">{{
                               t('COMMON.notAvailable')

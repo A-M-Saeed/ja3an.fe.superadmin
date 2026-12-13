@@ -473,6 +473,11 @@
         "endOfTerm": "End of term",
         "immediate": "Immediate",
         "mobileAddon": "Mobile add-on"
+      },
+      "addonKinds": {
+        "branches": "Branches",
+        "mobile": "Mobile",
+        "upgrade": "Upgrade"
       }
     },
     "checks": {
@@ -523,10 +528,10 @@
       "addonPurchaseStuck": {
         "title": "Add-on purchases stuck",
         "hint": "Pending 30 minutes or more after expiry, or Failed.",
-        "tip": "Add-on purchases that did not complete.",
+        "tip": "Add-on purchases and upgrades that did not complete.",
         "info": {
-          "what": "Add-on purchases that did not complete, so the add-on was not activated.",
-          "measures": "Counts purchases still Pending 30 minutes or more after their expiry time, or in Failed status (the automatic rollback itself failed and keeps retrying). It looks at all time.",
+          "what": "Purchases of an add-on (extra branches or the mobile app) or of a plan upgrade that did not complete, so the add-on or upgrade was not activated.",
+          "measures": "Counts purchases still Pending 30 minutes or more after their expiry time, or in Failed status (the automatic rollback itself failed and keeps retrying). The kind can be Branches, Mobile or Upgrade. It looks at all time.",
           "why": "The restaurant may have been charged without the add-on being activated, and the account stays flagged as overdue while the purchase is pending.",
           "action": "Report it to the backend team to review the purchase and its payment."
         }
@@ -548,7 +553,7 @@
         "tip": "Notifications from the billing system that failed or were never processed.",
         "info": {
           "what": "The billing system (Kill Bill) sends a notification for every invoice, payment and subscription change. These notifications failed to process or were never processed.",
-          "measures": "Counts notifications in Failed status for more than 2 hours, or still in Received status for more than 1 hour. A Failed notification may still succeed on an automatic retry for up to about a day. It looks at all time. Support cannot tie a notification to a restaurant, because the notification has none.",
+          "measures": "Counts billing system notifications in Failed status for more than 2 hours, or still in Received status for more than 1 hour. A Failed notification may still succeed on an automatic retry for up to about a day. Notifications without a date are not counted. It looks at all time. Support cannot tie a notification to a restaurant, because the notification has none.",
           "why": "A payment or subscription change may not have reached the platform, so a restaurant can be charged without its plan changing.",
           "action": "If it stays after a day of retries, report it to the backend team with the notification id so they can process it again."
         }
@@ -558,10 +563,10 @@
         "hint": "Pending although the renewal invoice was paid, or failed.",
         "tip": "Plan changes and add-ons scheduled for renewal that were not applied.",
         "info": {
-          "what": "A restaurant can schedule a plan change or add an add-on to take effect at the next renewal. These changes were not applied after the renewal.",
-          "measures": "Counts scheduled changes that are Pending although their invoice was paid more than 60 minutes ago, or that are Failed. The 60 minutes is provisional. The amount is the linked payment, counted once per invoice. It looks at all time.",
+          "what": "A restaurant can schedule a plan change or add an add-on to take effect at the next renewal. These changes were deferred or not applied after the renewal was paid.",
+          "measures": "Counts scheduled changes that are Pending although their invoice was paid more than 60 minutes ago (the change was deferred and not applied), or that are Failed. A Failed change never fixes itself. A Pending change whose payment was refunded is not counted, on purpose. The 60 minutes is provisional. The amount is the linked payment, counted once per invoice. It looks at all time.",
           "why": "The restaurant paid for the renewal but did not get the plan or add-on it asked for.",
-          "action": "Report it to the backend team with the restaurant name so they can apply the change or find why it failed."
+          "action": "Report it to the backend team with the restaurant name so they can apply the change or find why it failed. A Failed change needs a manual fix, because it will not retry on its own."
         }
       },
       "cancellationStuck": {
@@ -570,7 +575,7 @@
         "tip": "Subscription or add-on cancellations that did not finish.",
         "info": {
           "what": "A restaurant asked to cancel a subscription or an add-on, and the cancellation has not finished.",
-          "measures": "Counts cancellations still Pending 10 minutes after their due time, or retried 3 times or more. The kind can be free grace period, end of term, immediate or mobile add-on. It looks at all time. The error text is never shown.",
+          "measures": "Counts cancellations still Pending 10 minutes after their due time, or retried 3 times or more. An immediate cancellation that did not finish can stay stuck forever, because the system never retries it, even when it has no due date. An end-of-term cancellation without a due date is not counted. The kind can be free grace period, end of term, immediate or mobile add-on. It looks at all time. The error text is never shown.",
           "why": "The restaurant may keep being charged or keep its access after asking to cancel. It is a warning because nothing is lost yet.",
           "action": "Report it to the backend team so they can finish the cancellation and check the cause of the retries."
         }
