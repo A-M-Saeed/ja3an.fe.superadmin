@@ -53,6 +53,8 @@ export class PaginatorComponent {
   readonly rangeEnd = input<number | null>(null)
   /** False hides the page-size selector (a fixed page size). */
   readonly showPageSizes = input(true)
+  /** Page-size choices of the selector (default `PAGE_SIZES`). */
+  readonly pageSizeOptions = input<readonly number[]>(PAGE_SIZES)
 
   private readonly primeng = inject(PrimeNG)
   private readonly localeVersion = toSignal(
@@ -76,7 +78,7 @@ export class PaginatorComponent {
     })
   }
 
-  protected readonly pageSizes = [...PAGE_SIZES]
+  protected readonly pageSizes = computed(() => [...this.pageSizeOptions()])
   /** PrimeNG's 0-based index of the first row. */
   protected readonly first = computed(
     () => (Math.max(1, this.pageNumber()) - 1) * this.pageSize()

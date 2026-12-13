@@ -21,7 +21,7 @@ describe('DATA_QUALITY_API token', () => {
     const d = await firstValueFrom(
       api.getDataQuality({ from: today, to: today })
     )
-    expect(d.checks).toHaveLength(6)
+    expect(d.checks).toHaveLength(8)
     const items = await firstValueFrom(
       api.getDataQualityItems('restaurantMissing', {
         from: today,

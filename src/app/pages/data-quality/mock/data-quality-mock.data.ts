@@ -1,3 +1,4 @@
+import { mockNow } from '@core/mocks/mock-clock'
 import { addDays } from '@core/time/cairo-time'
 import {
   NORMAL_TAX_RATE,
@@ -8,6 +9,7 @@ import {
 } from '../../revenue/mock/revenue-mock.data'
 import type {
   DataQualityCode,
+  DataQualityEntity,
   DataQualityItem
 } from '../data-quality-api.types'
 
@@ -48,16 +50,63 @@ export interface MockQualityItem extends DataQualityItem {
   date: string
 }
 
+/** Minutes the mock treats as "too long" (backend decision pending). */
+export const PENDING_SESSION_LIMIT_MIN = 120
+export const ADDON_PENDING_GRACE_MIN = 30
+
+/** A payment session; `pendingMinutesAgo` is relative to the mock clock. */
+export interface MockSession {
+  sessionId: string
+  restaurant: number
+  status: 'Created' | 'Pending' | 'Paid'
+  pendingMinutesAgo: number
+  rail: string | null
+  /** Amount of the linked payment; 0 when there is none. */
+  linkedAmount: number
+}
+
+/** An add-on purchase; `expiredMinutesAgo` is negative before it expires. */
+export interface MockPurchase {
+  purchaseId: string
+  restaurant: number
+  kind: string
+  count: number
+  planName: string
+  status: 'Pending' | 'Failed' | 'Completed'
+  expiredMinutesAgo: number
+  linkedAmount: number
+}
+
+/** `pendingTooLong`: a Created/Pending session older than 2 hours. */
+export function isPendingTooLong(s: MockSession): boolean {
+  return (
+    (s.status === 'Created' || s.status === 'Pending') &&
+    s.pendingMinutesAgo > PENDING_SESSION_LIMIT_MIN
+  )
+}
+
+/**
+ * `addonPurchaseStuck`: Pending 30+ minutes after it expired, or Failed (a
+ * rollback that keeps failing).
+ */
+export function isAddonPurchaseStuck(p: MockPurchase): boolean {
+  return (
+    (p.status === 'Pending' &&
+      p.expiredMinutesAgo >= ADDON_PENDING_GRACE_MIN) ||
+    p.status === 'Failed'
+  )
+}
+
 export interface DataQualitySeed {
   seedDate: string
   qualityIssues: MockQualityIssue[]
+  sessions: MockSession[]
+  purchases: MockPurchase[]
 }
 
 /** Mock flag: when set, every data quality check is clear. */
 /** Key kept from the revenue page: `sa.mock.revenue.dataQualityClean`. */
 export const DATA_QUALITY_CLEAN_FLAG = 'revenue.dataQualityClean'
-/** All-time findings of the mock (a legacy row without a restaurant). */
-export const ALL_TIME_MISSING_RESTAURANT = { count: 2, amount: 342.99 }
 /** Amounts of the two payments behind `ALL_TIME_MISSING_RESTAURANT`. */
 export const MISSING_RESTAURANT_AMOUNTS = [228, 114.99] as const
 
@@ -87,9 +136,108 @@ export function generateDataQualitySeed(seedDate: string): DataQualitySeed {
       date: addDays(seedDate, -100),
       amount: 171.25,
       taxRate: NORMAL_TAX_RATE
+    },
+    // One invoice recorded three times: the oldest row is the real one, the
+    // other two are the surplus rows the check counts.
+    ...[-40, -20, -5].map((back): MockQualityIssue => ({
+      code: 'duplicateInvoiceRows',
+      date: addDays(seedDate, back),
+      amount: 114,
+      invoiceId: 'inv-dup-1',
+      taxRate: NORMAL_TAX_RATE
+    }))
+  ]
+  const sessions: MockSession[] = [
+    // Flagged: stuck for days / a day, the reaper job is not cleaning up.
+    {
+      sessionId: 'sess-0001',
+      restaurant: 3,
+      status: 'Pending',
+      pendingMinutesAgo: 4320,
+      rail: 'Card',
+      linkedAmount: 114
+    },
+    {
+      sessionId: 'sess-0002',
+      restaurant: 5,
+      status: 'Created',
+      pendingMinutesAgo: 1560,
+      rail: null,
+      linkedAmount: 0
+    },
+    // Not flagged: recent, or already paid.
+    {
+      sessionId: 'sess-0003',
+      restaurant: 4,
+      status: 'Pending',
+      pendingMinutesAgo: 30,
+      rail: 'Fawry',
+      linkedAmount: 57
+    },
+    {
+      sessionId: 'sess-0004',
+      restaurant: 6,
+      status: 'Paid',
+      pendingMinutesAgo: 7200,
+      rail: 'Card',
+      linkedAmount: 57
     }
   ]
-  return { seedDate, qualityIssues }
+  const purchases: MockPurchase[] = [
+    // Flagged: Pending long after it expired, and Failed.
+    {
+      purchaseId: 'purch-0001',
+      restaurant: 2,
+      kind: 'Branch',
+      count: 2,
+      planName: 'Pro',
+      status: 'Pending',
+      expiredMinutesAgo: 2880,
+      linkedAmount: 228
+    },
+    {
+      purchaseId: 'purch-0002',
+      restaurant: 10,
+      kind: 'Staff',
+      count: 5,
+      planName: 'Basic',
+      status: 'Failed',
+      expiredMinutesAgo: 360,
+      linkedAmount: 57
+    },
+    // Not flagged: just expired, not expired yet, completed.
+    {
+      purchaseId: 'purch-0003',
+      restaurant: 8,
+      kind: 'Branch',
+      count: 1,
+      planName: 'Pro',
+      status: 'Pending',
+      expiredMinutesAgo: 10,
+      linkedAmount: 114
+    },
+    {
+      purchaseId: 'purch-0004',
+      restaurant: 9,
+      kind: 'Staff',
+      count: 3,
+      planName: 'Basic',
+      status: 'Pending',
+      expiredMinutesAgo: -4320,
+      linkedAmount: 57
+    },
+    {
+      purchaseId: 'purch-0005',
+      restaurant: 2,
+      kind: 'Branch',
+      count: 1,
+      planName: 'Pro',
+      status: 'Completed',
+      expiredMinutesAgo: 9000,
+      linkedAmount: 114
+    }
+  ]
+  return { seedDate, qualityIssues, sessions, purchases }
 }
 
 let cache: DataQualitySeed | null = null
@@ -128,9 +276,18 @@ function qualityItem(
     name = null
   }
   return {
+    entity: 'payment',
     code,
     taxRate,
     date,
+    sessionId: null,
+    pendingSince: null,
+    rail: null,
+    purchaseId: null,
+    kind: null,
+    count: null,
+    planName: null,
+    expiresAt: null,
     paymentId: `${hex8(n)}-0000-4000-8000-${String(n).padStart(12, '0')}`,
     restaurantId: restaurantId(restaurant),
     restaurantName: name,
@@ -155,7 +312,7 @@ export function surplusDuplicateRows(
 ): MockQualityItem[] {
   const groups = new Map<string, MockQualityItem[]>()
   for (const r of rows) {
-    const key = r.invoiceId ?? r.paymentId
+    const key = r.invoiceId ?? r.paymentId ?? ''
     groups.set(key, [...(groups.get(key) ?? []), r])
   }
   const surplus: MockQualityItem[] = []
@@ -163,8 +320,8 @@ export function surplusDuplicateRows(
     group
       .sort(
         (a, b) =>
-          a.createdAt.localeCompare(b.createdAt) ||
-          a.paymentId.localeCompare(b.paymentId)
+          (a.createdAt ?? '').localeCompare(b.createdAt ?? '') ||
+          (a.paymentId ?? '').localeCompare(b.paymentId ?? '')
       )
       .slice(1)
       .forEach((r) => surplus.push(r))
@@ -173,9 +330,9 @@ export function surplusDuplicateRows(
 }
 
 /**
- * Every payment behind a data quality check: one row per seeded issue, plus
- * the all-time legacy rows. Counts and amounts of the card come from the same
- * rows, so the dialog always lists exactly as many as the card says. For
+ * Every payment behind a payment check: one row per seeded issue, plus the
+ * all-time legacy rows. Counts and amounts of the page come from the same
+ * rows, so the rows panel always lists exactly as many as the check says. For
  * `duplicateInvoiceRows` only the surplus rows are returned.
  */
 export function qualityItemRows(seed: DataQualitySeed): MockQualityItem[] {
@@ -208,4 +365,98 @@ export function qualityItemRows(seed: DataQualitySeed): MockQualityItem[] {
     )
   )
   return rows
+}
+
+const ISO = (now: number, minutesAgo: number): string =>
+  new Date(now - minutesAgo * 60_000).toISOString()
+
+/** The linked payment of a session or purchase: amounts from it, 0 if none. */
+function linkedPayment(
+  n: number,
+  linkedAmount: number
+): Pick<
+  DataQualityItem,
+  'paymentId' | 'amount' | 'subtotal' | 'tax' | 'currency'
+> {
+  if (linkedAmount === 0) {
+    return { paymentId: null, amount: 0, subtotal: 0, tax: 0, currency: null }
+  }
+  const split = splitVat(linkedAmount)
+  return {
+    paymentId: `${hex8(n)}-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    amount: linkedAmount,
+    subtotal: split.subtotal,
+    tax: split.taxAmount,
+    currency: 'EGP'
+  }
+}
+
+const emptyItem = {
+  invoiceId: null,
+  createdAt: null,
+  paidAt: null,
+  sessionId: null,
+  pendingSince: null,
+  rail: null,
+  purchaseId: null,
+  kind: null,
+  count: null,
+  planName: null,
+  expiresAt: null
+} as const
+
+/** The sessions `pendingTooLong` flags, oldest first (`pendingSince` asc). */
+export function sessionItemRows(seed: DataQualitySeed): DataQualityItem[] {
+  const now = mockNow()
+  return seed.sessions
+    .map((s, idx) => ({ s, idx }))
+    .filter(({ s }) => isPendingTooLong(s))
+    .map(({ s, idx }) => ({
+      ...emptyItem,
+      entity: 'session' as const,
+      ...linkedPayment(200 + idx, s.linkedAmount),
+      restaurantId: restaurantId(s.restaurant),
+      restaurantName: restaurantName(s.restaurant),
+      status: s.status,
+      sessionId: s.sessionId,
+      pendingSince: ISO(now, s.pendingMinutesAgo),
+      rail: s.rail
+    }))
+    .sort((a, b) => a.pendingSince.localeCompare(b.pendingSince))
+}
+
+/** The purchases `addonPurchaseStuck` flags, `expiresAt` ascending. */
+export function purchaseItemRows(seed: DataQualitySeed): DataQualityItem[] {
+  const now = mockNow()
+  return seed.purchases
+    .map((p, idx) => ({ p, idx }))
+    .filter(({ p }) => isAddonPurchaseStuck(p))
+    .map(({ p, idx }) => ({
+      ...emptyItem,
+      entity: 'addonPurchase' as const,
+      ...linkedPayment(300 + idx, p.linkedAmount),
+      restaurantId: restaurantId(p.restaurant),
+      restaurantName: restaurantName(p.restaurant),
+      status: p.status,
+      purchaseId: p.purchaseId,
+      kind: p.kind,
+      count: p.count,
+      planName: p.planName,
+      expiresAt: ISO(now, p.expiredMinutesAgo)
+    }))
+    .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))
+}
+
+export const DATA_QUALITY_ENTITY_OF: Record<
+  DataQualityCode,
+  DataQualityEntity
+> = {
+  taxMismatch: 'payment',
+  taxRateNot14: 'payment',
+  restaurantMissing: 'payment',
+  paidWithoutPaidAt: 'payment',
+  nonEgpOrEmptyCurrency: 'payment',
+  duplicateInvoiceRows: 'payment',
+  pendingTooLong: 'session',
+  addonPurchaseStuck: 'addonPurchase'
 }

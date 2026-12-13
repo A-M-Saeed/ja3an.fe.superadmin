@@ -1,0 +1,261 @@
+<ng-container *transloco="let t">
+  <section
+    class="dqi"
+    id="dq-items-panel"
+    [attr.aria-labelledby]="'dq-items-title'">
+    <div class="dqi__head">
+      <h3 class="dqi__title" id="dq-items-title">
+        @if (items().data; as page) {
+          {{
+            t('DATA_QUALITY.items.title', {
+              check: t('DATA_QUALITY.checks.' + code() + '.title'),
+              count: page.totalCount
+            })
+          }}
+        } @else {
+          {{ t('DATA_QUALITY.checks.' + code() + '.title') }}
+        }
+      </h3>
+      <p-button
+        [label]="t('COMMON.close')"
+        icon="pi pi-times"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        (onClick)="closed.emit()" />
+    </div>
+    <app-list-state
+      [status]="items().status"
+      [hasData]="items().data !== null"
+      [isEmpty]="isEmpty()"
+      [errorCode]="items().errorCode"
+      [emptyText]="t('DATA_QUALITY.items.empty')"
+      [skeletonRows]="5"
+      [compact]="true"
+      (retry)="retry()">
+      @if (items().data; as page) {
+        @if (page.items.length === 0) {
+          <div class="dqi__past-end" role="status">
+            <p>{{ t('DATA_QUALITY.items.pastEnd') }}</p>
+            <p-button
+              [label]="t('DATA_QUALITY.items.firstPage')"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="pageNumber.set(1)" />
+          </div>
+        } @else {
+          <div
+            class="dqi__scroll"
+            role="region"
+            tabindex="0"
+            aria-labelledby="dq-items-title">
+            <p-table
+              [value]="page.items"
+              [tableStyle]="{ 'min-inline-size': '44rem' }">
+              <ng-template #header>
+                <tr>
+                  @for (col of columns(); track col) {
+                    <th scope="col">
+                      {{ t('DATA_QUALITY.items.columns.' + col) }}
+                    </th>
+                  }
+                </tr>
+              </ng-template>
+              <ng-template #body let-item>
+                <tr>
+                  @for (col of columns(); track col) {
+                    <td [class.dqi__num]="col !== 'restaurant'">
+                      @switch (col) {
+                        @case ('restaurant') {
+                          @if (item.restaurantName) {
+                            {{ item.restaurantName }}
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('DATA_QUALITY.items.noRestaurantName')
+                            }}</span>
+                          }
+                        }
+                        @case ('amount') {
+                          <ng-container
+                            *ngTemplateOutlet="
+                              money;
+                              context: {
+                                $implicit: item.amount,
+                                currency: item.currency
+                              }
+                            " />
+                        }
+                        @case ('subtotal') {
+                          <ng-container
+                            *ngTemplateOutlet="
+                              money;
+                              context: {
+                                $implicit: item.subtotal,
+                                currency: item.currency
+                              }
+                            " />
+                        }
+                        @case ('tax') {
+                          <ng-container
+                            *ngTemplateOutlet="
+                              money;
+                              context: {
+                                $implicit: item.tax,
+                                currency: item.currency
+                              }
+                            " />
+                        }
+                        @case ('currency') {
+                          @if (item.currency) {
+                            <bdi dir="ltr">{{ item.currency }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('invoiceId') {
+                          @if (item.invoiceId) {
+                            <bdi dir="ltr" [attr.title]="item.invoiceId">{{
+                              shortId(item.invoiceId)
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('status') {
+                          @if (statusKey(item.status); as key) {
+                            {{ t('DATA_QUALITY.items.statuses.' + key) }}
+                          } @else {
+                            {{ item.status }}
+                          }
+                        }
+                        @case ('paidAt') {
+                          @if (item.paidAt) {
+                            <bdi dir="ltr">{{
+                              item.paidAt | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('DATA_QUALITY.items.noPaidDate')
+                            }}</span>
+                          }
+                        }
+                        @case ('createdAt') {
+                          @if (item.createdAt) {
+                            <bdi dir="ltr">{{
+                              item.createdAt | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('pendingSince') {
+                          @if (item.pendingSince) {
+                            <bdi dir="ltr">{{
+                              item.pendingSince | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('expiresAt') {
+                          @if (item.expiresAt) {
+                            <bdi dir="ltr">{{
+                              item.expiresAt | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('paymentMethod') {
+                          @if (item.rail) {
+                            @if (railKey(item.rail); as key) {
+                              {{ t('DATA_QUALITY.items.rails.' + key) }}
+                            } @else {
+                              {{ item.rail }}
+                            }
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('DATA_QUALITY.items.unknownRail')
+                            }}</span>
+                          }
+                        }
+                        @case ('linkedAmount') {
+                          @if (item.paymentId) {
+                            <ng-container
+                              *ngTemplateOutlet="
+                                money;
+                                context: {
+                                  $implicit: item.amount,
+                                  currency: item.currency ?? currency()
+                                }
+                              " />
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('kind') {
+                          @if (item.kind) {
+                            {{ item.kind }}
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('count') {
+                          @if (
+                            item.count !== null && item.count !== undefined
+                          ) {
+                            <bdi dir="ltr">{{ item.count }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('plan') {
+                          @if (item.planName) {
+                            {{ item.planName }}
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                      }
+                    </td>
+                  }
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        }
+        <app-paginator
+          [(pageNumber)]="pageNumber"
+          [(pageSize)]="pageSize"
+          [totalCount]="page.totalCount"
+          [pageSizeOptions]="pageSizes" />
+      }
+    </app-list-state>
+  </section>
+  <ng-template #money let-value let-currency="currency">
+    @if (value !== null && value !== undefined) {
+      <bdi dir="ltr">{{ value | money: currency }}</bdi>
+    } @else {
+      <span class="dqi__muted">{{ t('COMMON.notAvailable') }}</span>
+    }
+  </ng-template>
+</ng-container>

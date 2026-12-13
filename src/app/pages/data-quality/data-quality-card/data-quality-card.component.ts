@@ -1,36 +1,49 @@
-import { NgTemplateOutlet } from '@angular/common'
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   input,
+  linkedSignal,
   output,
   signal
 } from '@angular/core'
 import { TranslocoDirective } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
+import { TableModule } from 'primeng/table'
+import { TooltipModule } from 'primeng/tooltip'
 import { ListStateComponent } from '@shared/components/list-state/list-state.component'
+import { StatTileComponent } from '@shared/components/stat-tile/stat-tile.component'
 import type { ResourceStatus } from '@shared/models/resource'
 import { MoneyPipe } from '@shared/pipes/money.pipe'
 import type {
-  DataQualityCode,
+  DataQualityCheck,
   RevenueDataQuality
 } from '../data-quality-api.types'
 import { toDataQualityView } from '../data-quality.mappers'
-import { DataQualityItemsDialogComponent } from './data-quality-items-dialog.component'
+import { DataQualityEntityChipComponent } from '../data-quality-badges/data-quality-entity-chip.component'
+import { DataQualitySeverityBadgeComponent } from '../data-quality-badges/data-quality-severity-badge.component'
+import { DataQualityCheckInfoDialogComponent } from '../data-quality-check-info-dialog/data-quality-check-info-dialog.component'
+import { DataQualityItemsPanelComponent } from '../data-quality-items-panel/data-quality-items-panel.component'
 
 /**
- * Data quality checks of the payments ledger. All clear is the good state; any
- * count above zero is a warning with the total. Its own skeleton, error and Retry.
+ * The data quality page body: four summary tiles, two tables
+ * (payments; operations = payment sessions and add-on purchases together) and, below them, the rows of
+ * the check the user opened. Only visible checks are shown or counted (see
+ * `data-quality.hidden-checks.ts`). Its own skeleton, error and Retry.
  */
 @Component({
   selector: 'app-data-quality-card',
   imports: [
     ButtonModule,
-    DataQualityItemsDialogComponent,
+    DataQualityCheckInfoDialogComponent,
+    DataQualityEntityChipComponent,
+    DataQualityItemsPanelComponent,
+    DataQualitySeverityBadgeComponent,
     ListStateComponent,
     MoneyPipe,
-    NgTemplateOutlet,
+    StatTileComponent,
+    TableModule,
+    TooltipModule,
     TranslocoDirective
   ],
   templateUrl: './data-quality-card.component.html',
@@ -49,21 +62,27 @@ export class DataQualityCardComponent {
     return r ? toDataQualityView(r) : null
   })
 
-  /** The check whose explanation is open (one at a time). */
-  protected readonly expanded = signal<DataQualityCode | null>(null)
-  protected readonly dialogCode = signal<DataQualityCode | null>(null)
-  protected readonly dialogOpen = signal(false)
-  protected readonly period = computed(() => {
-    const r = this.report()
-    return r ? { from: r.from, to: r.to } : null
+  /** The check whose rows are open; any reload of the data closes it. */
+  protected readonly selected = linkedSignal<
+    { report: RevenueDataQuality | null; status: ResourceStatus },
+    DataQualityCheck | null
+  >({
+    source: () => ({ report: this.report(), status: this.status() }),
+    computation: () => null
   })
 
-  protected toggle(code: DataQualityCode): void {
-    this.expanded.update((open) => (open === code ? null : code))
+  /** The check whose explanation dialog is open (one dialog for the page). */
+  protected readonly info = signal<DataQualityCheck | null>(null)
+  private infoTrigger: HTMLElement | null = null
+
+  protected openInfo(check: DataQualityCheck, event: Event): void {
+    this.infoTrigger = event.currentTarget as HTMLElement
+    this.info.set(check)
   }
 
-  protected openItems(code: DataQualityCode): void {
-    this.dialogCode.set(code)
-    this.dialogOpen.set(true)
+  /** The dialog is gone: focus goes back to the "?" button that opened it. */
+  protected returnFocus(): void {
+    this.infoTrigger?.focus()
+    this.infoTrigger = null
   }
 }

@@ -1,0 +1,42 @@
+<ng-container *transloco="let t">
+  <p-dialog
+    [visible]="check() !== null"
+    [modal]="true"
+    [closable]="true"
+    [closeOnEscape]="true"
+    [dismissableMask]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="
+      shown() ? t('DATA_QUALITY.checks.' + shown()!.code + '.title') : ''
+    "
+    [closeAriaLabel]="t('COMMON.close')"
+    [style]="{ width: '36rem', maxWidth: '92vw' }"
+    (visibleChange)="$event ? null : closed.emit()"
+    (onHide)="hidden.emit()">
+    @if (shown(); as c) {
+      @for (s of sections; track s) {
+        <section class="dqd__section">
+          <h3 class="dqd__label">{{ t('DATA_QUALITY.info.' + s) }}</h3>
+          <p class="dqd__text">
+            {{ t('DATA_QUALITY.checks.' + c.code + '.info.' + s) }}
+          </p>
+        </section>
+      }
+      <dl class="dqd__meta">
+        <div class="dqd__meta-item">
+          <dt>{{ t('DATA_QUALITY.info.severity') }}</dt>
+          <dd><app-dq-severity-badge [state]="c.severity" /></dd>
+        </div>
+        <div class="dqd__meta-item">
+          <dt>{{ t('DATA_QUALITY.info.scope') }}</dt>
+          <dd>{{ t('DATA_QUALITY.scope.' + c.scope) }}</dd>
+        </div>
+        <div class="dqd__meta-item">
+          <dt>{{ t('DATA_QUALITY.info.type') }}</dt>
+          <dd><app-dq-entity-chip [entity]="c.entity" /></dd>
+        </div>
+      </dl>
+    }
+  </p-dialog>
+</ng-container>

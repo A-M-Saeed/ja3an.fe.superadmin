@@ -7,37 +7,113 @@ import { assertValidRange } from '@core/mocks/mock-range'
 import { mockStore } from '@core/mocks/mock-store'
 import type { RevenueQuery } from '../../revenue/revenue-api.types'
 import {
+  DATA_QUALITY_CODES,
   DataQualityApi,
   DataQualityCheck,
   DataQualityCode,
+  DataQualityItem,
   DataQualityItemsPage,
   DataQualityItemsQuery,
+  DataQualityScope,
+  DataQualitySeverity,
   RevenueDataQuality
 } from '../data-quality-api.types'
-import { DATA_QUALITY_CODES } from '../data-quality.mappers'
 import {
-  ALL_TIME_MISSING_RESTAURANT,
   DATA_QUALITY_CLEAN_FLAG,
-  MockQualityIssue,
+  DATA_QUALITY_ENTITY_OF,
+  MockQualityItem,
   dataQualitySeed,
   isTaxRateNot14,
-  qualityItemRows
+  purchaseItemRows,
+  qualityItemRows,
+  sessionItemRows
 } from './data-quality-mock.data'
 
 const CURRENCY = 'EGP'
-const ALL_TIME_CODES: readonly DataQualityCode[] = [
-  'restaurantMissing',
-  'paidWithoutPaidAt',
-  'duplicateInvoiceRows'
-]
+
+/** Severity, group and scope of each check (proposed contract constants). */
+const CHECK_META: Record<
+  DataQualityCode,
+  { severity: DataQualitySeverity; group: string; scope: DataQualityScope }
+> = {
+  taxMismatch: { severity: 'critical', group: 'tax', scope: 'period' },
+  taxRateNot14: { severity: 'warning', group: 'tax', scope: 'period' },
+  restaurantMissing: {
+    severity: 'critical',
+    group: 'integrity',
+    scope: 'allTime'
+  },
+  paidWithoutPaidAt: {
+    severity: 'critical',
+    group: 'timing',
+    scope: 'allTime'
+  },
+  nonEgpOrEmptyCurrency: {
+    severity: 'warning',
+    group: 'currency',
+    scope: 'period'
+  },
+  duplicateInvoiceRows: {
+    severity: 'critical',
+    group: 'integrity',
+    scope: 'allTime'
+  },
+  pendingTooLong: {
+    severity: 'warning',
+    group: 'operations',
+    scope: 'allTime'
+  },
+  addonPurchaseStuck: {
+    severity: 'critical',
+    group: 'operations',
+    scope: 'allTime'
+  }
+}
 
 const toMoney = (cents: number): number => cents / 100
 const cents = (n: number): number => Math.round(n * 100)
 
-/** The backend accepts an integer pageSize 1..50 (the UI offers 10/20/50). */
+/** The backend accepts an integer pageSize 1..50 (the UI offers 10/25/50). */
 const MAX_PAGE_SIZE = 50
 
-/** Mock data quality checks and the payments behind them. */
+/** Plain item of a payment row: the mock-only fields (`code`...) are dropped. */
+function toItem(r: MockQualityItem): DataQualityItem {
+  const item: Partial<MockQualityItem> = { ...r }
+  delete item.code
+  delete item.taxRate
+  delete item.date
+  return item as DataQualityItem
+}
+
+/**
+ * The rows behind one check, already sorted as the backend sorts them:
+ * payments `paid_at` desc then id, sessions `pendingSince` asc, purchases
+ * `expiresAt` asc. Period checks honour `from`/`to`, all-time checks ignore
+ * them. The clean flag empties every check.
+ */
+function rowsOf(code: DataQualityCode, query: RevenueQuery): DataQualityItem[] {
+  if (mockStore<boolean>(DATA_QUALITY_CLEAN_FLAG).get() === true) return []
+  const seed = dataQualitySeed()
+  if (code === 'pendingTooLong') return sessionItemRows(seed)
+  if (code === 'addonPurchaseStuck') return purchaseItemRows(seed)
+  const period = CHECK_META[code].scope === 'period'
+  return qualityItemRows(seed)
+    .filter(
+      (r) =>
+        (code === 'taxRateNot14'
+          ? isTaxRateNot14(r.taxRate)
+          : r.code === code) &&
+        (!period || (r.date >= query.from && r.date <= query.to))
+    )
+    .sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) ||
+        (a.paymentId ?? '').localeCompare(b.paymentId ?? '')
+    )
+    .map(toItem)
+}
+
+/** Mock data quality checks (all eight) and the rows behind them. */
 @Injectable({ providedIn: 'root' })
 export class DataQualityMockService implements DataQualityApi {
   private readonly latency = inject(SA_MOCK_LATENCY)
@@ -47,71 +123,27 @@ export class DataQualityMockService implements DataQualityApi {
       mockGuard('dashboard', 'Revenue.getDataQuality')
       assertValidRange(query.from, query.to)
       const { from, to } = query
-      const clean = mockStore<boolean>(DATA_QUALITY_CLEAN_FLAG).get() === true
-      // taxRateNot14 is computed from the stored rate of each row.
-      const matches = (i: MockQualityIssue, code: MockQualityIssue['code']) =>
-        code === 'taxRateNot14' ? isTaxRateNot14(i.taxRate) : i.code === code
-      const inPeriod = (code: MockQualityIssue['code']) =>
-        clean
-          ? []
-          : dataQualitySeed().qualityIssues.filter(
-              (i) => matches(i, code) && i.date >= from && i.date <= to
-            )
-      const period = (code: MockQualityIssue['code']): DataQualityCheck => {
-        const rows = inPeriod(code)
+      const check = (code: DataQualityCode): DataQualityCheck => {
+        const rows = rowsOf(code, query)
         return {
           code,
+          ...CHECK_META[code],
+          entity: DATA_QUALITY_ENTITY_OF[code],
           count: rows.length,
-          amountAffected: toMoney(
-            rows.reduce((a, r) => a + cents(r.amount), 0)
-          ),
-          scope: 'period'
+          amountAffected: toMoney(rows.reduce((a, r) => a + cents(r.amount), 0))
         }
       }
-      // Surplus duplicate rows (all but the oldest of each group): the same
-      // rows the Items endpoint lists, so count and totalCount agree.
-      const duplicates = qualityItemRows(dataQualitySeed()).filter(
-        (r) => r.code === 'duplicateInvoiceRows'
-      )
-      const allTime = (
-        code: DataQualityCheck['code'],
-        count: number,
-        amount: number
-      ): DataQualityCheck => ({
-        code,
-        count: clean ? 0 : count,
-        amountAffected: clean ? 0 : amount,
-        scope: 'allTime'
-      })
       return {
+        generatedAt: new Date().toISOString(),
         from,
         to,
         currency: CURRENCY,
-        checks: [
-          period('taxMismatch'),
-          period('taxRateNot14'),
-          allTime(
-            'restaurantMissing',
-            ALL_TIME_MISSING_RESTAURANT.count,
-            ALL_TIME_MISSING_RESTAURANT.amount
-          ),
-          allTime('paidWithoutPaidAt', 0, 0),
-          period('nonEgpOrEmptyCurrency'),
-          allTime(
-            'duplicateInvoiceRows',
-            duplicates.length,
-            toMoney(duplicates.reduce((a, r) => a + cents(r.amount), 0))
-          )
-        ]
+        checks: DATA_QUALITY_CODES.map(check)
       }
     }, this.latency)
   }
 
-  /**
-   * Endpoint #40: the payments behind one check, newest first. Period checks
-   * honour `from`/`to`; all-time checks ignore them (the range is still
-   * validated). The clean flag empties every check.
-   */
+  /** Endpoint #40: the rows behind one check (see `rowsOf` for the order). */
   getDataQualityItems(
     code: DataQualityCode,
     query: DataQualityItemsQuery
@@ -132,38 +164,10 @@ export class DataQualityMockService implements DataQualityApi {
       ) {
         throw fail('SuperAdmin.Paging.Invalid', 400)
       }
-      const clean = mockStore<boolean>(DATA_QUALITY_CLEAN_FLAG).get() === true
-      const allTime = ALL_TIME_CODES.includes(code)
-      const rows = clean
-        ? []
-        : qualityItemRows(dataQualitySeed())
-            .filter(
-              (r) =>
-                (code === 'taxRateNot14'
-                  ? isTaxRateNot14(r.taxRate)
-                  : r.code === code) &&
-                (allTime || (r.date >= query.from && r.date <= query.to))
-            )
-            .sort(
-              (a, b) =>
-                b.date.localeCompare(a.date) ||
-                a.paymentId.localeCompare(b.paymentId)
-            )
+      const rows = rowsOf(code, query)
       const start = (pageNumber - 1) * pageSize
       return {
-        items: rows.slice(start, start + pageSize).map((r) => ({
-          paymentId: r.paymentId,
-          restaurantId: r.restaurantId,
-          restaurantName: r.restaurantName,
-          amount: r.amount,
-          subtotal: r.subtotal,
-          tax: r.tax,
-          currency: r.currency,
-          status: r.status,
-          paidAt: r.paidAt,
-          invoiceId: r.invoiceId,
-          createdAt: r.createdAt
-        })),
+        items: rows.slice(start, start + pageSize),
         pageNumber,
         pageSize,
         totalCount: rows.length

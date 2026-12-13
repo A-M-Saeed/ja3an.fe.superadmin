@@ -1,41 +1,97 @@
-import type {
-  DataQualityCheck,
-  DataQualityCode,
-  DataQualityItem,
-  RevenueDataQuality
+import {
+  DATA_QUALITY_CODES,
+  type DataQualityCheck,
+  type DataQualityEntity,
+  type DataQualitySeverity,
+  type RevenueDataQuality
 } from './data-quality-api.types'
+import { HIDDEN_CHECK_CODES } from './data-quality.hidden-checks'
 
-/** Order of the checks on the card (the contract order). */
-export const DATA_QUALITY_CODES: readonly DataQualityCode[] = [
-  'taxMismatch',
-  'taxRateNot14',
-  'restaurantMissing',
-  'paidWithoutPaidAt',
-  'nonEgpOrEmptyCurrency',
-  'duplicateInvoiceRows'
+/** Entities the page knows. */
+export const DATA_QUALITY_ENTITIES: readonly DataQualityEntity[] = [
+  'payment',
+  'session',
+  'addonPurchase'
 ]
 
-export interface DataQualityView {
+/**
+ * The two headings above the tables: financial (payments) and operations
+ * (sessions and add-on purchases together in one table).
+ */
+export type DataQualityHeading = 'financial' | 'operations'
+
+export interface DataQualityHeadingGroup {
+  heading: DataQualityHeading
+  /** The checks of the one table under the heading, backend order. */
   checks: DataQualityCheck[]
-  /** Sum of every check count. */
-  totalIssues: number
+}
+
+export interface DataQualityView {
+  /** Visible checks in the backend order. */
+  checks: DataQualityCheck[]
+  headings: DataQualityHeadingGroup[]
+  /** Visible checks with count > 0. */
+  withIssues: number
+  /** Number of visible checks. */
+  total: number
+  critical: number
+  warnings: number
+  /** Sum of `amountAffected` of the visible checks. */
+  amountAtStake: number
   allClear: boolean
 }
 
-/**
- * Known checks in the contract order (an unknown code from a newer server is
- * dropped); all clear only when every count is zero.
- */
-export function toDataQualityView(report: RevenueDataQuality): DataQualityView {
-  const checks = DATA_QUALITY_CODES.flatMap((code) =>
-    report.checks.filter((c) => c.code === code)
+const SEVERITIES: readonly DataQualitySeverity[] = [
+  'critical',
+  'warning',
+  'info'
+]
+
+/** True when the page shows this check (known, not hidden, usable fields). */
+export function isVisibleCheck(check: DataQualityCheck): boolean {
+  const code: string = check.code
+  return (
+    (DATA_QUALITY_CODES as readonly string[]).includes(code) &&
+    !(HIDDEN_CHECK_CODES as readonly string[]).includes(code) &&
+    DATA_QUALITY_ENTITIES.includes(check.entity) &&
+    SEVERITIES.includes(check.severity)
   )
-  const totalIssues = checks.reduce((sum, c) => sum + c.count, 0)
-  return { checks, totalIssues, allClear: totalIssues === 0 }
 }
 
-/** First 8 characters of a payment id: enough to tell rows apart. */
-export function shortPaymentId(id: string): string {
+const cents = (n: number): number => Math.round(n * 100)
+
+/**
+ * The page model: only visible checks, in the backend order. Hidden and
+ * unknown checks are in no table, no count and no amount.
+ */
+export function toDataQualityView(report: RevenueDataQuality): DataQualityView {
+  const checks = report.checks.filter(isVisibleCheck)
+  const flagged = checks.filter((c) => c.count > 0)
+  const headings: DataQualityHeadingGroup[] = [
+    {
+      heading: 'financial' as const,
+      checks: checks.filter((c) => c.entity === 'payment')
+    },
+    {
+      heading: 'operations' as const,
+      checks: checks.filter((c) => c.entity !== 'payment')
+    }
+  ].filter((h) => h.checks.length > 0)
+  return {
+    checks,
+    headings,
+    withIssues: flagged.length,
+    total: checks.length,
+    critical: flagged.filter((c) => c.severity === 'critical').length,
+    warnings: flagged.filter((c) => c.severity === 'warning').length,
+    amountAtStake:
+      checks.reduce((sum, c) => sum + cents(c.amountAffected), 0) / 100,
+    allClear: flagged.length === 0
+  }
+}
+
+/** First 8 characters of an id: enough to tell rows apart. */
+export function shortId(id: string): string {
   return id.length > 8 ? id.slice(0, 8) : id
 }
 
@@ -44,45 +100,65 @@ const ITEM_STATUS_KEYS: Record<string, string> = {
   Pending: 'pending',
   Failed: 'failed',
   Cancelled: 'cancelled',
-  Refunded: 'refunded'
+  Refunded: 'refunded',
+  Created: 'created',
+  Expired: 'expired'
 }
 
-/** Translation key of a payment status; unknown values stay plain text. */
+/** Translation key of a row status; unknown values stay plain text. */
 export function itemStatusKey(status: string): string | null {
   return ITEM_STATUS_KEYS[status] ?? null
 }
 
-/** Checks whose affected rows need an extra "detail" column. */
-export const DATA_QUALITY_DETAIL_CODES: readonly DataQualityCode[] = [
-  'nonEgpOrEmptyCurrency',
-  'duplicateInvoiceRows'
-]
+const ITEM_RAIL_KEYS: Record<string, string> = {
+  card: 'card',
+  fawry: 'fawry'
+}
 
-export type ItemDetail =
-  | { kind: 'currency'; value: string }
-  | { kind: 'noCurrency' }
-  | { kind: 'invoice'; value: string }
-  | { kind: 'noInvoice' }
+/** Translation key of a payment rail; null for an unknown value (shown raw). */
+export function itemRailKey(rail: string): string | null {
+  return ITEM_RAIL_KEYS[rail.trim().toLowerCase()] ?? null
+}
 
-/**
- * The reason specific to a check, when the other columns do not show it: the
- * currency of a `nonEgpOrEmptyCurrency` row, the shared invoice of a
- * `duplicateInvoiceRows` row. Null for the other checks.
- */
-export function itemDetail(
-  code: DataQualityCode,
-  item: DataQualityItem
-): ItemDetail | null {
-  if (code === 'nonEgpOrEmptyCurrency') {
-    const currency = item.currency?.trim() ?? ''
-    return currency
-      ? { kind: 'currency', value: currency }
-      : { kind: 'noCurrency' }
-  }
-  if (code === 'duplicateInvoiceRows') {
-    return item.invoiceId
-      ? { kind: 'invoice', value: shortPaymentId(item.invoiceId) }
-      : { kind: 'noInvoice' }
-  }
-  return null
+export interface SeverityStyle {
+  icon: string
+  tone: 'danger' | 'warning' | 'info'
+}
+
+/** Icon and tone of a severity (colour is never the only cue: text too). */
+export const SEVERITY_STYLES: Record<DataQualitySeverity, SeverityStyle> = {
+  critical: { icon: 'pi pi-times-circle', tone: 'danger' },
+  warning: { icon: 'pi pi-exclamation-triangle', tone: 'warning' },
+  info: { icon: 'pi pi-info-circle', tone: 'info' }
+}
+
+/** The item columns of one entity (the keys of `DATA_QUALITY.items.columns`). */
+export const ITEM_COLUMNS: Record<DataQualityEntity, readonly string[]> = {
+  payment: [
+    'restaurant',
+    'amount',
+    'subtotal',
+    'tax',
+    'currency',
+    'invoiceId',
+    'status',
+    'paidAt',
+    'createdAt'
+  ],
+  session: [
+    'restaurant',
+    'pendingSince',
+    'status',
+    'paymentMethod',
+    'linkedAmount'
+  ],
+  addonPurchase: [
+    'restaurant',
+    'kind',
+    'count',
+    'plan',
+    'expiresAt',
+    'status',
+    'linkedAmount'
+  ]
 }

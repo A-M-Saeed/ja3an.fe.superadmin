@@ -1,108 +1,190 @@
-import type {
-  DataQualityItem,
-  RevenueDataQuality
-} from './data-quality-api.types'
+import type { DataQualityCheck } from './data-quality-api.types'
+import { HIDDEN_CHECK_CODES } from './data-quality.hidden-checks'
 import {
-  itemDetail,
+  ITEM_COLUMNS,
+  SEVERITY_STYLES,
+  isVisibleCheck,
+  itemRailKey,
   itemStatusKey,
-  shortPaymentId,
+  shortId,
   toDataQualityView
 } from './data-quality.mappers'
+import { check, report } from './testing/data-quality-fixtures'
 
-describe('data quality view', () => {
-  const report = (counts: number[]): RevenueDataQuality => ({
-    from: '2026-11-01',
-    to: '2026-11-30',
-    currency: 'EGP',
-    checks: [
-      'duplicateInvoiceRows',
-      'taxMismatch',
-      'restaurantMissing',
-      'taxRateNot14',
-      'paidWithoutPaidAt',
-      'nonEgpOrEmptyCurrency'
-    ].map((code, i) => ({
-      code: code as never,
-      count: counts[i],
-      amountAffected: counts[i] * 10,
-      scope: 'period'
-    }))
-  })
-
-  it('is all clear when every count is zero', () => {
-    const v = toDataQualityView(report([0, 0, 0, 0, 0, 0]))
-    expect(v.allClear).toBe(true)
-    expect(v.totalIssues).toBe(0)
-  })
-
-  it('sums every count into the issue total and orders by the contract', () => {
-    const v = toDataQualityView(report([1, 2, 0, 3, 0, 4]))
-    expect(v.allClear).toBe(false)
-    expect(v.totalIssues).toBe(10)
-    expect(v.checks.map((c) => c.code)).toEqual([
-      'taxMismatch',
-      'taxRateNot14',
-      'restaurantMissing',
-      'paidWithoutPaidAt',
+describe('HIDDEN_CHECK_CODES', () => {
+  it('lists the removed checks and the temporarily hidden taxMismatch', () => {
+    expect([...HIDDEN_CHECK_CODES].sort()).toEqual([
       'nonEgpOrEmptyCurrency',
-      'duplicateInvoiceRows'
+      'taxMismatch',
+      'taxRateNot14'
+    ])
+  })
+})
+
+describe('toDataQualityView', () => {
+  it('shows the five visible checks in the backend order', () => {
+    const v = toDataQualityView(report())
+    expect(v.checks.map((c) => c.code)).toEqual([
+      'restaurantMissing',
+      'paidWithoutPaidAt',
+      'duplicateInvoiceRows',
+      'pendingTooLong',
+      'addonPurchaseStuck'
+    ])
+    expect(v.total).toBe(5)
+    expect(v.allClear).toBe(true)
+    expect(v.withIssues).toBe(0)
+  })
+
+  it('never counts the hidden checks (cards, amount, all clear)', () => {
+    const v = toDataQualityView(
+      report({ taxMismatch: 4, taxRateNot14: 3, nonEgpOrEmptyCurrency: 2 })
+    )
+    expect(v.withIssues).toBe(0)
+    expect(v.critical).toBe(0)
+    expect(v.warnings).toBe(0)
+    expect(v.amountAtStake).toBe(0)
+    expect(v.allClear).toBe(true)
+    expect(v.headings.flatMap((h) => h.checks.map((c) => c.code))).not.toEqual(
+      expect.arrayContaining(['taxMismatch'])
+    )
+  })
+
+  it('counts critical, warnings and the amount of the visible checks only', () => {
+    const v = toDataQualityView(
+      report({
+        restaurantMissing: 2, // critical
+        duplicateInvoiceRows: 1, // critical
+        pendingTooLong: 3, // warning
+        addonPurchaseStuck: 0,
+        taxMismatch: 9
+      })
+    )
+    expect(v.withIssues).toBe(3)
+    expect(v.total).toBe(5)
+    expect(v.critical).toBe(2)
+    expect(v.warnings).toBe(1)
+    expect(v.amountAtStake).toBe(60)
+    expect(v.allClear).toBe(false)
+  })
+
+  it('counts info in neither Critical nor Warnings', () => {
+    const r = report({ pendingTooLong: 1 })
+    r.checks = r.checks.map((c) =>
+      c.code === 'pendingTooLong' ? { ...c, severity: 'info' as const } : c
+    )
+    const v = toDataQualityView(r)
+    expect(v.withIssues).toBe(1)
+    expect(v.critical).toBe(0)
+    expect(v.warnings).toBe(0)
+  })
+
+  it('ignores a code it does not know without crashing', () => {
+    const r = report({ restaurantMissing: 1 })
+    r.checks.push({
+      ...check('pendingTooLong', 5),
+      code: 'futureCheck' as never
+    })
+    const v = toDataQualityView(r)
+    expect(v.total).toBe(5)
+    expect(v.withIssues).toBe(1)
+    expect(
+      isVisibleCheck({ ...check('pendingTooLong', 1), code: 'x' as never })
+    ).toBe(false)
+  })
+
+  it('ignores a check with an unknown entity or severity', () => {
+    const odd = (over: Partial<DataQualityCheck>): DataQualityCheck => ({
+      ...check('pendingTooLong', 1),
+      ...over
+    })
+    expect(isVisibleCheck(odd({ entity: 'invoice' as never }))).toBe(false)
+    expect(isVisibleCheck(odd({ severity: 'fatal' as never }))).toBe(false)
+    expect(isVisibleCheck(odd({}))).toBe(true)
+  })
+
+  it('groups into two headings, operations holding sessions and add-ons in one table', () => {
+    const v = toDataQualityView(report())
+    expect(
+      v.headings.map((h) => [h.heading, h.checks.map((c) => c.code)])
+    ).toEqual([
+      [
+        'financial',
+        ['restaurantMissing', 'paidWithoutPaidAt', 'duplicateInvoiceRows']
+      ],
+      ['operations', ['pendingTooLong', 'addonPurchaseStuck']]
+    ])
+    expect(v.headings[1].checks.map((c) => c.entity)).toEqual([
+      'session',
+      'addonPurchase'
     ])
   })
 
-  it('drops a check code it does not know', () => {
-    const r = report([0, 0, 0, 0, 0, 0])
-    r.checks.push({
-      code: 'unknownProduct' as never,
-      count: 5,
-      amountAffected: 0,
-      scope: 'period'
+  it('sums the amount without float drift', () => {
+    const v = toDataQualityView({
+      ...report(),
+      checks: [
+        check('restaurantMissing', 1, 0.1),
+        check('paidWithoutPaidAt', 1, 0.2)
+      ]
     })
-    const v = toDataQualityView(r)
-    expect(v.checks).toHaveLength(6)
-    expect(v.allClear).toBe(true)
+    expect(v.amountAtStake).toBe(0.3)
   })
 })
 
 describe('data quality item helpers', () => {
-  const item: DataQualityItem = {
-    paymentId: 'abcdef12-0000-4000-8000-000000000001',
-    restaurantId: 'r1',
-    restaurantName: null,
-    amount: 10,
-    subtotal: 8.77,
-    tax: 1.23,
-    currency: '',
-    status: 'Paid',
-    paidAt: null,
-    invoiceId: 'inv-12345678-xyz',
-    createdAt: '2026-11-01T10:00:00+02:00'
-  }
-
-  it('shortens a payment id to 8 characters', () => {
-    expect(shortPaymentId(item.paymentId)).toBe('abcdef12')
-    expect(shortPaymentId('p1')).toBe('p1')
+  it('shortens an id to 8 characters', () => {
+    expect(shortId('abcdef12-0000-4000-8000-000000000001')).toBe('abcdef12')
+    expect(shortId('p1')).toBe('p1')
   })
 
   it('maps known statuses to keys and leaves unknown ones as text', () => {
     expect(itemStatusKey('Paid')).toBe('paid')
+    expect(itemStatusKey('Created')).toBe('created')
     expect(itemStatusKey('Weird')).toBeNull()
   })
 
-  it('gives the check-specific detail only where it is useful', () => {
-    expect(itemDetail('nonEgpOrEmptyCurrency', item)).toEqual({
-      kind: 'noCurrency'
-    })
-    expect(
-      itemDetail('nonEgpOrEmptyCurrency', { ...item, currency: 'USD' })
-    ).toEqual({ kind: 'currency', value: 'USD' })
-    expect(itemDetail('duplicateInvoiceRows', item)).toEqual({
-      kind: 'invoice',
-      value: 'inv-1234'
-    })
-    expect(
-      itemDetail('duplicateInvoiceRows', { ...item, invoiceId: null })
-    ).toEqual({ kind: 'noInvoice' })
-    expect(itemDetail('taxMismatch', item)).toBeNull()
-    expect(itemDetail('restaurantMissing', item)).toBeNull()
+  it('has entity-specific columns', () => {
+    expect(ITEM_COLUMNS.payment).toEqual([
+      'restaurant',
+      'amount',
+      'subtotal',
+      'tax',
+      'currency',
+      'invoiceId',
+      'status',
+      'paidAt',
+      'createdAt'
+    ])
+    expect(ITEM_COLUMNS.session).toEqual([
+      'restaurant',
+      'pendingSince',
+      'status',
+      'paymentMethod',
+      'linkedAmount'
+    ])
+    expect(ITEM_COLUMNS.addonPurchase).toEqual([
+      'restaurant',
+      'kind',
+      'count',
+      'plan',
+      'expiresAt',
+      'status',
+      'linkedAmount'
+    ])
+  })
+
+  it('gives every severity an icon, so colour is never alone', () => {
+    for (const s of ['critical', 'warning', 'info'] as const) {
+      expect(SEVERITY_STYLES[s].icon).toMatch(/^pi pi-/)
+    }
+  })
+})
+
+describe('itemRailKey', () => {
+  it('maps known rails (any case) and leaves unknown ones null', () => {
+    expect(itemRailKey('Card')).toBe('card')
+    expect(itemRailKey('FAWRY')).toBe('fawry')
+    expect(itemRailKey('Vodafone')).toBeNull()
   })
 })

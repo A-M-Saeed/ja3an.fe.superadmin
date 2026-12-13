@@ -1,17 +1,44 @@
 <section class="dqp" *transloco="let t">
   <header class="dqp__head">
-    <h1 class="dqp__title">{{ t('DATA_QUALITY.title') }}</h1>
-    <p class="dqp__subtitle">{{ t('DATA_QUALITY.subtitle') }}</p>
+    <div>
+      <h1 class="dqp__title">{{ t('DATA_QUALITY.title') }}</h1>
+      @if (store.dataQuality().data; as report) {
+        <p class="dqp__subtitle">
+          {{
+            t('DATA_QUALITY.asOf', {
+              date: report.generatedAt | appDate: { time: true }
+            })
+          }}
+        </p>
+      }
+    </div>
+    <div class="dqp__actions">
+      <button
+        type="button"
+        class="dqp__help"
+        [attr.aria-label]="t('DATA_QUALITY.about.open')"
+        [pTooltip]="t('DATA_QUALITY.about.open')"
+        tooltipPosition="bottom"
+        (click)="openAbout($event)">
+        <i class="pi pi-question-circle" aria-hidden="true"></i>
+      </button>
+      <p-button
+        [label]="t('DATA_QUALITY.refresh')"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="store.reload()" />
+    </div>
   </header>
-
-  <app-period-filter
-    [period]="store.period()"
-    [serverErrorCode]="store.serverErrorCode()"
-    (periodChange)="store.setPeriod($event)" />
 
   <app-data-quality-card
     [report]="store.dataQuality().data"
     [status]="store.dataQuality().status"
     [errorCode]="store.dataQuality().errorCode"
-    (retry)="store.retry()" />
+    (retry)="store.reload()" />
+
+  <app-data-quality-about-dialog
+    [visible]="aboutOpen()"
+    (closed)="aboutOpen.set(false)"
+    (hidden)="returnFocus()" />
 </section>

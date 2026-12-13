@@ -1,0 +1,38 @@
+<ng-container *transloco="let t">
+  <p-dialog
+    [visible]="visible()"
+    [modal]="true"
+    [closable]="true"
+    [closeOnEscape]="true"
+    [dismissableMask]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [header]="t('DATA_QUALITY.about.title')"
+    [closeAriaLabel]="t('COMMON.close')"
+    [style]="{ width: '38rem', maxWidth: '92vw' }"
+    (visibleChange)="$event ? null : closed.emit()"
+    (onHide)="hidden.emit()">
+    <section class="dqa__section">
+      <h3 class="dqa__label">{{ t('DATA_QUALITY.about.whatTitle') }}</h3>
+      <p class="dqa__text">{{ t('DATA_QUALITY.about.what') }}</p>
+      <p class="dqa__text">{{ t('DATA_QUALITY.about.live') }}</p>
+      <p class="dqa__text">{{ t('DATA_QUALITY.about.period') }}</p>
+    </section>
+    <section class="dqa__section">
+      <h3 class="dqa__label">{{ t('DATA_QUALITY.about.readTitle') }}</h3>
+      <p class="dqa__text">{{ t('DATA_QUALITY.about.cards') }}</p>
+      <ul class="dqa__states">
+        @for (s of states; track s) {
+          <li>
+            <app-dq-severity-badge [state]="s" />
+            <span>{{ t('DATA_QUALITY.about.states.' + s) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+    <section class="dqa__section">
+      <h3 class="dqa__label">{{ t('DATA_QUALITY.about.rowsTitle') }}</h3>
+      <p class="dqa__text">{{ t('DATA_QUALITY.about.rows') }}</p>
+    </section>
+  </p-dialog>
+</ng-container>

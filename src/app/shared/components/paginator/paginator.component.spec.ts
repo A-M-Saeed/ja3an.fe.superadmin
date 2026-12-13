@@ -45,6 +45,12 @@ describe('PaginatorComponent', () => {
     expect(fixture.componentInstance.pageNumber()).toBe(1)
   })
 
+  it('offers the page sizes given in pageSizeOptions', async () => {
+    fixture.componentRef.setInput('pageSizeOptions', [10, 25, 50])
+    await settle()
+    expect(bar().rowsPerPageOptions).toEqual([10, 25, 50])
+  })
+
   it('maps the 1-based page to PrimeNG first', async () => {
     fixture.componentInstance.pageNumber.set(3)
     await settle()

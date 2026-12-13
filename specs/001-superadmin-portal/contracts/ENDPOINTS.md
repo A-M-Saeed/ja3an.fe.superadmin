@@ -54,20 +54,20 @@ Files: [superadmin-dashboards-api.md](superadmin-dashboards-api.md) (D), [supera
 
 All are `PlatformAdministration` reads except #38 and #39 (`ManagePlatformUsers`, held by SystemOwner, SystemAdmin and SystemSupport for now; product confirms or narrows it before production). #38 refuses PlatformUser targets for now (403 `SuperAdmin.Users.ResetNotAllowed`) until the Keycloak realm for platform users is confirmed. "Proposed" means outside the 30 original endpoints; the backend decisions are already applied in the files.
 
-| #   | Method and path                                   | Phase | Contract (file:line)                                | Status                      |
-| --- | ------------------------------------------------- | ----- | --------------------------------------------------- | --------------------------- |
-| 31  | GET `SuperAdmin/Revenue/DataQuality`              | n/a   | `proposed/revenue-data-quality-and-failures.md:26`  | Proposed, decisions applied |
-| 32  | GET `SuperAdmin/Dashboard/Overview`               | 1     | `proposed/dashboard-platform.md:84`                 | Proposed, decisions applied |
-| 33  | GET `SuperAdmin/Dashboard/Operations`             | 2     | `proposed/dashboard-platform.md:200`                | Proposed, decisions applied |
-| 34  | GET `SuperAdmin/Dashboard/Heatmap`                | 2     | `proposed/dashboard-platform.md:218`                | Proposed, decisions applied |
-| 35  | GET `SuperAdmin/Dashboard/TopItems`               | 2     | `proposed/dashboard-platform.md:233`                | Proposed, decisions applied |
-| 36  | GET `SuperAdmin/Dashboard/RestaurantsRanking`     | 1     | `proposed/dashboard-platform.md:177`                | Proposed, decisions applied |
-| 37  | GET `SuperAdmin/Users/Owners/{id}`                | n/a   | `proposed/users-split.md:35`                        | Proposed, decisions applied |
-| 38  | POST `SuperAdmin/Users/{id}/ResetPassword`        | n/a   | `proposed/users-split.md:71`                        | Proposed, decisions applied |
-| 39  | PUT `SuperAdmin/Users/{id}/PlatformRole`          | n/a   | `proposed/users-split.md:96`                        | Proposed, decisions applied |
-| 40  | GET `SuperAdmin/Revenue/DataQuality/{code}/Items` | n/a   | `proposed/revenue-data-quality-and-failures.md:112` | Proposed, decisions applied |
+| #   | Method and path                                   | Phase | Contract (file:line)                              | Status                      |
+| --- | ------------------------------------------------- | ----- | ------------------------------------------------- | --------------------------- |
+| 31  | GET `SuperAdmin/Revenue/DataQuality`              | n/a   | `proposed/data-quality-page.md` (8 checks)        | Proposed, decisions applied |
+| 32  | GET `SuperAdmin/Dashboard/Overview`               | 1     | `proposed/dashboard-platform.md:84`               | Proposed, decisions applied |
+| 33  | GET `SuperAdmin/Dashboard/Operations`             | 2     | `proposed/dashboard-platform.md:200`              | Proposed, decisions applied |
+| 34  | GET `SuperAdmin/Dashboard/Heatmap`                | 2     | `proposed/dashboard-platform.md:218`              | Proposed, decisions applied |
+| 35  | GET `SuperAdmin/Dashboard/TopItems`               | 2     | `proposed/dashboard-platform.md:233`              | Proposed, decisions applied |
+| 36  | GET `SuperAdmin/Dashboard/RestaurantsRanking`     | 1     | `proposed/dashboard-platform.md:177`              | Proposed, decisions applied |
+| 37  | GET `SuperAdmin/Users/Owners/{id}`                | n/a   | `proposed/users-split.md:35`                      | Proposed, decisions applied |
+| 38  | POST `SuperAdmin/Users/{id}/ResetPassword`        | n/a   | `proposed/users-split.md:71`                      | Proposed, decisions applied |
+| 39  | PUT `SuperAdmin/Users/{id}/PlatformRole`          | n/a   | `proposed/users-split.md:96`                      | Proposed, decisions applied |
+| 40  | GET `SuperAdmin/Revenue/DataQuality/{code}/Items` | n/a   | `proposed/data-quality-page.md` (common item DTO) | Proposed, decisions applied |
 
-**Data quality page:** #31 and #40 are now consumed by the standalone Data quality page (`/data-quality`, own sidebar item), no longer by the Revenue page. The routes and the contract are unchanged.
+**Data quality page:** #31 and #40 are consumed by the standalone Data quality page (`/data-quality`, own sidebar item), no longer by the Revenue page, and the contract is extended in [proposed/data-quality-page.md](proposed/data-quality-page.md). #31 returns EIGHT checks, always all, in a fixed order (`taxMismatch`, `taxRateNot14`, `restaurantMissing`, `paidWithoutPaidAt`, `nonEgpOrEmptyCurrency`, `duplicateInvoiceRows`, `pendingTooLong`, `addonPurchaseStuck`), each with `severity`, `group`, `scope`, `entity`, `count` and a never-null `amountAffected`, plus `generatedAt`; #40 returns one common item DTO for payments, sessions and add-on purchases. The page SHOWS only five (`restaurantMissing`, `paidWithoutPaidAt`, `duplicateInvoiceRows`, `pendingTooLong`, `addonPurchaseStuck`): `taxRateNot14` and `nonEgpOrEmptyCurrency` are removed from the page and `taxMismatch` is temporarily hidden until the owner confirms (all three are still returned; the single list is `HIDDEN_CHECK_CODES` in `src/app/pages/data-quality/data-quality.hidden-checks.ts`). The page has no period: it always sends the last 30 days ending today (Cairo). The route stays under `Revenue` for now and may move to `SuperAdmin/DataQuality`; both route strings live in one constant (`data-quality-routes.ts`). Both calls use the 60 s timeout and are never retried.
 
 Phase applies to the platform dashboard only: phase 1 is the minimum for the Restaurants revenue page to show real numbers (#32, #36); phase 2 fills the remaining cards (#33, #34, #35).
 

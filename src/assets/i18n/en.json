@@ -337,86 +337,169 @@
   },
   "DATA_QUALITY": {
     "title": "Data quality",
-    "subtitle": "Checks on the payments ledger. Period checks follow the selected period.",
+    "asOf": "As of {{date}}",
+    "refresh": "Refresh",
+    "summary": {
+      "withIssues": "Checks with issues",
+      "ofTotal": "{{count}} of {{total}}",
+      "critical": "Critical",
+      "warnings": "Warnings",
+      "amountAtStake": "Amount at stake"
+    },
+    "headings": {
+      "financial": "Financial & integrity",
+      "operations": "Operations"
+    },
+    "types": {
+      "payment": "Payment",
+      "session": "Payment session",
+      "addonPurchase": "Add-on purchase"
+    },
+    "columns": {
+      "severity": "Severity",
+      "check": "Check",
+      "count": "Count",
+      "amount": "Amount",
+      "action": "Action"
+    },
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "ok": "OK",
     "allClear": "All checks passed. No data issues found.",
-    "issues": "{{count}} data issues found",
-    "allTime": "All time, not limited to the selected period",
-    "scopePeriod": "Only payments paid inside the selected period are checked.",
-    "scopeAllTime": "All payments ever recorded are checked, whatever period is selected.",
-    "viewItems": "View affected payments",
-    "explain": {
-      "what": "What it means",
+    "viewRows": "View rows",
+    "explain": "Explain: {{check}}",
+    "scope": {
+      "allTime": "All time",
+      "period": "Selected period"
+    },
+    "info": {
+      "what": "What it is",
+      "measures": "What it measures",
       "why": "Why it matters",
-      "scope": "What is checked",
-      "todo": "What to do"
+      "action": "What to do",
+      "severity": "Severity",
+      "scope": "Scope",
+      "type": "Type"
+    },
+    "about": {
+      "open": "About this page",
+      "title": "About this page",
+      "whatTitle": "What this page is",
+      "what": "This page shows the health of payment and operations data: checks that look for missing, duplicated or stuck records.",
+      "live": "The figures are live as of the time shown at the top and update when you press Refresh.",
+      "period": "Checks marked \"All time\" are not affected by any period. Checks that depend on a period always use the last 30 days.",
+      "readTitle": "How to read it",
+      "cards": "The four cards at the top summarise the checks: how many have issues out of the total, how many are critical, how many are warnings, and the amount at stake.",
+      "states": {
+        "critical": "Affects revenue figures or a customer who already paid, and needs action.",
+        "warning": "An operational signal worth following up.",
+        "ok": "The check passed with no findings."
+      },
+      "rowsTitle": "Affected records",
+      "rows": "\"View rows\" shows the affected records below the tables."
     },
     "items": {
-      "title": "Affected payments: {{check}}",
-      "paymentId": "Payment",
-      "restaurant": "Restaurant",
+      "title": "{{check}} - {{count}} rows",
+      "columns": {
+        "restaurant": "Restaurant",
+        "amount": "Amount",
+        "subtotal": "Subtotal",
+        "tax": "Tax",
+        "status": "Status",
+        "paidAt": "Paid on",
+        "createdAt": "Created on",
+        "currency": "Currency",
+        "invoiceId": "Invoice id",
+        "pendingSince": "Pending since",
+        "paymentMethod": "Payment method",
+        "linkedAmount": "Linked payment amount",
+        "kind": "Add-on kind",
+        "count": "Count",
+        "plan": "Plan",
+        "expiresAt": "Expires at"
+      },
       "noRestaurantName": "Restaurant not found",
-      "amount": "Amount",
-      "subtotal": "Subtotal",
-      "tax": "Tax",
-      "status": "Status",
-      "paidAt": "Paid on",
-      "createdAt": "Created on",
-      "detail": "Detail",
       "noPaidDate": "No paid date",
-      "noCurrency": "No currency",
-      "invoice": "Invoice",
-      "noInvoice": "No invoice",
-      "empty": "No affected payments were found for this check.",
+      "unknownRail": "Unknown",
+      "empty": "No affected rows were found for this check.",
       "statuses": {
         "paid": "Paid",
         "pending": "Pending",
         "failed": "Failed",
         "cancelled": "Cancelled",
-        "refunded": "Refunded"
+        "refunded": "Refunded",
+        "created": "Created",
+        "expired": "Expired"
+      },
+      "pastEnd": "There are no rows on this page. The number of rows may have changed since the last refresh.",
+      "firstPage": "Back to the first page",
+      "rails": {
+        "card": "Card",
+        "fawry": "Fawry"
       }
     },
     "checks": {
       "taxMismatch": {
         "title": "Amounts that do not add up",
-        "hint": "Subtotal plus tax differs from the payment amount.",
-        "what": "A payment where the subtotal plus the tax is not equal to the payment amount (compared to 2 decimals).",
-        "why": "Revenue excluding VAT and VAT are sums of the stored subtotal and tax of each payment. When they do not add up to the amount charged, those two figures can be wrong for these payments.",
-        "todo": "Ask the backend team to review these payments and correct the stored values."
-      },
-      "taxRateNot14": {
-        "title": "Tax rate is not 14%",
-        "hint": "Payments whose stored tax rate differs from 14%.",
-        "what": "A payment whose stored tax rate is not 14%, or, when no rate is stored, whose tax is not the standard 14% share of the amount.",
-        "why": "Revenue excluding VAT and VAT are taken from the stored values, so a different rate can distort them for these payments.",
-        "todo": "Ask the backend team to review these payments and confirm the right tax rate."
+        "hint": "Subtotal plus tax differs from the payment amount."
       },
       "restaurantMissing": {
         "title": "Restaurant not found",
         "hint": "Payments linked to a restaurant that no longer exists.",
-        "what": "A payment that belongs to a restaurant that was deleted or is unknown to the system.",
-        "why": "The payment still counts in the revenue totals, but it cannot be shown under a restaurant name, so restaurant views may not account for it.",
-        "todo": "Ask the backend team to review these payments and link them to the right restaurant or confirm they can be ignored."
+        "tip": "Payments recorded for a restaurant that no longer exists.",
+        "info": {
+          "what": "Some payments point to a restaurant that is no longer in the restaurants table. These are orphan payments, and nothing in the database prevents them.",
+          "measures": "Counts payments whose restaurant record is missing. It looks at all time, not only the last 30 days.",
+          "why": "The revenue from these payments cannot be attributed to any restaurant, so reports by restaurant are incomplete.",
+          "action": "Ask the backend team to find out whether the restaurant was removed, then fix or archive these payments."
+        }
       },
       "paidWithoutPaidAt": {
         "title": "Paid with no payment date",
         "hint": "Paid payments without a paid date. Legacy data only.",
-        "what": "A payment marked as paid that has no paid date.",
-        "why": "Revenue is grouped by the paid date, so period totals and charts may leave this payment out or place it in the wrong period.",
-        "todo": "Ask the backend team to review these payments and fill in the missing paid dates."
-      },
-      "nonEgpOrEmptyCurrency": {
-        "title": "Currency is not EGP",
-        "hint": "Payments with another currency or no currency.",
-        "what": "A payment whose currency is empty or anything other than EGP.",
-        "why": "The revenue figures are in EGP, so these payments may be left out of the EGP totals or counted at the wrong value.",
-        "todo": "Ask the backend team to review these payments and correct the currency."
+        "tip": "Paid payments that have no paid date.",
+        "info": {
+          "what": "Payments marked as Paid that have no paid date.",
+          "measures": "Counts payments with status Paid and an empty paid date. It looks at all time.",
+          "why": "Revenue figures filter by paid date, so these payments are not counted in any revenue period. Real money is missing from the dashboard.",
+          "action": "Ask the backend team to set the paid date from the payment provider record. A known cause was an update that did not save the date."
+        }
       },
       "duplicateInvoiceRows": {
         "title": "Duplicate invoice rows",
         "hint": "More than one row exists for the same invoice.",
-        "what": "The same invoice is recorded in more than one payment row. The count is the number of extra rows.",
-        "why": "Revenue may be counted twice for the same invoice, so the totals can be too high.",
-        "todo": "Ask the backend team to review these payments and remove the duplicated rows."
+        "tip": "The same invoice recorded on more than one payment row.",
+        "info": {
+          "what": "The same billing invoice is recorded on more than one payment row.",
+          "measures": "Finds invoices that appear on several payment rows. The count and amount include only the extra rows: the oldest row is treated as the original. It looks at all time.",
+          "why": "Revenue is counted twice for that invoice.",
+          "action": "Ask the backend team to confirm the duplicates and remove the extra rows."
+        }
+      },
+      "pendingTooLong": {
+        "title": "Payment sessions stuck",
+        "hint": "Sessions still Created or Pending after more than 2 hours.",
+        "tip": "Payment sessions still open after more than 2 hours.",
+        "info": {
+          "what": "A payment session is the checkout page or link a restaurant uses to pay. These sessions are still open long after they should have been closed.",
+          "measures": "Counts sessions in Created or Pending status for more than 2 hours. A background job normally closes them within 30 minutes and checks every 5 minutes. It looks at all time.",
+          "why": "This is an operations signal that the closing job is failing. It is not an unpaid invoice: an unpaid invoice is a normal Pending payment and is never flagged here.",
+          "action": "Report it to the backend or DevOps team so they can check the session-closing job."
+        }
+      },
+      "addonPurchaseStuck": {
+        "title": "Add-on purchases stuck",
+        "hint": "Pending 30 minutes or more after expiry, or Failed.",
+        "tip": "Add-on purchases that did not complete.",
+        "info": {
+          "what": "Add-on purchases that did not complete, so the add-on was not activated.",
+          "measures": "Counts purchases still Pending 30 minutes or more after their expiry time, or in Failed status (the automatic rollback itself failed and keeps retrying). It looks at all time.",
+          "why": "The restaurant may have been charged without the add-on being activated, and the account stays flagged as overdue while the purchase is pending.",
+          "action": "Report it to the backend team to review the purchase and its payment."
+        }
       }
     }
   },

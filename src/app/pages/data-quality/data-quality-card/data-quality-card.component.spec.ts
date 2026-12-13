@@ -1,81 +1,36 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { TranslocoTestingModule } from '@jsverse/transloco'
-import { Observable, of, throwError } from 'rxjs'
-import { ApiError } from '@core/http/api-error'
+import { Observable, of } from 'rxjs'
 import ar from '../../../../assets/i18n/ar.json'
 import en from '../../../../assets/i18n/en.json'
 import { DATA_QUALITY_API } from '../data-quality-api'
 import {
   DataQualityApi,
   DataQualityCode,
-  DataQualityItem,
   DataQualityItemsPage,
   DataQualityItemsQuery,
   RevenueDataQuality
 } from '../data-quality-api.types'
+import { itemsPage, item, report } from '../testing/data-quality-fixtures'
 import { DataQualityCardComponent } from './data-quality-card.component'
-
-const report: RevenueDataQuality = {
-  from: '2026-10-30',
-  to: '2026-11-28',
-  currency: 'EGP',
-  checks: [
-    { code: 'taxMismatch', count: 0, amountAffected: 0, scope: 'period' },
-    { code: 'taxRateNot14', count: 2, amountAffected: 171, scope: 'period' },
-    {
-      code: 'restaurantMissing',
-      count: 1,
-      amountAffected: 228,
-      scope: 'allTime'
-    },
-    {
-      code: 'paidWithoutPaidAt',
-      count: 0,
-      amountAffected: 0,
-      scope: 'allTime'
-    },
-    {
-      code: 'nonEgpOrEmptyCurrency',
-      count: 1,
-      amountAffected: 28.5,
-      scope: 'period'
-    },
-    {
-      code: 'duplicateInvoiceRows',
-      count: 0,
-      amountAffected: 0,
-      scope: 'allTime'
-    }
-  ]
-}
-
-const item = (over: Partial<DataQualityItem> = {}): DataQualityItem => ({
-  paymentId: 'abcdef12-0000-4000-8000-000000000001',
-  restaurantId: 'r1',
-  restaurantName: 'Pizza Hub',
-  amount: 57,
-  subtotal: 51.82,
-  tax: 5.18,
-  currency: 'EGP',
-  status: 'Paid',
-  paidAt: '2026-11-03T22:30:00+00:00',
-  invoiceId: 'inv-1',
-  createdAt: '2026-11-03T20:00:00Z',
-  ...over
-})
-
-const page = (items: DataQualityItem[], total = items.length) => ({
-  items,
-  pageNumber: 1,
-  pageSize: 10,
-  totalCount: total
-})
 
 describe('DataQualityCardComponent', () => {
   let fixture: ComponentFixture<DataQualityCardComponent>
+  let lang: 'en' | 'ar' = 'en'
   let calls: { code: DataQualityCode; query: DataQualityItemsQuery }[]
   const el = (): HTMLElement => fixture.nativeElement
+  const text = (): string => (el().textContent ?? '').replace(/\s+/g, ' ')
+  const tables = (): HTMLElement[] =>
+    Array.from(el().querySelectorAll('.dq__section'))
+  const rowOf = (name: string): HTMLElement =>
+    Array.from(
+      el().querySelectorAll<HTMLElement>('.dq__section tbody tr')
+    ).find((r) => (r.textContent ?? '').includes(name))!
+  const tiles = (): string[] =>
+    Array.from(el().querySelectorAll('app-stat-tile')).map((t) =>
+      (t.textContent ?? '').replace(/\s+/g, ' ').trim()
+    )
 
   async function settle(): Promise<void> {
     fixture.detectChanges()
@@ -84,10 +39,12 @@ describe('DataQualityCardComponent', () => {
   }
 
   async function render(
+    data: RevenueDataQuality | null = report(),
     itemsFn: (
       code: DataQualityCode,
       q: DataQualityItemsQuery
-    ) => Observable<DataQualityItemsPage> = () => of(page([item()]))
+    ) => Observable<DataQualityItemsPage> = () => of(itemsPage([item()])),
+    status: 'ready' | 'loading' | 'error' = 'ready'
   ): Promise<void> {
     calls = []
     const api = {
@@ -104,7 +61,7 @@ describe('DataQualityCardComponent', () => {
         DataQualityCardComponent,
         TranslocoTestingModule.forRoot({
           langs: { en, ar },
-          translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en' }
+          translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: lang }
         })
       ],
       providers: [
@@ -113,246 +70,303 @@ describe('DataQualityCardComponent', () => {
       ]
     })
     fixture = TestBed.createComponent(DataQualityCardComponent)
-    fixture.componentRef.setInput('report', report)
-    fixture.componentRef.setInput('status', 'ready')
+    fixture.componentRef.setInput('report', data)
+    fixture.componentRef.setInput('status', status)
     await settle()
   }
 
-  const toggles = (): HTMLButtonElement[] =>
-    Array.from(el().querySelectorAll<HTMLButtonElement>('button.dq__row'))
-  const toggle = (code: string): HTMLButtonElement =>
-    el().querySelector(`#dq-toggle-${code}`) as HTMLButtonElement
-  const dialogText = (): string =>
-    (document.body.querySelector('.p-dialog')?.textContent ?? '')
-      .replace(/\s+/g, ' ')
-      .trim()
-  const viewItems = (): HTMLButtonElement =>
-    Array.from(el().querySelectorAll<HTMLButtonElement>('button')).find((b) =>
-      (b.textContent ?? '').includes('View affected payments')
-    ) as HTMLButtonElement
-
   afterEach(() => {
     fixture?.destroy()
-    document.body.querySelectorAll('.p-dialog-mask').forEach((n) => n.remove())
+    lang = 'en'
   })
 
-  it('makes only rows with a count above zero buttons', async () => {
+  it('shows two tables: Payments under Financial, one Operations table for sessions and add-ons', async () => {
     await render()
-    expect(toggles()).toHaveLength(3)
-    expect(el().querySelectorAll('li')).toHaveLength(6)
-    expect(toggle('taxMismatch')).toBeNull()
-    expect(toggle('taxRateNot14').getAttribute('aria-expanded')).toBe('false')
-  })
-
-  it('expands the explanation with a click and collapses it again', async () => {
-    await render()
-    const b = toggle('taxRateNot14')
-    b.click()
-    await settle()
-    expect(b.getAttribute('aria-expanded')).toBe('true')
-    const panel = el().querySelector('#dq-panel-taxRateNot14') as HTMLElement
-    expect(b.getAttribute('aria-controls')).toBe('dq-panel-taxRateNot14')
-    const text = (panel.textContent ?? '').replace(/\s+/g, ' ')
-    expect(text).toContain('What it means')
-    expect(text).toContain('stored tax rate is not 14%')
-    expect(text).toContain('Why it matters')
-    expect(text).toContain('Revenue excluding VAT')
-    expect(text).toContain('Only payments paid inside the selected period')
-    expect(text).toContain('What to do')
-    expect(text).toContain('Ask the backend team')
-    b.click()
-    await settle()
-    expect(b.getAttribute('aria-expanded')).toBe('false')
-    expect(el().querySelector('#dq-panel-taxRateNot14')).toBeNull()
-  })
-
-  it('uses the all-time scope note for an all-time check', async () => {
-    await render()
-    toggle('restaurantMissing').click()
-    await settle()
-    expect(el().textContent).toContain('All payments ever recorded')
-  })
-
-  it('opens one explanation at a time', async () => {
-    await render()
-    toggle('taxRateNot14').click()
-    await settle()
-    toggle('restaurantMissing').click()
-    await settle()
-    expect(el().querySelector('#dq-panel-taxRateNot14')).toBeNull()
-    expect(el().querySelector('#dq-panel-restaurantMissing')).not.toBeNull()
-  })
-
-  it('is operable by keyboard: a native button, focusable, no tabindex hack', async () => {
-    await render()
-    const b = toggle('taxRateNot14')
-    expect(b.tagName).toBe('BUTTON')
-    expect(b.type).toBe('button')
-    expect(b.tabIndex).toBe(0)
-    b.focus()
-    expect(document.activeElement).toBe(b)
-    // Enter and Space on a native button fire a click.
-    b.click()
-    await settle()
-    expect(b.getAttribute('aria-expanded')).toBe('true')
-  })
-
-  it('opens the dialog with the affected payments of the check and its period', async () => {
-    await render()
-    toggle('taxRateNot14').click()
-    await settle()
-    viewItems().click()
-    await settle()
-    expect(calls).toEqual([
-      {
-        code: 'taxRateNot14',
-        query: {
-          from: '2026-10-30',
-          to: '2026-11-28',
-          pageNumber: 1,
-          pageSize: 10
-        }
-      }
-    ])
-    const text = dialogText()
-    expect(text).toContain('Affected payments: Tax rate is not 14%')
-    expect(text).toContain('abcdef12')
-    expect(text).toContain('Pizza Hub')
-    expect(text).toContain('57.00 EGP')
-    expect(text).toContain('51.82 EGP')
-    expect(text).toContain('5.18 EGP')
-    expect(text).toContain('Paid')
-    // 22:30 UTC on 3 Nov is 00:30 on 4 Nov in Cairo, Latin digits.
-    expect(text).toContain('04/11/2026 00:30')
-  })
-
-  it('shows the neutral label for a missing restaurant and no detail column', async () => {
-    await render(() => of(page([item({ restaurantName: null })])))
-    toggle('restaurantMissing').click()
-    await settle()
-    viewItems().click()
-    await settle()
-    expect(dialogText()).toContain('Restaurant not found')
-    expect(document.body.querySelectorAll('.p-dialog th')).toHaveLength(8)
-  })
-
-  it('adds the currency detail for the currency check and a no-paid-date label', async () => {
-    await render(() =>
-      of(
-        page([
-          item({ currency: '', paidAt: null }),
-          item({ currency: 'USD', paymentId: 'zzzzzzzz-1' })
-        ])
-      )
-    )
-    toggle('nonEgpOrEmptyCurrency').click()
-    await settle()
-    viewItems().click()
-    await settle()
-    const text = dialogText()
-    expect(document.body.querySelectorAll('.p-dialog th')).toHaveLength(9)
-    expect(text).toContain('No currency')
-    expect(text).toContain('USD')
-    expect(text).toContain('No paid date')
-  })
-
-  it('renders text from the server as plain text, never as markup', async () => {
-    await render(() =>
-      of(page([item({ restaurantName: '<img src=x onerror=alert(1)>' })]))
-    )
-    toggle('taxRateNot14').click()
-    await settle()
-    viewItems().click()
-    await settle()
-    expect(document.body.querySelector('.p-dialog img')).toBeNull()
-    expect(dialogText()).toContain('<img src=x onerror=alert(1)>')
-  })
-
-  it('shows the empty state in the dialog', async () => {
-    await render(() => of(page([])))
-    toggle('taxRateNot14').click()
-    await settle()
-    viewItems().click()
-    await settle()
-    expect(dialogText()).toContain('No affected payments were found')
-    expect(document.body.querySelector('.p-dialog table')).toBeNull()
-  })
-
-  it('shows the error with Retry in the dialog only, and retries', async () => {
-    let fail = true
-    await render(() =>
-      fail
-        ? throwError(
-            () =>
-              new ApiError({
-                status: 400,
-                code: 'SuperAdmin.Revenue.InvalidCheckCode'
-              })
-          )
-        : of(page([item()]))
-    )
-    toggle('taxRateNot14').click()
-    await settle()
-    viewItems().click()
-    await settle()
-    const alert = document.body.querySelector('.p-dialog [role="alert"]')
-    expect(alert?.textContent).toContain('This data check is not known.')
-    // The card itself keeps its own state: no error banner outside the dialog.
-    expect(el().querySelector('.dq > [role="alert"]')).toBeNull()
-    expect(toggles()).toHaveLength(3)
-    fail = false
-    const retry = alert?.querySelector('button') as HTMLButtonElement
-    retry.click()
-    await settle()
-    expect(dialogText()).toContain('Pizza Hub')
-    expect(document.body.querySelector('.p-dialog [role="alert"]')).toBeNull()
-  })
-
-  it('shows a loading state while the page is requested', async () => {
-    await render(() => new Observable<DataQualityItemsPage>())
-    toggle('taxRateNot14').click()
-    await settle()
-    viewItems().click()
-    await settle()
+    expect(tables()).toHaveLength(2)
     expect(
-      document.body.querySelector('.p-dialog [role="status"]')
-    ).not.toBeNull()
+      Array.from(el().querySelectorAll('h2')).map((h) => h.textContent?.trim())
+    ).toEqual(['Financial & integrity', 'Operations'])
+    expect(el().querySelector('h3')).toBeNull()
+    expect(text()).not.toContain('Add-on purchases Add-on')
   })
 
-  it('pages the dialog: the next page requests page number 2', async () => {
-    await render((_c, q) =>
-      of({
-        items: [item({ paymentId: `p${q.pageNumber}-aaaaaaaa` })],
-        pageNumber: q.pageNumber,
-        pageSize: q.pageSize,
-        totalCount: 25
+  it('names each table region by its heading', async () => {
+    await render()
+    for (const t of tables()) {
+      const id = t.getAttribute('aria-labelledby')!
+      expect(el().querySelector(`#${id}`)?.tagName).toBe('H2')
+    }
+  })
+
+  it('lists only the five visible checks, in the backend order, per table', async () => {
+    await render()
+    const names = (i: number): string[] =>
+      Array.from(tables()[i].querySelectorAll('tbody .dq__name')).map((n) =>
+        (n.textContent ?? '').trim()
+      )
+    expect(names(0)).toEqual([
+      'Restaurant not found',
+      'Paid with no payment date',
+      'Duplicate invoice rows'
+    ])
+    expect(names(1)).toEqual([
+      'Payment sessions stuck',
+      'Add-on purchases stuck'
+    ])
+    expect(text()).not.toContain('Amounts that do not add up')
+    expect(text()).not.toContain('Tax rate is not 14%')
+    expect(text()).not.toContain('Currency is not EGP')
+  })
+
+  it('shows a type chip as text next to every check name', async () => {
+    await render()
+    const chips = (i: number): string[] =>
+      Array.from(tables()[i].querySelectorAll('tbody .dq-chip')).map((n) =>
+        (n.textContent ?? '').trim()
+      )
+    expect(chips(0)).toEqual(['Payment', 'Payment', 'Payment'])
+    expect(chips(1)).toEqual(['Payment session', 'Add-on purchase'])
+  })
+
+  it('shows the chip texts in Arabic', async () => {
+    lang = 'ar'
+    await render()
+    const chips = Array.from(el().querySelectorAll('.dq-chip')).map((n) =>
+      (n.textContent ?? '').trim()
+    )
+    expect(chips.slice(2)).toEqual(['دفعة', 'جلسة دفع', 'شراء إضافة'])
+  })
+
+  it('reads "4 of 5" in English and "4 من 5" in Arabic, not forced left-to-right', async () => {
+    const data = report({
+      restaurantMissing: 2,
+      duplicateInvoiceRows: 2,
+      pendingTooLong: 2,
+      addonPurchaseStuck: 2
+    })
+    await render(data)
+    const bdi = (): HTMLElement =>
+      el().querySelector<HTMLElement>('app-stat-tile .tile__value bdi')!
+    expect(bdi().textContent?.trim()).toBe('4 of 5')
+    expect(bdi().getAttribute('dir')).toBe('auto')
+    fixture.destroy()
+    TestBed.resetTestingModule()
+    lang = 'ar'
+    await render(data)
+    expect(bdi().textContent?.trim()).toBe('4 من 5')
+    expect(bdi().getAttribute('dir')).toBe('auto')
+    // the plain numbers of the other cards stay left-to-right
+    const others = Array.from(
+      el().querySelectorAll('app-stat-tile .tile__value bdi')
+    ).slice(1)
+    expect(others.every((b) => b.getAttribute('dir') === 'ltr')).toBe(true)
+  })
+
+  it('every check has a "?" button with a name that includes the check, a tooltip text and no per-row dialog', async () => {
+    await render()
+    const buttons = el().querySelectorAll<HTMLButtonElement>('.dq__help')
+    expect(buttons).toHaveLength(5)
+    expect(buttons[0].getAttribute('aria-label')).toBe(
+      'Explain: Restaurant not found'
+    )
+    expect(buttons[3].getAttribute('aria-label')).toBe(
+      'Explain: Payment sessions stuck'
+    )
+    expect(
+      el().querySelectorAll('app-data-quality-check-info-dialog')
+    ).toHaveLength(1)
+  })
+
+  it('clicking "?" opens the explanation modal; Close dismisses it and focus returns to the button', async () => {
+    await render()
+    const button = el().querySelectorAll<HTMLButtonElement>('.dq__help')[3]
+    button.click()
+    await settle()
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog).not.toBeNull()
+    const labelledBy = dialog.getAttribute('aria-labelledby')!
+    expect(document.getElementById(labelledBy)?.textContent?.trim()).toBe(
+      'Payment sessions stuck'
+    )
+    const body = dialog.textContent ?? ''
+    for (const h of [
+      'What it is',
+      'What it measures',
+      'Why it matters',
+      'What to do',
+      'Severity',
+      'Scope',
+      'Type'
+    ]) {
+      expect(body).toContain(h)
+    }
+    expect(body).toContain('All time')
+    expect(body).toContain('Payment session')
+    expect(body).toContain('more than 2 hours')
+    document.querySelector<HTMLButtonElement>('.p-dialog-close-button')!.click()
+    await settle()
+    await new Promise((r) => setTimeout(r))
+    await settle()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('every visible check has its four explanation texts in both languages', async () => {
+    const codes = [
+      'restaurantMissing',
+      'paidWithoutPaidAt',
+      'duplicateInvoiceRows',
+      'pendingTooLong',
+      'addonPurchaseStuck'
+    ]
+    for (const lang of [en, ar] as const) {
+      for (const c of codes) {
+        const entry = (
+          lang.DATA_QUALITY.checks as unknown as Record<
+            string,
+            { tip: string; info: Record<string, string> }
+          >
+        )[c]
+        for (const k of ['what', 'measures', 'why', 'action'])
+          expect(entry.info[k]).toBeTruthy()
+        expect(entry.tip).toBeTruthy()
+      }
+    }
+  })
+
+  it('never renders or counts hidden checks, even with issues', async () => {
+    await render(
+      report({ taxMismatch: 5, taxRateNot14: 5, nonEgpOrEmptyCurrency: 5 })
+    )
+    expect(el().querySelectorAll('tbody tr')).toHaveLength(5)
+    expect(el().querySelectorAll('.dq__action button')).toHaveLength(0)
+    expect(text()).toContain('All checks passed')
+    expect(tiles()).toEqual([
+      'Checks with issues 0 of 5',
+      'Critical 0',
+      'Warnings 0',
+      'Amount at stake 0.00 EGP'
+    ])
+  })
+
+  it('shows the four summary cards for the visible checks only', async () => {
+    await render(
+      report({
+        restaurantMissing: 2,
+        duplicateInvoiceRows: 2,
+        pendingTooLong: 2,
+        addonPurchaseStuck: 2,
+        taxMismatch: 9
       })
     )
-    toggle('taxRateNot14').click()
-    await settle()
-    viewItems().click()
-    await settle()
-    const next = document.body.querySelector(
-      '.p-dialog .p-paginator-next'
-    ) as HTMLButtonElement
-    next.click()
-    await settle()
-    expect(calls.map((c) => c.query.pageNumber)).toEqual([1, 2])
-    expect(dialogText()).toContain('p2-aaaaa')
+    expect(tiles()).toEqual([
+      'Checks with issues 4 of 5',
+      'Critical 3',
+      'Warnings 1',
+      'Amount at stake 80.00 EGP'
+    ])
+    expect(text()).not.toContain('All checks passed')
   })
 
-  it('closes with the Close button and loads nothing more', async () => {
-    await render()
-    toggle('taxRateNot14').click()
+  it('a flagged check shows severity with icon and text, count, amount and View rows', async () => {
+    await render(report({ restaurantMissing: 2 }))
+    const row = rowOf('Restaurant not found')
+    const sev = row.querySelector('.dq-sev')!
+    expect(sev.textContent).toContain('Critical')
+    expect(sev.querySelector('i.pi')).not.toBeNull()
+    expect(row.textContent).toContain('2')
+    expect(row.textContent).toContain('20.00 EGP')
+    expect(row.querySelector('.dq__action button')?.textContent).toContain(
+      'View rows'
+    )
+  })
+
+  it('a check with count 0 shows OK with a check icon and no button; its table still shows', async () => {
+    await render(report({ restaurantMissing: 2 }))
+    const row = rowOf('Paid with no payment date')
+    const sev = row.querySelector('.dq-sev')!
+    expect(sev.textContent).toContain('OK')
+    expect(sev.querySelector('i.pi-check-circle')).not.toBeNull()
+    expect(row.querySelector('.dq__action button')).toBeNull()
+    // a table whose checks are all 0 is still displayed
+    expect(tables()).toHaveLength(2)
+    expect(tables()[1].querySelector('.dq__action button')).toBeNull()
+    expect(tables()[1].textContent).toContain('OK')
+  })
+
+  it('the all-clear state shows when every visible check is 0', async () => {
+    await render(report())
+    expect(text()).toContain('All checks passed')
+  })
+
+  it('View rows opens one inline panel below the tables and replaces it on another check', async () => {
+    await render(report({ restaurantMissing: 2, pendingTooLong: 1 }))
+    expect(el().querySelector('app-data-quality-items-panel')).toBeNull()
+    rowOf('Restaurant not found')
+      .querySelector<HTMLButtonElement>('.dq__action button')!
+      .click()
     await settle()
-    viewItems().click()
+    expect(calls.map((c) => c.code)).toEqual(['restaurantMissing'])
+    const panel = el().querySelector('app-data-quality-items-panel')!
+    expect(panel.compareDocumentPosition(tables()[1])).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING
+    )
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    rowOf('Payment sessions stuck')
+      .querySelector<HTMLButtonElement>('.dq__action button')!
+      .click()
+    await settle()
+    expect(el().querySelectorAll('app-data-quality-items-panel')).toHaveLength(
+      1
+    )
+    expect(calls.at(-1)?.code).toBe('pendingTooLong')
+    expect(
+      el().querySelector('app-data-quality-items-panel')?.textContent
+    ).toContain('Payment sessions stuck')
+  })
+
+  it('Close removes the panel', async () => {
+    await render(report({ restaurantMissing: 2 }))
+    rowOf('Restaurant not found')
+      .querySelector<HTMLButtonElement>('.dq__action button')!
+      .click()
     await settle()
     const close = Array.from(
-      document.body.querySelectorAll<HTMLButtonElement>('.p-dialog button')
-    ).find((b) => (b.textContent ?? '').trim() === 'Close')
-    close?.click()
+      el().querySelectorAll<HTMLButtonElement>(
+        'app-data-quality-items-panel button'
+      )
+    ).find((b) => b.textContent?.includes('Close'))!
+    close.click()
     await settle()
-    expect(document.body.querySelector('.p-dialog')).toBeNull()
-    expect(calls).toHaveLength(1)
+    expect(el().querySelector('app-data-quality-items-panel')).toBeNull()
+  })
+
+  it('reloading the data closes the panel', async () => {
+    await render(report({ restaurantMissing: 2 }))
+    rowOf('Restaurant not found')
+      .querySelector<HTMLButtonElement>('.dq__action button')!
+      .click()
+    await settle()
+    expect(el().querySelector('app-data-quality-items-panel')).not.toBeNull()
+    fixture.componentRef.setInput('status', 'loading')
+    await settle()
+    expect(el().querySelector('app-data-quality-items-panel')).toBeNull()
+  })
+
+  it('shows its error with Retry and emits retry', async () => {
+    await render(null, undefined, 'error')
+    fixture.componentRef.setInput('errorCode', 'Server')
+    await settle()
+    expect(el().querySelector('[role="alert"]')).not.toBeNull()
+    let retried = 0
+    fixture.componentInstance.retry.subscribe(() => retried++)
+    el().querySelector<HTMLButtonElement>('button')!.click()
+    expect(retried).toBe(1)
+  })
+
+  it('shows a skeleton on the first load', async () => {
+    await render(null, undefined, 'loading')
+    expect(el().querySelector('p-skeleton, .p-skeleton')).not.toBeNull()
+    expect(tables()).toHaveLength(0)
   })
 })

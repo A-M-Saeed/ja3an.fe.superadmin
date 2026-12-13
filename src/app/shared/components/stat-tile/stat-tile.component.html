@@ -12,7 +12,7 @@
       }}</span>
     } @else if (hasValue()) {
       <p class="tile__value" [class.tile__value--reloading]="reloading()">
-        <bdi dir="ltr">
+        <bdi [attr.dir]="valueDir()">
           @if (isNumber()) {
             @if (currency()) {
               {{ $any(value()) | money: currency() }}

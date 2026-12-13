@@ -40,6 +40,11 @@ export class StatTileComponent {
   readonly label = input.required<string>()
   readonly value = input<number | string | null>(null)
   readonly currency = input<string | null>(null)
+  /**
+   * Direction of the value. Numbers stay `ltr`; pass `auto` for a sentence
+   * such as "4 of 5" that must follow the text language (RTL in Arabic).
+   */
+  readonly valueDir = input<'ltr' | 'auto'>('ltr')
   readonly hint = input<string | null>(null)
   readonly status = input<ResourceStatus>('ready')
   readonly errorCode = input<string | null>(null)

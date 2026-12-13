@@ -51,6 +51,13 @@ describe('StatTileComponent', () => {
     )
   })
 
+  it('keeps the value left-to-right unless valueDir is auto', async () => {
+    await render({ label: 'L', value: '3 of 5' })
+    expect(el().querySelector('bdi')?.getAttribute('dir')).toBe('ltr')
+    await render({ value: '3 of 5', valueDir: 'auto' })
+    expect(el().querySelector('bdi')?.getAttribute('dir')).toBe('auto')
+  })
+
   it('shows the hint', async () => {
     await render({ label: 'L', value: 1, hint: 'Excludes failed' })
     expect(el().querySelector('.tile__hint')?.textContent).toBe(

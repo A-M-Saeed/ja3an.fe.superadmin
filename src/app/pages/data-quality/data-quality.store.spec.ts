@@ -2,20 +2,11 @@ import { TestBed } from '@angular/core/testing'
 import { Observable, Subject, of, throwError } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
 import { addDays, todayInCairo } from '@core/time/cairo-time'
-import { periodFor } from '@shared/models/period'
 import type { RevenueQuery } from '../revenue/revenue-api.types'
 import { DATA_QUALITY_API } from './data-quality-api'
 import { DataQualityApi, RevenueDataQuality } from './data-quality-api.types'
 import { DataQualityStore } from './data-quality.store'
-
-const qualityOf = (count: number): RevenueDataQuality => ({
-  from: '2026-01-01',
-  to: '2026-01-02',
-  currency: 'EGP',
-  checks: [
-    { code: 'taxMismatch', count, amountAffected: count, scope: 'period' }
-  ]
-})
+import { report } from './testing/data-quality-fixtures'
 
 const apiError = (code: string, status = 500): Observable<never> =>
   throwError(() => new ApiError({ status, code }))
@@ -32,7 +23,7 @@ function setup(over: Partial<DataQualityApi> = {}): {
     qualityCalls: [],
     getDataQuality(q) {
       api.qualityCalls.push(q)
-      return over.getDataQuality ? over.getDataQuality(q) : of(qualityOf(0))
+      return over.getDataQuality ? over.getDataQuality(q) : of(report())
     },
     getDataQualityItems(code, q) {
       return over.getDataQualityItems
@@ -47,22 +38,27 @@ function setup(over: Partial<DataQualityApi> = {}): {
 }
 
 describe('DataQualityStore', () => {
-  it('loads the checks for Last 30 days on creation', () => {
+  it('loads on creation with the fixed last 30 days ending today (Cairo)', () => {
     const { store, api } = setup()
     const today = todayInCairo()
-    expect(store.period().preset).toBe('30d')
     expect(api.qualityCalls).toEqual([{ from: addDays(today, -29), to: today }])
     expect(store.dataQuality().status).toBe('ready')
   })
 
-  it('reloads on a new period', () => {
-    const { store, api } = setup()
-    store.setPeriod(periodFor('7d'))
-    expect(api.qualityCalls).toHaveLength(2)
-    expect(api.qualityCalls.at(-1)).toEqual(store.period().range)
+  it('owns no period state', () => {
+    const { store } = setup()
+    expect(store).not.toHaveProperty('period')
+    expect(store).not.toHaveProperty('setPeriod')
   })
 
-  it('cancels the in-flight load when the period changes', () => {
+  it('reload sends the same fixed range again', () => {
+    const { store, api } = setup()
+    store.reload()
+    expect(api.qualityCalls).toHaveLength(2)
+    expect(api.qualityCalls[1]).toEqual(api.qualityCalls[0])
+  })
+
+  it('cancels the in-flight load when it reloads', () => {
     const first = new Subject<RevenueDataQuality>()
     const second = new Subject<RevenueDataQuality>()
     let unsubscribed = 0
@@ -80,53 +76,29 @@ describe('DataQualityStore', () => {
       }
     })
     expect(store.dataQuality().status).toBe('loading')
-    store.setPeriod(periodFor('7d'))
+    store.reload()
     expect(unsubscribed).toBe(1)
-    first.next(qualityOf(1)) // the cancelled request is ignored
+    first.next(report({ restaurantMissing: 1 })) // the cancelled request is ignored
     expect(store.dataQuality().data).toBeNull()
-    second.next(qualityOf(2))
+    second.next(report({ restaurantMissing: 2 }))
     second.complete()
-    expect(store.dataQuality().data?.checks[0].count).toBe(2)
+    expect(
+      store
+        .dataQuality()
+        .data?.checks.find((c) => c.code === 'restaurantMissing')?.count
+    ).toBe(2)
   })
 
-  it('a failure shows its error code and Retry reloads', () => {
+  it('a failure shows its error code and reload (Retry) recovers', () => {
     let fail = true
     const { store, api } = setup({
-      getDataQuality: () => (fail ? apiError('Server') : of(qualityOf(2)))
+      getDataQuality: () => (fail ? apiError('Server') : of(report()))
     })
     expect(store.dataQuality().status).toBe('error')
     expect(store.dataQuality().errorCode).toBe('Server')
     fail = false
-    store.retry()
+    store.reload()
     expect(api.qualityCalls).toHaveLength(2)
-    expect(store.dataQuality().status).toBe('ready')
-    expect(store.dataQuality().data?.checks[0].count).toBe(2)
-  })
-
-  it('an invalid custom range never replaces the period or calls the API', () => {
-    const { store, api } = setup()
-    const before = store.period()
-    store.setPeriod({
-      preset: 'custom',
-      range: { from: '2026-02-10', to: '2026-02-01' }
-    })
-    expect(store.serverErrorCode()).toBe('SuperAdmin.Range.Invalid')
-    expect(store.period()).toBe(before)
-    expect(api.qualityCalls).toHaveLength(1)
-  })
-
-  it('a range error of the server restores the last good period', async () => {
-    let n = 0
-    const { store, api } = setup({
-      getDataQuality: () =>
-        n++ === 1 ? apiError('SuperAdmin.Range.TooLong', 400) : of(qualityOf(0))
-    })
-    const good = store.period()
-    store.setPeriod(periodFor('7d'))
-    await Promise.resolve()
-    expect(store.serverErrorCode()).toBe('SuperAdmin.Range.TooLong')
-    expect(store.period()).toEqual(good)
-    expect(api.qualityCalls).toHaveLength(3)
     expect(store.dataQuality().status).toBe('ready')
   })
 

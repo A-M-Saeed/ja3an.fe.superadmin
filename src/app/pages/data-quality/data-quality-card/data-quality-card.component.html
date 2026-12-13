@@ -1,121 +1,150 @@
 <ng-container *transloco="let t">
   <section class="dq" [attr.aria-label]="t('DATA_QUALITY.title')">
-    <h2 class="dq__title">{{ t('DATA_QUALITY.title') }}</h2>
     <app-list-state
       [status]="status()"
       [hasData]="report() !== null"
       [errorCode]="errorCode()"
       skeleton="block"
-      skeletonHeight="6rem"
+      skeletonHeight="14rem"
       [compact]="true"
       (retry)="retry.emit()">
       @if (view(); as v) {
+        <div class="dq__tiles">
+          <app-stat-tile
+            [label]="t('DATA_QUALITY.summary.withIssues')"
+            valueDir="auto"
+            [value]="
+              t('DATA_QUALITY.summary.ofTotal', {
+                count: v.withIssues,
+                total: v.total
+              })
+            " />
+          <app-stat-tile
+            [label]="t('DATA_QUALITY.summary.critical')"
+            [value]="v.critical" />
+          <app-stat-tile
+            [label]="t('DATA_QUALITY.summary.warnings')"
+            [value]="v.warnings" />
+          <app-stat-tile
+            [label]="t('DATA_QUALITY.summary.amountAtStake')"
+            [value]="v.amountAtStake"
+            [currency]="report()?.currency ?? null" />
+        </div>
         @if (v.allClear) {
-          <p class="dq__banner dq__banner--ok" role="status">
+          <p class="dq__banner" role="status">
             <i class="pi pi-check-circle" aria-hidden="true"></i>
             {{ t('DATA_QUALITY.allClear') }}
           </p>
-        } @else {
-          <p class="dq__banner dq__banner--warn" role="status">
-            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-            {{ t('DATA_QUALITY.issues', { count: v.totalIssues }) }}
-          </p>
         }
-        <ul class="dq__list">
-          @for (c of v.checks; track c.code) {
-            <li class="dq__item" [class.dq__item--flagged]="c.count > 0">
-              @if (c.count > 0) {
-                <button
-                  type="button"
-                  class="dq__row dq__row--button"
-                  [attr.id]="'dq-toggle-' + c.code"
-                  [attr.aria-expanded]="expanded() === c.code"
-                  [attr.aria-controls]="'dq-panel-' + c.code"
-                  (click)="toggle(c.code)">
-                  <ng-container
-                    *ngTemplateOutlet="rowBody; context: { $implicit: c }" />
-                  <i
-                    class="dq__chevron pi"
-                    [class.pi-chevron-down]="expanded() !== c.code"
-                    [class.pi-chevron-up]="expanded() === c.code"
-                    aria-hidden="true"></i>
-                </button>
-                @if (expanded() === c.code) {
-                  <div
-                    class="dq__panel"
-                    role="region"
-                    [attr.id]="'dq-panel-' + c.code"
-                    [attr.aria-labelledby]="'dq-toggle-' + c.code">
-                    <dl class="dq__explain">
-                      <dt>{{ t('DATA_QUALITY.explain.what') }}</dt>
-                      <dd>
-                        {{ t('DATA_QUALITY.checks.' + c.code + '.what') }}
-                      </dd>
-                      <dt>{{ t('DATA_QUALITY.explain.why') }}</dt>
-                      <dd>
-                        {{ t('DATA_QUALITY.checks.' + c.code + '.why') }}
-                      </dd>
-                      <dt>{{ t('DATA_QUALITY.explain.scope') }}</dt>
-                      <dd>
-                        {{
-                          c.scope === 'allTime'
-                            ? t('DATA_QUALITY.scopeAllTime')
-                            : t('DATA_QUALITY.scopePeriod')
-                        }}
-                      </dd>
-                      <dt>{{ t('DATA_QUALITY.explain.todo') }}</dt>
-                      <dd>
-                        {{ t('DATA_QUALITY.checks.' + c.code + '.todo') }}
-                      </dd>
-                    </dl>
-                    <p-button
-                      [label]="t('DATA_QUALITY.viewItems')"
-                      icon="pi pi-list"
-                      severity="secondary"
-                      [outlined]="true"
-                      size="small"
-                      (onClick)="openItems(c.code)" />
-                  </div>
-                }
-              } @else {
-                <div class="dq__row">
-                  <ng-container
-                    *ngTemplateOutlet="rowBody; context: { $implicit: c }" />
-                </div>
-              }
-            </li>
-          }
-        </ul>
+        @for (h of v.headings; track h.heading) {
+          <section class="dq__group">
+            <h2 class="dq__heading" [id]="'dq-heading-' + h.heading">
+              {{ t('DATA_QUALITY.headings.' + h.heading) }}
+            </h2>
+            <div
+              class="dq__section dq__scroll"
+              role="region"
+              tabindex="0"
+              [attr.aria-labelledby]="'dq-heading-' + h.heading">
+              <p-table
+                [value]="h.checks"
+                dataKey="code"
+                [tableStyle]="{ 'min-inline-size': '40rem' }">
+                <ng-template #header>
+                  <tr>
+                    <th scope="col">
+                      {{ t('DATA_QUALITY.columns.severity') }}
+                    </th>
+                    <th scope="col">{{ t('DATA_QUALITY.columns.check') }}</th>
+                    <th scope="col">{{ t('DATA_QUALITY.columns.count') }}</th>
+                    <th scope="col">{{ t('DATA_QUALITY.columns.amount') }}</th>
+                    <th scope="col">
+                      <span class="sa-visually-hidden">{{
+                        t('DATA_QUALITY.columns.action')
+                      }}</span>
+                    </th>
+                  </tr>
+                </ng-template>
+                <ng-template #body let-c>
+                  <tr [class.dq__row--selected]="selected()?.code === c.code">
+                    <td>
+                      <app-dq-severity-badge
+                        [state]="c.count > 0 ? c.severity : 'ok'" />
+                    </td>
+                    <td>
+                      <span class="dq__title-line">
+                        <span class="dq__name">{{
+                          t('DATA_QUALITY.checks.' + c.code + '.title')
+                        }}</span>
+                        <app-dq-entity-chip [entity]="c.entity" />
+                        <button
+                          type="button"
+                          class="dq__help"
+                          [pTooltip]="
+                            t('DATA_QUALITY.checks.' + c.code + '.tip')
+                          "
+                          tooltipPosition="top"
+                          [attr.aria-label]="
+                            t('DATA_QUALITY.explain', {
+                              check: t(
+                                'DATA_QUALITY.checks.' + c.code + '.title'
+                              )
+                            })
+                          "
+                          (click)="openInfo(c, $event)">
+                          <i
+                            class="pi pi-question-circle"
+                            aria-hidden="true"></i>
+                        </button>
+                      </span>
+                      <span class="dq__hint">{{
+                        t('DATA_QUALITY.checks.' + c.code + '.hint')
+                      }}</span>
+                    </td>
+                    <td class="dq__num">
+                      <bdi dir="ltr">{{ c.count }}</bdi>
+                    </td>
+                    <td class="dq__num">
+                      <bdi dir="ltr">{{
+                        c.amountAffected | money: report()?.currency
+                      }}</bdi>
+                    </td>
+                    <td class="dq__action">
+                      @if (c.count > 0) {
+                        <p-button
+                          [label]="t('DATA_QUALITY.viewRows')"
+                          [attr.aria-label]="
+                            t('DATA_QUALITY.viewRows') +
+                            ': ' +
+                            t('DATA_QUALITY.checks.' + c.code + '.title')
+                          "
+                          icon="pi pi-list"
+                          severity="secondary"
+                          [outlined]="true"
+                          size="small"
+                          (onClick)="selected.set(c)" />
+                      }
+                    </td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            </div>
+          </section>
+        }
+        @if (selected(); as c) {
+          <app-data-quality-items-panel
+            [code]="c.code"
+            [entity]="c.entity"
+            [from]="report()?.from ?? ''"
+            [to]="report()?.to ?? ''"
+            [currency]="report()?.currency ?? null"
+            (closed)="selected.set(null)" />
+        }
       }
     </app-list-state>
   </section>
-
-  <ng-template #rowBody let-c>
-    <div class="dq__text">
-      <span class="dq__name">{{
-        t('DATA_QUALITY.checks.' + c.code + '.title')
-      }}</span>
-      <span class="dq__hint">{{
-        t('DATA_QUALITY.checks.' + c.code + '.hint')
-      }}</span>
-      @if (c.scope === 'allTime') {
-        <span class="dq__scope">{{ t('DATA_QUALITY.allTime') }}</span>
-      }
-    </div>
-    <div class="dq__figures">
-      <span class="dq__count"
-        ><bdi dir="ltr">{{ c.count }}</bdi></span
-      >
-      <span class="dq__amount"
-        ><bdi dir="ltr">{{
-          c.amountAffected | money: report()?.currency
-        }}</bdi></span
-      >
-    </div>
-  </ng-template>
-
-  <app-data-quality-items-dialog
-    [(visible)]="dialogOpen"
-    [code]="dialogCode()"
-    [period]="period()" />
+  <app-data-quality-check-info-dialog
+    [check]="info()"
+    (closed)="info.set(null)"
+    (hidden)="returnFocus()" />
 </ng-container>

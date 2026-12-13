@@ -1,5 +1,7 @@
 # Proposed contract: Revenue data quality and failed payment attempts
 
+**SUPERSEDED for endpoints #31 and #40 by [data-quality-page.md](data-quality-page.md)** (8 checks returned, 5 shown, new fields `generatedAt`, `severity`, `group`, `entity`, a common items DTO, long timeout and no retry). The data quality sections below describe the first version (six payment checks); the failed payment attempts part is unchanged.
+
 **PROPOSED - outside the existing 30 endpoints.** Nothing here exists on the backend yet. It extends [superadmin-dashboards-api.md](../superadmin-dashboards-api.md): all its conventions apply (Base URL, `Result<T>` envelope, camelCase, Cairo dates, period rules, status table). Consumed by `src/app/pages/revenue` (HTTP service, mock service, store, two cards).
 
 Three parts:
@@ -79,7 +81,7 @@ Query: `from`, `to` (Cairo `yyyy-MM-dd`, inclusive, same rules as `Revenue/Summa
 | ------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `from`, `to`              | string | The applied period, echoed                                                                                                                    |
 | `currency`                | string | Always `EGP`; used by the browser only to format `amountAffected`                                                                             |
-| `checks`                  | array  | Always all six checks, in the order above, even when the count is 0                                                                           |
+| `checks`                  | array  | Always all checks, even when the count is 0 (six in this first version, eight in [data-quality-page.md](data-quality-page.md))                |
 | `checks[].code`           | string | Closed set, exactly: `taxMismatch`, `taxRateNot14`, `restaurantMissing`, `paidWithoutPaidAt`, `nonEgpOrEmptyCurrency`, `duplicateInvoiceRows` |
 | `checks[].count`          | int    | Rows flagged by the check (>= 0)                                                                                                              |
 | `checks[].amountAffected` | number | Sum of `amount` (VAT-inclusive) of the flagged rows, 2 decimals (0 when none)                                                                 |
@@ -111,7 +113,7 @@ Example: `gross = 10.00` gives `net = 8.77` and `tax = 1.23`. Three such payment
 
 ## Endpoint #40: GET `SuperAdmin/Revenue/DataQuality/{code}/Items` (R)
 
-**PROPOSED, outside the existing 30 endpoints and outside #31.** Lists the payment rows flagged by one check of #31, paged, for the "View affected payments" dialog of the data quality card. Same auth and `Result` conventions as above.
+**PROPOSED, outside the existing 30 endpoints and outside #31.** Lists the payment rows flagged by one check of #31, paged, for the "View rows" panel of the Data quality page. Same auth and `Result` conventions as above.
 
 Path: `code` is one of the six check codes (`taxMismatch`, `taxRateNot14`, `restaurantMissing`, `paidWithoutPaidAt`, `nonEgpOrEmptyCurrency`, `duplicateInvoiceRows`). Query: `from`, `to` (Cairo `yyyy-MM-dd`, same rules as #31), `pageNumber` (integer >= 1), `pageSize` (integer **1..50**; the portal UI offers 10, 20 or 50). Anything else is 400 `SuperAdmin.Paging.Invalid`. The paging names are the ones every other list of the portal uses (`pageNumber`, not `page`) and the response is the shared `Paged` shape.
 
@@ -182,7 +184,7 @@ No phone number, e-mail, name of a person or any other personal data is returned
 | 403    | `{ "error": "Forbidden", ... }`                              | Token without `PlatformAdministration`                 |
 | 500    | ProblemDetails                                               | Unexpected failure                                     |
 
-Permission: `PlatformAdministration`. The dialog calls it with its own error and Retry (`KEEP_HTTP_ERROR`); a failure never touches the rest of the revenue page.
+Permission: `PlatformAdministration`. The rows panel calls it with its own error and Retry (`KEEP_HTTP_ERROR`); a failure never touches the rest of the revenue page.
 
 ### Open questions for the backend
 
@@ -248,9 +250,7 @@ Added to the existing `Revenue/Summary` response. Existing fields (including `fa
 `RevenueMockService` (and `revenue-mock.data.ts`) must reproduce this contract:
 
 - `getSummary` returns `failedAttempts` computed from the same seeded failed attempts as `failedPaymentAttempts` (totals always match; reasons and rails sum to `total`). The seed uses 3 fixed reason texts of exactly this style, all three rails plus a null rail, each failed attempt belongs to a parent payment that carries a `retryCount` (the parent's count grows with its failures, the first failure makes it 1; it is never stored on the session), with some parents failing several times (so `retried >= 1`), and one restaurant with a null `name` (restaurant number 7, with a parent payment failing 4 times 10 days before the seed date, so it tops the list in the default period). "Today" has an empty breakdown. `retried` is computed as the count of failed sessions in the period whose parent payment `retryCount >= 2` (sessions, not distinct invoices); the 4 demo sessions of restaurant 7 all count.
-- `getDataQuality` (now on `DataQualityMockService` in `pages/data-quality/mock/`, behind its own `DATA_QUALITY_API`; the endpoints and the contract are unchanged) returns all six checks in contract order with the scopes above, validates the range with the `SuperAdmin.Range.*` codes, and honours `sa.mock.dashboardFail` (500), `sa.mock.unauthenticated` (401) and `sa.mock.forbidden` (403). Period checks are filtered by date; all-time checks ignore the period.
-- Default seed: a few period findings (`taxRateNot14` x2, `nonEgpOrEmptyCurrency` x1, `taxMismatch` x1 about 100 days back) and an all-time `restaurantMissing` of 2, so the warning state shows. Setting the local-storage key `sa.mock.revenue.dataQualityClean` to `true` makes every check clear (the good state).
-- `getDataQualityItems(code, { from, to, pageNumber, pageSize })` (endpoint #40, same service) is built from the same seeded rows as the checks of `getDataQuality`, so **the number of rows equals the `count` of that check** and their `amount` sums to `amountAffected` (for every range; the all-time checks whatever the range). Default seed: `taxRateNot14` x2, `nonEgpOrEmptyCurrency` x1 (USD), `taxMismatch` x1 (tax off by 1.00), `restaurantMissing` x2 (228.00 and 114.99, restaurant name `null`); `paidWithoutPaidAt` and `duplicateInvoiceRows` are 0, so their rows are not reachable from the card. It rejects an unknown code with 400 `SuperAdmin.Revenue.InvalidCheckCode`, validates the range (`SuperAdmin.Range.*`) and the paging (`SuperAdmin.Paging.Invalid`), honours the same failure flags as `getDataQuality`, and returns no rows with the clean flag. A page beyond the last is `items: []` with the right `totalCount`.
+- The data quality mocks (`DataQualityMockService`, `DataQualityMockService.getDataQualityItems`, behind `DATA_QUALITY_API` in `pages/data-quality/mock/`) are specified in [data-quality-page.md](data-quality-page.md#mock-obligations): they return all eight checks and the common items DTO. The six-check definitions and sort orders above stay valid for the payment checks.
 - The data quality call fails independently of the figures and the charts in the page; the card shows its own error with Retry.
 
 ## Backend answers and open points (round 2)

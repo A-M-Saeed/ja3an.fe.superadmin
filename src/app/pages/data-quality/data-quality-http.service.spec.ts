@@ -2,8 +2,16 @@ import { HttpTestingController } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
 import { firstValueFrom } from 'rxjs'
 import { ApiError } from '@core/http/api-error'
-import { KEEP_HTTP_ERROR } from '@core/http/http-context'
-import { RevenueDataQuality } from './data-quality-api.types'
+import {
+  KEEP_HTTP_ERROR,
+  LONG_TIMEOUT,
+  SKIP_RETRY
+} from '@core/http/http-context'
+import {
+  DATA_QUALITY_ROUTE,
+  dataQualityItemsRoute
+} from './data-quality-routes'
+import { itemsPage, report } from './testing/data-quality-fixtures'
 import { DataQualityHttpService } from './data-quality-http.service'
 
 const ok = <T>(value: T) => ({
@@ -27,13 +35,7 @@ describe('DataQualityHttpService', () => {
   afterEach(() => http.verify())
 
   it('GETs DataQuality (proposed #31) with from and to only', async () => {
-    const value: RevenueDataQuality = {
-      ...q,
-      currency: 'EGP',
-      checks: [
-        { code: 'taxMismatch', count: 0, amountAffected: 0, scope: 'period' }
-      ]
-    }
+    const value = report()
     const p = firstValueFrom(svc.getDataQuality(q))
     const req = http.expectOne((r) =>
       r.url.endsWith('SuperAdmin/Revenue/DataQuality')
@@ -41,8 +43,17 @@ describe('DataQualityHttpService', () => {
     expect(req.request.method).toBe('GET')
     expect(req.request.params.keys().sort()).toEqual(['from', 'to'])
     expect(req.request.context.get(KEEP_HTTP_ERROR)).toBe(true)
+    expect(req.request.context.get(LONG_TIMEOUT)).toBe(true)
+    expect(req.request.context.get(SKIP_RETRY)).toBe(true)
     req.flush(ok(value))
     expect(await p).toEqual(value)
+  })
+
+  it('keeps both route strings in one constant', () => {
+    expect(DATA_QUALITY_ROUTE).toBe('SuperAdmin/Revenue/DataQuality')
+    expect(dataQualityItemsRoute('pendingTooLong')).toBe(
+      'SuperAdmin/Revenue/DataQuality/pendingTooLong/Items'
+    )
   })
 
   it('rejects the DataQuality call with an ApiError', async () => {
@@ -64,22 +75,17 @@ describe('DataQualityHttpService', () => {
     expect(e).toBeInstanceOf(ApiError)
   })
 
-  it('GETs the affected payments of a check (proposed #40), paged', async () => {
-    const value = {
-      items: [],
-      pageNumber: 2,
-      pageSize: 10,
-      totalCount: 11
-    }
+  it('GETs the affected rows of a check (proposed #40), paged with the long timeout and no retry', async () => {
+    const value = { ...itemsPage([]), pageNumber: 2, totalCount: 11 }
     const p = firstValueFrom(
-      svc.getDataQualityItems('taxRateNot14', {
+      svc.getDataQualityItems('addonPurchaseStuck', {
         ...q,
         pageNumber: 2,
         pageSize: 10
       })
     )
     const req = http.expectOne((r) =>
-      r.url.endsWith('SuperAdmin/Revenue/DataQuality/taxRateNot14/Items')
+      r.url.endsWith('SuperAdmin/Revenue/DataQuality/addonPurchaseStuck/Items')
     )
     expect(req.request.method).toBe('GET')
     expect(req.request.params.keys().sort()).toEqual([
@@ -91,6 +97,8 @@ describe('DataQualityHttpService', () => {
     expect(req.request.params.get('pageNumber')).toBe('2')
     expect(req.request.params.get('pageSize')).toBe('10')
     expect(req.request.context.get(KEEP_HTTP_ERROR)).toBe(true)
+    expect(req.request.context.get(LONG_TIMEOUT)).toBe(true)
+    expect(req.request.context.get(SKIP_RETRY)).toBe(true)
     req.flush(ok(value))
     expect(await p).toEqual(value)
   })
