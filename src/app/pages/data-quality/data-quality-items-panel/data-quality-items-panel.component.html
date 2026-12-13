@@ -7,7 +7,7 @@
       <h3 class="dqi__title" id="dq-items-title">
         @if (items().data; as page) {
           {{
-            t('DATA_QUALITY.items.title', {
+            t('DATA_QUALITY.items.title.' + titleForm(page.totalCount), {
               check: t('DATA_QUALITY.checks.' + code() + '.title'),
               count: page.totalCount
             })

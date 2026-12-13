@@ -337,7 +337,6 @@
   },
   "DATA_QUALITY": {
     "title": "Data quality",
-    "asOf": "As of {{date}}",
     "refresh": "Refresh",
     "summary": {
       "withIssues": "Checks with issues",
@@ -389,8 +388,7 @@
       "title": "About this page",
       "whatTitle": "What this page is",
       "what": "This page shows the health of payment and operations data: checks that look for missing, duplicated or stuck records.",
-      "live": "The figures are live as of the time shown at the top and update when you press Refresh.",
-      "period": "Checks marked \"All time\" are not affected by any period. Checks that depend on a period always use the last 30 days.",
+      "live": "The figures are calculated when the page is opened and update when you press Refresh.",
       "readTitle": "How to read it",
       "cards": "The four cards at the top summarise the checks: how many have issues out of the total, how many are critical, how many are warnings, and the amount at stake.",
       "states": {
@@ -402,7 +400,12 @@
       "rows": "\"View rows\" shows the affected records below the tables."
     },
     "items": {
-      "title": "{{check}} - {{count}} rows",
+      "title": {
+        "one": "{{check}} - 1 row",
+        "two": "{{check}} - 2 rows",
+        "few": "{{check}} - {{count}} rows",
+        "other": "{{check}} - {{count}} rows"
+      },
       "columns": {
         "restaurant": "Restaurant",
         "amount": "Amount",
@@ -444,7 +447,14 @@
     "checks": {
       "taxMismatch": {
         "title": "Amounts that do not add up",
-        "hint": "Subtotal plus tax differs from the payment amount."
+        "hint": "Subtotal plus tax differs from the payment amount.",
+        "tip": "Payments whose tax amount does not match the subtotal and the tax rate.",
+        "info": {
+          "what": "The tax amount stored on some payments does not equal the subtotal multiplied by the tax rate stored on the same payment.",
+          "measures": "Counts payments where the stored tax amount differs from subtotal x tax rate. It looks at the report period.",
+          "why": "The amounts on these payments are inconsistent, so revenue and tax figures cannot be trusted. It is a financial integrity problem.",
+          "action": "Report it to the backend team to review these payments and correct the tax amounts."
+        }
       },
       "restaurantMissing": {
         "title": "Restaurant not found",

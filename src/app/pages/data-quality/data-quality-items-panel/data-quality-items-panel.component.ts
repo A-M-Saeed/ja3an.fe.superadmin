@@ -13,7 +13,7 @@ import {
   output,
   untracked
 } from '@angular/core'
-import { TranslocoDirective } from '@jsverse/transloco'
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
 import { TableModule } from 'primeng/table'
 import type { Subscription } from 'rxjs'
@@ -64,6 +64,7 @@ const DEFAULT_ITEMS_PAGE_SIZE = 10
 })
 export class DataQualityItemsPanelComponent {
   private readonly api = inject(DATA_QUALITY_API)
+  private readonly transloco = inject(TranslocoService)
   private readonly destroyRef = inject(DestroyRef)
   private sub: Subscription | null = null
   private loadedCode: DataQualityCode | null = null
@@ -97,6 +98,14 @@ export class DataQualityItemsPanelComponent {
   protected readonly shortId = shortId
   protected readonly statusKey = itemStatusKey
   protected readonly railKey = itemRailKey
+
+  /** Plural form of the title key (DATA_QUALITY.items.title.*). */
+  protected titleForm(count: number): string {
+    const form = new Intl.PluralRules(this.transloco.getActiveLang()).select(
+      count
+    )
+    return form === 'one' || form === 'two' || form === 'few' ? form : 'other'
+  }
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef)

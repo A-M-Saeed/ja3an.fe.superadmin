@@ -94,6 +94,31 @@ describe('DataQualityItemsPanelComponent', () => {
     ).toBe('Restaurant not found - 2 rows')
   })
 
+  it('the title is plural-aware in English', async () => {
+    await render('restaurantMissing', 'payment', () =>
+      of(itemsPage([item()], 1))
+    )
+    expect(
+      el().querySelector('h3')?.textContent?.replace(/\s+/g, ' ').trim()
+    ).toBe('Restaurant not found - 1 row')
+  })
+
+  it('the title uses the Arabic plural forms', async () => {
+    const title = (n: number) => {
+      const forms = (
+        ar as unknown as {
+          DATA_QUALITY: { items: { title: Record<string, string> } }
+        }
+      ).DATA_QUALITY.items.title
+      const f = new Intl.PluralRules('ar').select(n)
+      return forms[f === 'one' || f === 'two' || f === 'few' ? f : 'other']
+    }
+    expect(title(1)).toContain('صف واحد')
+    expect(title(2)).toContain('صفان')
+    expect(title(5)).toContain('صفوف')
+    expect(title(15)).toContain('صفًا')
+  })
+
   it('payment columns and cells', async () => {
     await render('restaurantMissing', 'payment', () =>
       of(

@@ -66,11 +66,10 @@ describe('DataQualityPageComponent', () => {
 
   afterEach(() => fixture?.destroy())
 
-  it('renders the title, the as-of line in Cairo and a Refresh button, with no period selector', async () => {
+  it('renders the title and a Refresh button, with no period selector', async () => {
     await render()
     expect(el().querySelector('h1')?.textContent?.trim()).toBe('Data quality')
-    // 2026-11-28T10:30:00Z is 12:30 in Cairo (UTC+2)
-    expect(text()).toContain('As of 28/11/2026 12:30')
+    expect(text()).not.toContain('As of')
     expect(
       Array.from(el().querySelectorAll('button')).some((b) =>
         b.textContent?.includes('Refresh')
@@ -83,7 +82,7 @@ describe('DataQualityPageComponent', () => {
   it('renders in Arabic', async () => {
     await render(undefined, 'ar')
     expect(el().querySelector('h1')?.textContent?.trim()).toBe('جودة البيانات')
-    expect(text()).toContain('حتى 28/11/2026 12:30')
+    expect(text()).not.toContain('حتى')
   })
 
   it('sends the fixed last 30 days to the API, once', async () => {
@@ -125,11 +124,11 @@ describe('DataQualityPageComponent', () => {
       'Critical',
       'Warning',
       'OK',
-      'View rows',
-      'last 30 days'
+      'View rows'
     ]) {
       expect(body).toContain(t)
     }
+    expect(body).not.toContain('30 days')
     expect(body).not.toContain('Info')
     dialog.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })

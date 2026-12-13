@@ -7,7 +7,6 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco'
 import { ButtonModule } from 'primeng/button'
 import { TooltipModule } from 'primeng/tooltip'
-import { AppDatePipe } from '@shared/pipes/app-date.pipe'
 import { DataQualityAboutDialogComponent } from './data-quality-about-dialog/data-quality-about-dialog.component'
 import { DataQualityCardComponent } from './data-quality-card/data-quality-card.component'
 import { DataQualityStore } from './data-quality.store'
@@ -19,7 +18,6 @@ import { DataQualityStore } from './data-quality.store'
 @Component({
   selector: 'app-data-quality-page',
   imports: [
-    AppDatePipe,
     ButtonModule,
     DataQualityAboutDialogComponent,
     DataQualityCardComponent,
