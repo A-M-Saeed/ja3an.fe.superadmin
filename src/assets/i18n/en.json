@@ -342,8 +342,7 @@
       "withIssues": "Checks with issues",
       "ofTotal": "{{count}} of {{total}}",
       "critical": "Critical",
-      "warnings": "Warnings",
-      "amountAtStake": "Amount at stake"
+      "warnings": "Warnings"
     },
     "headings": {
       "financial": "Financial & integrity",
@@ -352,7 +351,11 @@
     "types": {
       "payment": "Payment",
       "session": "Payment session",
-      "addonPurchase": "Add-on purchase"
+      "addonPurchase": "Add-on purchase",
+      "webhookEvent": "Billing notification",
+      "scheduledChange": "Scheduled change",
+      "cancellation": "Cancellation",
+      "unknown": "Other"
     },
     "columns": {
       "severity": "Severity",
@@ -387,10 +390,10 @@
       "open": "About this page",
       "title": "About this page",
       "whatTitle": "What this page is",
-      "what": "This page shows the health of payment and operations data: checks that look for missing, duplicated or stuck records.",
+      "what": "This page shows the health of payment and operations data: nine checks that look for missing, duplicated or stuck records.",
       "live": "The figures are calculated when the page is opened and update when you press Refresh.",
       "readTitle": "How to read it",
-      "cards": "The four cards at the top summarise the checks: how many have issues out of the total, how many are critical, how many are warnings, and the amount at stake.",
+      "cards": "The three cards at the top summarise the checks: how many have issues out of the total, how many are critical, and how many are warnings.",
       "states": {
         "critical": "Affects revenue figures or a customer who already paid, and needs action.",
         "warning": "An operational signal worth following up.",
@@ -422,7 +425,22 @@
         "kind": "Add-on kind",
         "count": "Count",
         "plan": "Plan",
-        "expiresAt": "Expires at"
+        "expiresAt": "Expires at",
+        "eventType": "Notification type",
+        "source": "Source",
+        "receivedAt": "Received on",
+        "processedAt": "Processed on",
+        "ageMinutes": "Age",
+        "eventId": "Notification id",
+        "paymentId": "Payment id",
+        "changeKind": "Change",
+        "quantity": "Quantity",
+        "appliedAt": "Applied on",
+        "requestedAt": "Requested on",
+        "dueAt": "Due on",
+        "attempts": "Attempts",
+        "hasError": "Has an error",
+        "cancelKind": "Cancellation type"
       },
       "noRestaurantName": "Restaurant not found",
       "noPaidDate": "No paid date",
@@ -435,13 +453,26 @@
         "cancelled": "Cancelled",
         "refunded": "Refunded",
         "created": "Created",
-        "expired": "Expired"
+        "expired": "Expired",
+        "succeeded": "Succeeded",
+        "received": "Received"
       },
       "pastEnd": "There are no rows on this page. The number of rows may have changed since the last refresh.",
       "firstPage": "Back to the first page",
       "rails": {
         "card": "Card",
         "fawry": "Fawry"
+      },
+      "minutes": "{{count}} min",
+      "changeKinds": {
+        "planChange": "Plan change",
+        "addAddon": "Add an add-on"
+      },
+      "cancelKinds": {
+        "freeGrace": "Free grace period",
+        "endOfTerm": "End of term",
+        "immediate": "Immediate",
+        "mobileAddon": "Mobile add-on"
       }
     },
     "checks": {
@@ -509,6 +540,50 @@
           "measures": "Counts purchases still Pending 30 minutes or more after their expiry time, or in Failed status (the automatic rollback itself failed and keeps retrying). It looks at all time.",
           "why": "The restaurant may have been charged without the add-on being activated, and the account stays flagged as overdue while the purchase is pending.",
           "action": "Report it to the backend team to review the purchase and its payment."
+        }
+      },
+      "paidSessionWithoutPayment": {
+        "title": "Paid sessions without a payment",
+        "hint": "Sessions that succeeded but have no paid or refunded payment.",
+        "tip": "Payment sessions marked as succeeded that have no matching payment record.",
+        "info": {
+          "what": "A payment session is the checkout a restaurant uses to pay. These sessions ended as Succeeded, but no Paid or Refunded payment is linked to them.",
+          "measures": "Counts sessions with status Succeeded that have no linked payment in Paid or Refunded status, 10 minutes after the session closed. A session can have no payment at all, or no restaurant. It looks at all time.",
+          "why": "The restaurant may have paid but the payment was never recorded, so revenue is missing and the subscription may not be activated.",
+          "action": "Report it to the backend team with the session id so they can find the payment at the payment provider and record it."
+        }
+      },
+      "webhookEventFailed": {
+        "title": "Billing notifications failed",
+        "hint": "Failed for over 2 hours, or received but not processed for over 1 hour.",
+        "tip": "Notifications from the billing system that failed or were never processed.",
+        "info": {
+          "what": "The billing system (Kill Bill) sends a notification for every invoice, payment and subscription change. These notifications failed to process or were never processed.",
+          "measures": "Counts notifications in Failed status for more than 2 hours, or still in Received status for more than 1 hour. A Failed notification may still succeed on an automatic retry for up to about a day. It looks at all time. Support cannot tie a notification to a restaurant, because the notification has none.",
+          "why": "A payment or subscription change may not have reached the platform, so a restaurant can be charged without its plan changing.",
+          "action": "If it stays after a day of retries, report it to the backend team with the notification id so they can process it again."
+        }
+      },
+      "scheduledChangeNotApplied": {
+        "title": "Scheduled changes not applied",
+        "hint": "Pending although the renewal invoice was paid, or failed.",
+        "tip": "Plan changes and add-ons scheduled for renewal that were not applied.",
+        "info": {
+          "what": "A restaurant can schedule a plan change or add an add-on to take effect at the next renewal. These changes were not applied after the renewal.",
+          "measures": "Counts scheduled changes that are Pending although their invoice was paid more than 60 minutes ago, or that are Failed. The 60 minutes is provisional. The amount is the linked payment, counted once per invoice. It looks at all time.",
+          "why": "The restaurant paid for the renewal but did not get the plan or add-on it asked for.",
+          "action": "Report it to the backend team with the restaurant name so they can apply the change or find why it failed."
+        }
+      },
+      "cancellationStuck": {
+        "title": "Cancellations stuck",
+        "hint": "Pending past the due time, or retried 3 times or more.",
+        "tip": "Subscription or add-on cancellations that did not finish.",
+        "info": {
+          "what": "A restaurant asked to cancel a subscription or an add-on, and the cancellation has not finished.",
+          "measures": "Counts cancellations still Pending 10 minutes after their due time, or retried 3 times or more. The kind can be free grace period, end of term, immediate or mobile add-on. It looks at all time. The error text is never shown.",
+          "why": "The restaurant may keep being charged or keep its access after asking to cancel. It is a warning because nothing is lost yet.",
+          "action": "Report it to the backend team so they can finish the cancellation and check the cause of the retries."
         }
       }
     }

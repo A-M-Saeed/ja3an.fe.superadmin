@@ -57,6 +57,30 @@ const META: Record<
     group: 'operations',
     scope: 'allTime',
     entity: 'addonPurchase'
+  },
+  paidSessionWithoutPayment: {
+    severity: 'critical',
+    group: 'integrity',
+    scope: 'allTime',
+    entity: 'session'
+  },
+  webhookEventFailed: {
+    severity: 'critical',
+    group: 'operations',
+    scope: 'allTime',
+    entity: 'webhookEvent'
+  },
+  scheduledChangeNotApplied: {
+    severity: 'critical',
+    group: 'operations',
+    scope: 'allTime',
+    entity: 'scheduledChange'
+  },
+  cancellationStuck: {
+    severity: 'warning',
+    group: 'operations',
+    scope: 'allTime',
+    entity: 'cancellation'
   }
 }
 
@@ -67,7 +91,7 @@ export const check = (
   amountAffected = count * 10
 ): DataQualityCheck => ({ code, ...META[code], count, amountAffected })
 
-/** The eight checks the backend always returns, in order. */
+/** The twelve checks the backend always returns, in order. */
 export const report = (
   counts: Partial<Record<DataQualityCode, number>> = {}
 ): RevenueDataQuality => ({
@@ -99,6 +123,20 @@ export const item = (over: Partial<DataQualityItem> = {}): DataQualityItem => ({
   count: null,
   planName: null,
   expiresAt: null,
+  eventId: null,
+  scheduledChangeId: null,
+  cancellationId: null,
+  eventType: null,
+  source: null,
+  receivedAt: null,
+  processedAt: null,
+  ageMinutes: null,
+  quantity: null,
+  appliedAt: null,
+  requestedAt: null,
+  dueAt: null,
+  attempts: null,
+  hasError: null,
   ...over
 })
 

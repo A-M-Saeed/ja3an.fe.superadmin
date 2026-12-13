@@ -80,7 +80,7 @@ describe('DataQualityCardComponent', () => {
     lang = 'en'
   })
 
-  it('shows two tables: Payments under Financial, one Operations table for sessions and add-ons', async () => {
+  it('shows two tables: Financial & integrity and Operations', async () => {
     await render()
     expect(tables()).toHaveLength(2)
     expect(
@@ -98,7 +98,7 @@ describe('DataQualityCardComponent', () => {
     }
   })
 
-  it('lists only the five visible checks, in the backend order, per table', async () => {
+  it('lists only the nine visible checks, in the backend order, per table', async () => {
     await render()
     const names = (i: number): string[] =>
       Array.from(tables()[i].querySelectorAll('tbody .dq__name')).map((n) =>
@@ -107,11 +107,15 @@ describe('DataQualityCardComponent', () => {
     expect(names(0)).toEqual([
       'Restaurant not found',
       'Paid with no payment date',
-      'Duplicate invoice rows'
+      'Duplicate invoice rows',
+      'Paid sessions without a payment'
     ])
     expect(names(1)).toEqual([
       'Payment sessions stuck',
-      'Add-on purchases stuck'
+      'Add-on purchases stuck',
+      'Billing notifications failed',
+      'Scheduled changes not applied',
+      'Cancellations stuck'
     ])
     expect(text()).not.toContain('Amounts that do not add up')
     expect(text()).not.toContain('Tax rate is not 14%')
@@ -124,8 +128,19 @@ describe('DataQualityCardComponent', () => {
       Array.from(tables()[i].querySelectorAll('tbody .dq-chip')).map((n) =>
         (n.textContent ?? '').trim()
       )
-    expect(chips(0)).toEqual(['Payment', 'Payment', 'Payment'])
-    expect(chips(1)).toEqual(['Payment session', 'Add-on purchase'])
+    expect(chips(0)).toEqual([
+      'Payment',
+      'Payment',
+      'Payment',
+      'Payment session'
+    ])
+    expect(chips(1)).toEqual([
+      'Payment session',
+      'Add-on purchase',
+      'Billing notification',
+      'Scheduled change',
+      'Cancellation'
+    ])
   })
 
   it('shows the chip texts in Arabic', async () => {
@@ -134,10 +149,18 @@ describe('DataQualityCardComponent', () => {
     const chips = Array.from(el().querySelectorAll('.dq-chip')).map((n) =>
       (n.textContent ?? '').trim()
     )
-    expect(chips.slice(2)).toEqual(['دفعة', 'جلسة دفع', 'شراء إضافة'])
+    expect(chips.slice(2)).toEqual([
+      'دفعة',
+      'جلسة دفع',
+      'جلسة دفع',
+      'شراء إضافة',
+      'إشعار فوترة',
+      'تغيير مجدول',
+      'إلغاء'
+    ])
   })
 
-  it('reads "4 of 5" in English and "4 من 5" in Arabic, not forced left-to-right', async () => {
+  it('reads "4 of 9" in English and "4 من 9" in Arabic, not forced left-to-right', async () => {
     const data = report({
       restaurantMissing: 2,
       duplicateInvoiceRows: 2,
@@ -147,13 +170,13 @@ describe('DataQualityCardComponent', () => {
     await render(data)
     const bdi = (): HTMLElement =>
       el().querySelector<HTMLElement>('app-stat-tile .tile__value bdi')!
-    expect(bdi().textContent?.trim()).toBe('4 of 5')
+    expect(bdi().textContent?.trim()).toBe('4 of 9')
     expect(bdi().getAttribute('dir')).toBe('auto')
     fixture.destroy()
     TestBed.resetTestingModule()
     lang = 'ar'
     await render(data)
-    expect(bdi().textContent?.trim()).toBe('4 من 5')
+    expect(bdi().textContent?.trim()).toBe('4 من 9')
     expect(bdi().getAttribute('dir')).toBe('auto')
     // the plain numbers of the other cards stay left-to-right
     const others = Array.from(
@@ -165,12 +188,15 @@ describe('DataQualityCardComponent', () => {
   it('every check has a "?" button with a name that includes the check, a tooltip text and no per-row dialog', async () => {
     await render()
     const buttons = el().querySelectorAll<HTMLButtonElement>('.dq__help')
-    expect(buttons).toHaveLength(5)
+    expect(buttons).toHaveLength(9)
     expect(buttons[0].getAttribute('aria-label')).toBe(
       'Explain: Restaurant not found'
     )
-    expect(buttons[3].getAttribute('aria-label')).toBe(
+    expect(buttons[4].getAttribute('aria-label')).toBe(
       'Explain: Payment sessions stuck'
+    )
+    expect(buttons[8].getAttribute('aria-label')).toBe(
+      'Explain: Cancellations stuck'
     )
     expect(
       el().querySelectorAll('app-data-quality-check-info-dialog')
@@ -179,7 +205,7 @@ describe('DataQualityCardComponent', () => {
 
   it('clicking "?" opens the explanation modal; Close dismisses it and focus returns to the button', async () => {
     await render()
-    const button = el().querySelectorAll<HTMLButtonElement>('.dq__help')[3]
+    const button = el().querySelectorAll<HTMLButtonElement>('.dq__help')[4]
     button.click()
     await settle()
     const dialog = document.querySelector('[role="dialog"]')!
@@ -217,7 +243,11 @@ describe('DataQualityCardComponent', () => {
       'paidWithoutPaidAt',
       'duplicateInvoiceRows',
       'pendingTooLong',
-      'addonPurchaseStuck'
+      'addonPurchaseStuck',
+      'paidSessionWithoutPayment',
+      'webhookEventFailed',
+      'scheduledChangeNotApplied',
+      'cancellationStuck'
     ]
     for (const lang of [en, ar] as const) {
       for (const c of codes) {
@@ -238,33 +268,33 @@ describe('DataQualityCardComponent', () => {
     await render(
       report({ taxMismatch: 5, taxRateNot14: 5, nonEgpOrEmptyCurrency: 5 })
     )
-    expect(el().querySelectorAll('tbody tr')).toHaveLength(5)
+    expect(el().querySelectorAll('tbody tr')).toHaveLength(9)
     expect(el().querySelectorAll('.dq__action button')).toHaveLength(0)
     expect(text()).toContain('All checks passed')
     expect(tiles()).toEqual([
-      'Checks with issues 0 of 5',
+      'Checks with issues 0 of 9',
       'Critical 0',
-      'Warnings 0',
-      'Amount at stake 0.00 EGP'
+      'Warnings 0'
     ])
   })
 
-  it('shows the four summary cards for the visible checks only', async () => {
+  it('shows the three summary cards (no amount at stake) for the visible checks only', async () => {
     await render(
       report({
         restaurantMissing: 2,
         duplicateInvoiceRows: 2,
         pendingTooLong: 2,
         addonPurchaseStuck: 2,
+        cancellationStuck: 1,
         taxMismatch: 9
       })
     )
     expect(tiles()).toEqual([
-      'Checks with issues 4 of 5',
+      'Checks with issues 5 of 9',
       'Critical 3',
-      'Warnings 1',
-      'Amount at stake 80.00 EGP'
+      'Warnings 2'
     ])
+    expect(text()).not.toContain('Amount at stake')
     expect(text()).not.toContain('All checks passed')
   })
 

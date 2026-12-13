@@ -26,8 +26,8 @@ import { DataQualityCheckInfoDialogComponent } from '../data-quality-check-info-
 import { DataQualityItemsPanelComponent } from '../data-quality-items-panel/data-quality-items-panel.component'
 
 /**
- * The data quality page body: four summary tiles, two tables
- * (payments; operations = payment sessions and add-on purchases together) and, below them, the rows of
+ * The data quality page body: three summary tiles, two tables
+ * (financial and integrity; operations) and, below them, the rows of
  * the check the user opened. Only visible checks are shown or counted (see
  * `data-quality.hidden-checks.ts`). Its own skeleton, error and Retry.
  */

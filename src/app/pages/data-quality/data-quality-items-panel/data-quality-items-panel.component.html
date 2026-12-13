@@ -70,9 +70,13 @@
                         @case ('restaurant') {
                           @if (item.restaurantName) {
                             {{ item.restaurantName }}
-                          } @else {
+                          } @else if (item.restaurantId) {
                             <span class="dqi__muted">{{
                               t('DATA_QUALITY.items.noRestaurantName')
+                            }}</span>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
                             }}</span>
                           }
                         }
@@ -220,6 +224,178 @@
                             item.count !== null && item.count !== undefined
                           ) {
                             <bdi dir="ltr">{{ item.count }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('receivedAt') {
+                          @if (item.receivedAt) {
+                            <bdi dir="ltr">{{
+                              item.receivedAt | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('processedAt') {
+                          @if (item.processedAt) {
+                            <bdi dir="ltr">{{
+                              item.processedAt | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('appliedAt') {
+                          @if (item.appliedAt) {
+                            <bdi dir="ltr">{{
+                              item.appliedAt | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('requestedAt') {
+                          @if (item.requestedAt) {
+                            <bdi dir="ltr">{{
+                              item.requestedAt | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('dueAt') {
+                          @if (item.dueAt) {
+                            <bdi dir="ltr">{{
+                              item.dueAt | appDate: { time: true }
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('eventType') {
+                          @if (item.eventType) {
+                            <bdi dir="ltr">{{ item.eventType }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('source') {
+                          @if (item.source) {
+                            <bdi dir="ltr">{{ item.source }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('eventId') {
+                          @if (item.eventId) {
+                            <bdi dir="ltr" [attr.title]="item.eventId">{{
+                              shortId(item.eventId)
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('paymentId') {
+                          @if (item.paymentId) {
+                            <bdi dir="ltr" [attr.title]="item.paymentId">{{
+                              shortId(item.paymentId)
+                            }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('quantity') {
+                          @if (
+                            item.quantity !== null &&
+                            item.quantity !== undefined
+                          ) {
+                            <bdi dir="ltr">{{ item.quantity }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('attempts') {
+                          @if (
+                            item.attempts !== null &&
+                            item.attempts !== undefined
+                          ) {
+                            <bdi dir="ltr">{{ item.attempts }}</bdi>
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('ageMinutes') {
+                          @if (
+                            item.ageMinutes !== null &&
+                            item.ageMinutes !== undefined
+                          ) {
+                            {{
+                              t('DATA_QUALITY.items.minutes', {
+                                count: item.ageMinutes
+                              })
+                            }}
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('hasError') {
+                          @if (item.hasError === true) {
+                            {{ t('COMMON.yes') }}
+                          } @else if (item.hasError === false) {
+                            {{ t('COMMON.no') }}
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('changeKind') {
+                          @if (item.kind) {
+                            @if (changeKindKey(item.kind); as key) {
+                              {{ t('DATA_QUALITY.items.changeKinds.' + key) }}
+                            } @else {
+                              {{ item.kind }}
+                            }
+                          } @else {
+                            <span class="dqi__muted">{{
+                              t('COMMON.notAvailable')
+                            }}</span>
+                          }
+                        }
+                        @case ('cancelKind') {
+                          @if (item.kind) {
+                            @if (cancelKindKey(item.kind); as key) {
+                              {{ t('DATA_QUALITY.items.cancelKinds.' + key) }}
+                            } @else {
+                              {{ item.kind }}
+                            }
                           } @else {
                             <span class="dqi__muted">{{
                               t('COMMON.notAvailable')

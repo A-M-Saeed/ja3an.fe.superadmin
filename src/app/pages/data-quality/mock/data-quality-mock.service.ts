@@ -23,7 +23,11 @@ import {
   DATA_QUALITY_ENTITY_OF,
   MockQualityItem,
   dataQualitySeed,
+  cancellationItemRows,
   isTaxRateNot14,
+  paidSessionItemRows,
+  scheduledChangeItemRows,
+  webhookItemRows,
   purchaseItemRows,
   qualityItemRows,
   sessionItemRows
@@ -67,6 +71,26 @@ const CHECK_META: Record<
     severity: 'critical',
     group: 'operations',
     scope: 'allTime'
+  },
+  paidSessionWithoutPayment: {
+    severity: 'critical',
+    group: 'integrity',
+    scope: 'allTime'
+  },
+  webhookEventFailed: {
+    severity: 'critical',
+    group: 'operations',
+    scope: 'allTime'
+  },
+  scheduledChangeNotApplied: {
+    severity: 'critical',
+    group: 'operations',
+    scope: 'allTime'
+  },
+  cancellationStuck: {
+    severity: 'warning',
+    group: 'operations',
+    scope: 'allTime'
   }
 }
 
@@ -96,6 +120,12 @@ function rowsOf(code: DataQualityCode, query: RevenueQuery): DataQualityItem[] {
   const seed = dataQualitySeed()
   if (code === 'pendingTooLong') return sessionItemRows(seed)
   if (code === 'addonPurchaseStuck') return purchaseItemRows(seed)
+  if (code === 'paidSessionWithoutPayment') return paidSessionItemRows(seed)
+  if (code === 'webhookEventFailed') return webhookItemRows(seed)
+  if (code === 'scheduledChangeNotApplied') {
+    return scheduledChangeItemRows(seed)
+  }
+  if (code === 'cancellationStuck') return cancellationItemRows(seed)
   const period = CHECK_META[code].scope === 'period'
   return qualityItemRows(seed)
     .filter(
@@ -113,7 +143,7 @@ function rowsOf(code: DataQualityCode, query: RevenueQuery): DataQualityItem[] {
     .map(toItem)
 }
 
-/** Mock data quality checks (all eight) and the rows behind them. */
+/** Mock data quality checks (all twelve) and the rows behind them. */
 @Injectable({ providedIn: 'root' })
 export class DataQualityMockService implements DataQualityApi {
   private readonly latency = inject(SA_MOCK_LATENCY)

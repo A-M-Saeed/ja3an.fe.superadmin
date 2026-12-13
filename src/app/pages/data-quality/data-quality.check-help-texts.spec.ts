@@ -13,7 +13,7 @@ type Checks = Record<
 describe('data quality check help texts', () => {
   const codes = DATA_QUALITY_CODES.filter((c) => !REMOVED.includes(c))
 
-  it('covers the five visible checks and taxMismatch', () => {
+  it('covers the nine visible checks and taxMismatch', () => {
     expect([...codes].sort()).toEqual(
       [
         'taxMismatch',
@@ -21,7 +21,11 @@ describe('data quality check help texts', () => {
         'paidWithoutPaidAt',
         'duplicateInvoiceRows',
         'pendingTooLong',
-        'addonPurchaseStuck'
+        'addonPurchaseStuck',
+        'paidSessionWithoutPayment',
+        'webhookEventFailed',
+        'scheduledChangeNotApplied',
+        'cancellationStuck'
       ].sort()
     )
   })

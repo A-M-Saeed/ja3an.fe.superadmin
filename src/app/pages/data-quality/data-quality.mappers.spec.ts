@@ -1,9 +1,14 @@
 import type { DataQualityCheck } from './data-quality-api.types'
 import { HIDDEN_CHECK_CODES } from './data-quality.hidden-checks'
 import {
+  GENERIC_ITEM_COLUMNS,
   ITEM_COLUMNS,
   SEVERITY_STYLES,
+  cancelKindKey,
+  changeKindKey,
+  isKnownEntity,
   isVisibleCheck,
+  itemColumns,
   itemRailKey,
   itemStatusKey,
   shortId,
@@ -22,49 +27,52 @@ describe('HIDDEN_CHECK_CODES', () => {
 })
 
 describe('toDataQualityView', () => {
-  it('shows the five visible checks in the backend order', () => {
+  it('shows the nine visible checks in the backend order', () => {
     const v = toDataQualityView(report())
     expect(v.checks.map((c) => c.code)).toEqual([
       'restaurantMissing',
       'paidWithoutPaidAt',
       'duplicateInvoiceRows',
       'pendingTooLong',
-      'addonPurchaseStuck'
+      'addonPurchaseStuck',
+      'paidSessionWithoutPayment',
+      'webhookEventFailed',
+      'scheduledChangeNotApplied',
+      'cancellationStuck'
     ])
-    expect(v.total).toBe(5)
+    expect(v.total).toBe(9)
     expect(v.allClear).toBe(true)
     expect(v.withIssues).toBe(0)
   })
 
-  it('never counts the hidden checks (cards, amount, all clear)', () => {
+  it('never counts the hidden checks (cards, all clear)', () => {
     const v = toDataQualityView(
       report({ taxMismatch: 4, taxRateNot14: 3, nonEgpOrEmptyCurrency: 2 })
     )
     expect(v.withIssues).toBe(0)
     expect(v.critical).toBe(0)
     expect(v.warnings).toBe(0)
-    expect(v.amountAtStake).toBe(0)
     expect(v.allClear).toBe(true)
     expect(v.headings.flatMap((h) => h.checks.map((c) => c.code))).not.toEqual(
       expect.arrayContaining(['taxMismatch'])
     )
   })
 
-  it('counts critical, warnings and the amount of the visible checks only', () => {
+  it('counts critical, warnings of the visible checks only', () => {
     const v = toDataQualityView(
       report({
         restaurantMissing: 2, // critical
         duplicateInvoiceRows: 1, // critical
         pendingTooLong: 3, // warning
         addonPurchaseStuck: 0,
+        cancellationStuck: 2, // warning
         taxMismatch: 9
       })
     )
-    expect(v.withIssues).toBe(3)
-    expect(v.total).toBe(5)
+    expect(v.withIssues).toBe(4)
+    expect(v.total).toBe(9)
     expect(v.critical).toBe(2)
-    expect(v.warnings).toBe(1)
-    expect(v.amountAtStake).toBe(60)
+    expect(v.warnings).toBe(2)
     expect(v.allClear).toBe(false)
   })
 
@@ -86,49 +94,64 @@ describe('toDataQualityView', () => {
       code: 'futureCheck' as never
     })
     const v = toDataQualityView(r)
-    expect(v.total).toBe(5)
+    expect(v.total).toBe(9)
     expect(v.withIssues).toBe(1)
     expect(
       isVisibleCheck({ ...check('pendingTooLong', 1), code: 'x' as never })
     ).toBe(false)
   })
 
-  it('ignores a check with an unknown entity or severity', () => {
+  it('keeps a check with an unknown entity (generic rows) but not an unknown severity', () => {
     const odd = (over: Partial<DataQualityCheck>): DataQualityCheck => ({
       ...check('pendingTooLong', 1),
       ...over
     })
-    expect(isVisibleCheck(odd({ entity: 'invoice' as never }))).toBe(false)
+    expect(isVisibleCheck(odd({ entity: 'invoice' }))).toBe(true)
     expect(isVisibleCheck(odd({ severity: 'fatal' as never }))).toBe(false)
     expect(isVisibleCheck(odd({}))).toBe(true)
   })
 
-  it('groups into two headings, operations holding sessions and add-ons in one table', () => {
+  it('groups by group: payment and integrity checks are financial, the rest operations', () => {
     const v = toDataQualityView(report())
     expect(
       v.headings.map((h) => [h.heading, h.checks.map((c) => c.code)])
     ).toEqual([
       [
         'financial',
-        ['restaurantMissing', 'paidWithoutPaidAt', 'duplicateInvoiceRows']
+        [
+          'restaurantMissing',
+          'paidWithoutPaidAt',
+          'duplicateInvoiceRows',
+          'paidSessionWithoutPayment'
+        ]
       ],
-      ['operations', ['pendingTooLong', 'addonPurchaseStuck']]
-    ])
-    expect(v.headings[1].checks.map((c) => c.entity)).toEqual([
-      'session',
-      'addonPurchase'
+      [
+        'operations',
+        [
+          'pendingTooLong',
+          'addonPurchaseStuck',
+          'webhookEventFailed',
+          'scheduledChangeNotApplied',
+          'cancellationStuck'
+        ]
+      ]
     ])
   })
 
-  it('sums the amount without float drift', () => {
-    const v = toDataQualityView({
-      ...report(),
-      checks: [
-        check('restaurantMissing', 1, 0.1),
-        check('paidWithoutPaidAt', 1, 0.2)
-      ]
+  it('puts a check of an unknown entity into operations and does not crash', () => {
+    const r = report()
+    r.checks.push({
+      ...check('webhookEventFailed', 2),
+      entity: 'somethingNew',
+      group: 'future'
     })
-    expect(v.amountAtStake).toBe(0.3)
+    const v = toDataQualityView(r)
+    expect(v.total).toBe(10)
+    expect(v.headings[1].checks.at(-1)?.entity).toBe('somethingNew')
+  })
+
+  it('has no amount at stake: amounts are never summed across checks', () => {
+    expect('amountAtStake' in toDataQualityView(report())).toBe(false)
   })
 })
 
@@ -172,6 +195,28 @@ describe('data quality item helpers', () => {
       'status',
       'linkedAmount'
     ])
+  })
+
+  it('has columns for the three new entities, a variant for sessions without a payment and a generic fallback', () => {
+    expect(ITEM_COLUMNS.webhookEvent).not.toContain('restaurant')
+    expect(ITEM_COLUMNS.scheduledChange).toContain('linkedAmount')
+    expect(ITEM_COLUMNS.cancellation).toContain('hasError')
+    expect(itemColumns('session', 'pendingTooLong')).toBe(ITEM_COLUMNS.session)
+    expect(itemColumns('session', 'paidSessionWithoutPayment')).toContain(
+      'paymentId'
+    )
+    expect(itemColumns('invoice', 'x')).toBe(GENERIC_ITEM_COLUMNS)
+    expect(isKnownEntity('cancellation')).toBe(true)
+    expect(isKnownEntity('invoice')).toBe(false)
+  })
+
+  it('maps kinds and the new statuses', () => {
+    expect(changeKindKey('PlanChange')).toBe('planChange')
+    expect(changeKindKey('Other')).toBeNull()
+    expect(cancelKindKey('MobileAddon')).toBe('mobileAddon')
+    expect(cancelKindKey('Other')).toBeNull()
+    expect(itemStatusKey('Received')).toBe('received')
+    expect(itemStatusKey('Succeeded')).toBe('succeeded')
   })
 
   it('gives every severity an icon, so colour is never alone', () => {

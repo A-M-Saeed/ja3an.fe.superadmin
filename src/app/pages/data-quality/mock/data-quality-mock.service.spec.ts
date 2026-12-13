@@ -12,8 +12,12 @@ import {
   DATA_QUALITY_CLEAN_FLAG,
   dataQualitySeed,
   isAddonPurchaseStuck,
+  isCancellationStuck,
+  isPaidSessionWithoutPayment,
   isPendingTooLong,
-  isTaxRateNot14
+  isScheduledChangeNotApplied,
+  isTaxRateNot14,
+  isWebhookEventFailed
 } from './data-quality-mock.data'
 import { DataQualityMockService } from './data-quality-mock.service'
 
@@ -41,7 +45,7 @@ describe('DataQualityMockService', () => {
     today = todayInCairo()
   })
 
-  it('answers all eight checks in the contract order with their metadata', async () => {
+  it('answers all twelve checks in the contract order with their metadata', async () => {
     const r = await quality({ from: day(29), to: today })
     expect(r.currency).toBe('EGP')
     expect(Number.isNaN(Date.parse(r.generatedAt))).toBe(false)
@@ -61,7 +65,29 @@ describe('DataQualityMockService', () => {
         'operations',
         'allTime',
         'addonPurchase'
-      ]
+      ],
+      [
+        'paidSessionWithoutPayment',
+        'critical',
+        'integrity',
+        'allTime',
+        'session'
+      ],
+      [
+        'webhookEventFailed',
+        'critical',
+        'operations',
+        'allTime',
+        'webhookEvent'
+      ],
+      [
+        'scheduledChangeNotApplied',
+        'critical',
+        'operations',
+        'allTime',
+        'scheduledChange'
+      ],
+      ['cancellationStuck', 'warning', 'operations', 'allTime', 'cancellation']
     ])
     for (const c of r.checks) {
       expect(typeof c.amountAffected).toBe('number')
@@ -86,7 +112,11 @@ describe('DataQualityMockService', () => {
       nonEgpOrEmptyCurrency: 1,
       duplicateInvoiceRows: 2,
       pendingTooLong: 2,
-      addonPurchaseStuck: 2
+      addonPurchaseStuck: 2,
+      paidSessionWithoutPayment: 3,
+      webhookEventFailed: 4,
+      scheduledChangeNotApplied: 3,
+      cancellationStuck: 3
     })
     const wide = await quality({ from: day(364), to: day(1) })
     expect(wide.checks.find((k) => k.code === 'taxMismatch')?.count).toBe(1)
@@ -129,6 +159,65 @@ describe('DataQualityMockService', () => {
     expect(isPendingTooLong({ ...sessions[0], status: 'Paid' })).toBe(false)
   })
 
+  it('applies the new definitions with their boundaries', () => {
+    const seed = dataQualitySeed()
+    const sess = seed.paidSessions[0]
+    expect(isPaidSessionWithoutPayment({ ...sess, closedMinutesAgo: 10 })).toBe(
+      false
+    )
+    expect(isPaidSessionWithoutPayment({ ...sess, closedMinutesAgo: 11 })).toBe(
+      true
+    )
+    expect(
+      isPaidSessionWithoutPayment({ ...sess, paymentStatus: 'Refunded' })
+    ).toBe(false)
+    const ev = seed.webhookEvents[0]
+    expect(
+      isWebhookEventFailed({
+        ...ev,
+        status: 'Received',
+        receivedMinutesAgo: 59
+      })
+    ).toBe(false)
+    expect(
+      isWebhookEventFailed({
+        ...ev,
+        status: 'Received',
+        receivedMinutesAgo: 61
+      })
+    ).toBe(true)
+    expect(
+      isWebhookEventFailed({ ...ev, status: 'Failed', receivedMinutesAgo: 119 })
+    ).toBe(false)
+    expect(
+      isWebhookEventFailed({ ...ev, status: 'Failed', receivedMinutesAgo: 121 })
+    ).toBe(true)
+    const sc = seed.scheduledChanges[0]
+    expect(
+      isScheduledChangeNotApplied({ ...sc, invoicePaidMinutesAgo: 59 })
+    ).toBe(false)
+    expect(
+      isScheduledChangeNotApplied({ ...sc, invoicePaidMinutesAgo: 61 })
+    ).toBe(true)
+    expect(
+      isScheduledChangeNotApplied({
+        ...sc,
+        status: 'Failed',
+        invoicePaidMinutesAgo: null
+      })
+    ).toBe(true)
+    const cn = seed.cancellations[0]
+    expect(
+      isCancellationStuck({ ...cn, dueMinutesAgo: -60, attempts: 0 })
+    ).toBe(false)
+    expect(isCancellationStuck({ ...cn, dueMinutesAgo: 5, attempts: 0 })).toBe(
+      false
+    )
+    expect(
+      isCancellationStuck({ ...cn, dueMinutesAgo: -60, attempts: 3 })
+    ).toBe(true)
+  })
+
   it('period checks follow the range, all-time checks do not', async () => {
     const wide = await quality({ from: day(364), to: day(1) })
     const narrow = await quality({ from: day(1), to: day(1) })
@@ -143,14 +232,21 @@ describe('DataQualityMockService', () => {
     expect(get(narrow, 'restaurantMissing')?.count).toBeGreaterThan(0)
   })
 
-  it('is all clear with the clean flag (all eight checks, amount 0)', async () => {
+  it('is all clear with the clean flag (all twelve checks, amount 0)', async () => {
     mockStore<boolean>(DATA_QUALITY_CLEAN_FLAG).set(true)
     const r = await quality({ from: day(364), to: day(1) })
-    expect(r.checks).toHaveLength(8)
+    expect(r.checks).toHaveLength(12)
     expect(r.checks.every((c) => c.count === 0 && c.amountAffected === 0)).toBe(
       true
     )
-    for (const code of ['pendingTooLong', 'addonPurchaseStuck'] as const) {
+    for (const code of [
+      'pendingTooLong',
+      'addonPurchaseStuck',
+      'paidSessionWithoutPayment',
+      'webhookEventFailed',
+      'scheduledChangeNotApplied',
+      'cancellationStuck'
+    ] as const) {
       const page = await firstValueFrom(
         svc.getDataQualityItems(code, {
           from: day(1),
@@ -211,23 +307,37 @@ describe('DataQualityMockService', () => {
     })
 
     const COMMON_KEYS = [
+      'ageMinutes',
       'amount',
+      'appliedAt',
+      'attempts',
+      'cancellationId',
       'count',
       'createdAt',
       'currency',
+      'dueAt',
       'entity',
+      'eventId',
+      'eventType',
       'expiresAt',
+      'hasError',
       'invoiceId',
       'kind',
       'paidAt',
       'paymentId',
       'pendingSince',
       'planName',
+      'processedAt',
       'purchaseId',
+      'quantity',
       'rail',
+      'receivedAt',
+      'requestedAt',
       'restaurantId',
       'restaurantName',
+      'scheduledChangeId',
       'sessionId',
+      'source',
       'status',
       'subtotal',
       'tax'
@@ -242,11 +352,89 @@ describe('DataQualityMockService', () => {
         expect(i.restaurantName).toBeNull()
         expect(Object.keys(i).sort()).toEqual(COMMON_KEYS)
       }
-      for (const code of ['pendingTooLong', 'addonPurchaseStuck'] as const) {
+      for (const code of codes.filter((k) => k !== 'restaurantMissing')) {
         for (const i of (await items(code, q)).items) {
           expect(Object.keys(i).sort()).toEqual(COMMON_KEYS)
         }
       }
+    })
+
+    it('paidSessionWithoutPayment keeps orphan and restaurant-less sessions', async () => {
+      const page = await items('paidSessionWithoutPayment', {
+        from: day(1),
+        to: day(1)
+      })
+      expect(page.items.map((i) => i.sessionId)).toEqual([
+        'psess-0003',
+        'psess-0002',
+        'psess-0001'
+      ])
+      expect(page.items.every((i) => i.entity === 'session')).toBe(true)
+      const noRestaurant = page.items[0]
+      expect(noRestaurant.restaurantId).toBeNull()
+      expect(noRestaurant.restaurantName).toBeNull()
+      expect(noRestaurant.paymentId).toBeNull()
+      expect(noRestaurant.amount).toBe(0)
+      expect(noRestaurant.rail).toBeNull()
+      const linked = page.items[1]
+      expect(linked.paymentId).not.toBeNull()
+      expect(linked.amount).toBe(114)
+    })
+
+    it('webhookEventFailed has no restaurant and no amount; the 59 minute event is not flagged', async () => {
+      const page = await items('webhookEventFailed', {
+        from: day(1),
+        to: day(1)
+      })
+      expect(page.totalCount).toBe(4)
+      expect(page.items.map((i) => i.eventId)).not.toContain('evt-0005')
+      expect(page.items.map((i) => i.eventId)).not.toContain('evt-0006')
+      for (const i of page.items) {
+        expect(i.entity).toBe('webhookEvent')
+        expect(i.restaurantId).toBeNull()
+        expect(i.restaurantName).toBeNull()
+        expect(i.amount).toBe(0)
+        expect(['Received', 'Failed']).toContain(i.status)
+        expect(i.ageMinutes).toBeGreaterThan(60)
+      }
+      expect(page.items[0].receivedAt! < page.items[3].receivedAt!).toBe(true)
+    })
+
+    it('scheduledChangeNotApplied counts the amount of a shared invoice once', async () => {
+      const page = await items('scheduledChangeNotApplied', {
+        from: day(1),
+        to: day(1)
+      })
+      expect(page.items.map((i) => i.scheduledChangeId)).toEqual([
+        'sched-0003',
+        'sched-0001',
+        'sched-0002'
+      ])
+      const byInvoice = page.items.filter((i) => i.invoiceId === 'inv-sched-1')
+      expect(byInvoice).toHaveLength(2)
+      expect(byInvoice.map((i) => i.amount).sort()).toEqual([0, 114])
+      expect(page.items.map((i) => i.kind)).toEqual(
+        expect.arrayContaining(['PlanChange', 'AddAddon'])
+      )
+      expect(page.items.every((i) => i.entity === 'scheduledChange')).toBe(true)
+    })
+
+    it('cancellationStuck skips a future due date and shows no error text', async () => {
+      const page = await items('cancellationStuck', {
+        from: day(1),
+        to: day(1)
+      })
+      expect(page.totalCount).toBe(3)
+      const ids = page.items.map((i) => i.cancellationId)
+      expect(ids).not.toContain('canc-0004')
+      expect(ids).not.toContain('canc-0005')
+      for (const i of page.items) {
+        expect(i.entity).toBe('cancellation')
+        expect(i.status).toBe('Pending')
+        expect(i.amount).toBe(0)
+        expect(typeof i.hasError).toBe('boolean')
+      }
+      expect(page.items.some((i) => i.dueAt === null)).toBe(true)
     })
 
     it('pendingTooLong lists sessions, oldest pending first, with the linked payment', async () => {

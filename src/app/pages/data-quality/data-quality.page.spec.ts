@@ -93,7 +93,7 @@ describe('DataQualityPageComponent', () => {
 
   it('shows the visible checks only and never calls the Items endpoint of a hidden one', async () => {
     await render()
-    expect(text()).toContain('Checks with issues 2 of 5')
+    expect(text()).toContain('Checks with issues 2 of 9')
     expect(text()).not.toContain('Amounts that do not add up')
     expect(el().querySelectorAll('p-table')).toHaveLength(2)
     expect(itemCalls).toEqual([])
@@ -106,7 +106,7 @@ describe('DataQualityPageComponent', () => {
     await settle()
     const panel = el().querySelector('app-data-quality-items-panel')!
     expect(panel.querySelector('[role="alert"]')).not.toBeNull()
-    expect(text()).toContain('Checks with issues 2 of 5')
+    expect(text()).toContain('Checks with issues 2 of 9')
     expect(el().querySelectorAll('p-table').length).toBeGreaterThanOrEqual(2)
   })
 

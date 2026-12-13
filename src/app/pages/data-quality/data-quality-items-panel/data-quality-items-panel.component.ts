@@ -29,7 +29,9 @@ import {
   DataQualityItemsPage
 } from '../data-quality-api.types'
 import {
-  ITEM_COLUMNS,
+  cancelKindKey,
+  changeKindKey,
+  itemColumns,
   itemRailKey,
   itemStatusKey,
   shortId
@@ -90,7 +92,9 @@ export class DataQualityItemsPanelComponent {
   })
   protected readonly items = createResource<DataQualityItemsPage>()
   protected readonly pageSizes = ITEMS_PAGE_SIZES
-  protected readonly columns = computed(() => ITEM_COLUMNS[this.entity()])
+  protected readonly columns = computed(() =>
+    itemColumns(this.entity(), this.code())
+  )
   protected readonly isEmpty = computed(
     () => this.items().data?.totalCount === 0
   )
@@ -98,6 +102,8 @@ export class DataQualityItemsPanelComponent {
   protected readonly shortId = shortId
   protected readonly statusKey = itemStatusKey
   protected readonly railKey = itemRailKey
+  protected readonly changeKindKey = changeKindKey
+  protected readonly cancelKindKey = cancelKindKey
 
   /** Plural form of the title key (DATA_QUALITY.items.title.*). */
   protected titleForm(count: number): string {

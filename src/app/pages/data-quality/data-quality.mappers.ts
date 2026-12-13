@@ -1,5 +1,7 @@
 import {
   DATA_QUALITY_CODES,
+  DATA_QUALITY_KNOWN_ENTITIES,
+  type DataQualityKnownEntity,
   type DataQualityCheck,
   type DataQualityEntity,
   type DataQualitySeverity,
@@ -7,16 +9,9 @@ import {
 } from './data-quality-api.types'
 import { HIDDEN_CHECK_CODES } from './data-quality.hidden-checks'
 
-/** Entities the page knows. */
-export const DATA_QUALITY_ENTITIES: readonly DataQualityEntity[] = [
-  'payment',
-  'session',
-  'addonPurchase'
-]
-
 /**
- * The two headings above the tables: financial (payments) and operations
- * (sessions and add-on purchases together in one table).
+ * The two headings above the tables: financial and integrity (payment
+ * checks and the integrity group), and operations (everything else).
  */
 export type DataQualityHeading = 'financial' | 'operations'
 
@@ -36,8 +31,6 @@ export interface DataQualityView {
   total: number
   critical: number
   warnings: number
-  /** Sum of `amountAffected` of the visible checks. */
-  amountAtStake: number
   allClear: boolean
 }
 
@@ -47,18 +40,23 @@ const SEVERITIES: readonly DataQualitySeverity[] = [
   'info'
 ]
 
-/** True when the page shows this check (known, not hidden, usable fields). */
+/**
+ * True when the page shows this check (known code, not hidden, usable
+ * severity). An unknown entity is fine: its rows get a generic layout.
+ */
 export function isVisibleCheck(check: DataQualityCheck): boolean {
   const code: string = check.code
   return (
     (DATA_QUALITY_CODES as readonly string[]).includes(code) &&
     !(HIDDEN_CHECK_CODES as readonly string[]).includes(code) &&
-    DATA_QUALITY_ENTITIES.includes(check.entity) &&
     SEVERITIES.includes(check.severity)
   )
 }
 
-const cents = (n: number): number => Math.round(n * 100)
+/** Payment checks and the integrity group sit in the financial table. */
+function isFinancial(check: DataQualityCheck): boolean {
+  return check.entity === 'payment' || check.group === 'integrity'
+}
 
 /**
  * The page model: only visible checks, in the backend order. Hidden and
@@ -70,11 +68,11 @@ export function toDataQualityView(report: RevenueDataQuality): DataQualityView {
   const headings: DataQualityHeadingGroup[] = [
     {
       heading: 'financial' as const,
-      checks: checks.filter((c) => c.entity === 'payment')
+      checks: checks.filter(isFinancial)
     },
     {
       heading: 'operations' as const,
-      checks: checks.filter((c) => c.entity !== 'payment')
+      checks: checks.filter((c) => !isFinancial(c))
     }
   ].filter((h) => h.checks.length > 0)
   return {
@@ -84,8 +82,6 @@ export function toDataQualityView(report: RevenueDataQuality): DataQualityView {
     total: checks.length,
     critical: flagged.filter((c) => c.severity === 'critical').length,
     warnings: flagged.filter((c) => c.severity === 'warning').length,
-    amountAtStake:
-      checks.reduce((sum, c) => sum + cents(c.amountAffected), 0) / 100,
     allClear: flagged.length === 0
   }
 }
@@ -102,7 +98,9 @@ const ITEM_STATUS_KEYS: Record<string, string> = {
   Cancelled: 'cancelled',
   Refunded: 'refunded',
   Created: 'created',
-  Expired: 'expired'
+  Expired: 'expired',
+  Succeeded: 'succeeded',
+  Received: 'received'
 }
 
 /** Translation key of a row status; unknown values stay plain text. */
@@ -133,7 +131,7 @@ export const SEVERITY_STYLES: Record<DataQualitySeverity, SeverityStyle> = {
 }
 
 /** The item columns of one entity (the keys of `DATA_QUALITY.items.columns`). */
-export const ITEM_COLUMNS: Record<DataQualityEntity, readonly string[]> = {
+export const ITEM_COLUMNS: Record<DataQualityKnownEntity, readonly string[]> = {
   payment: [
     'restaurant',
     'amount',
@@ -160,5 +158,90 @@ export const ITEM_COLUMNS: Record<DataQualityEntity, readonly string[]> = {
     'expiresAt',
     'status',
     'linkedAmount'
+  ],
+  webhookEvent: [
+    'eventType',
+    'source',
+    'status',
+    'receivedAt',
+    'processedAt',
+    'ageMinutes',
+    'eventId'
+  ],
+  scheduledChange: [
+    'restaurant',
+    'changeKind',
+    'plan',
+    'quantity',
+    'status',
+    'invoiceId',
+    'linkedAmount',
+    'createdAt',
+    'appliedAt'
+  ],
+  cancellation: [
+    'restaurant',
+    'cancelKind',
+    'status',
+    'requestedAt',
+    'dueAt',
+    'attempts',
+    'hasError'
   ]
 }
+
+/** Columns of an entity this build does not know. */
+export const GENERIC_ITEM_COLUMNS: readonly string[] = [
+  'restaurant',
+  'status',
+  'createdAt'
+]
+
+/** A session that closed as Succeeded but has no payment: its own columns. */
+const SESSION_WITHOUT_PAYMENT_COLUMNS: readonly string[] = [
+  'restaurant',
+  'createdAt',
+  'status',
+  'paymentMethod',
+  'paymentId',
+  'linkedAmount'
+]
+
+/** The columns of the rows of a check; a generic layout for an unknown entity. */
+export function itemColumns(
+  entity: DataQualityEntity,
+  code: string
+): readonly string[] {
+  if (entity === 'session' && code === 'paidSessionWithoutPayment') {
+    return SESSION_WITHOUT_PAYMENT_COLUMNS
+  }
+  return (
+    (ITEM_COLUMNS as Record<string, readonly string[]>)[entity] ??
+    GENERIC_ITEM_COLUMNS
+  )
+}
+
+/** True when `entity` is one of the row types this build knows. */
+export function isKnownEntity(
+  entity: string
+): entity is DataQualityKnownEntity {
+  return (DATA_QUALITY_KNOWN_ENTITIES as readonly string[]).includes(entity)
+}
+
+const CHANGE_KIND_KEYS: Record<string, string> = {
+  PlanChange: 'planChange',
+  AddAddon: 'addAddon'
+}
+const CANCEL_KIND_KEYS: Record<string, string> = {
+  FreeGrace: 'freeGrace',
+  EndOfTerm: 'endOfTerm',
+  Immediate: 'immediate',
+  MobileAddon: 'mobileAddon'
+}
+
+/** Translation key of a scheduled change kind; null = show the raw text. */
+export const changeKindKey = (kind: string): string | null =>
+  CHANGE_KIND_KEYS[kind] ?? null
+/** Translation key of a cancellation kind; null = show the raw text. */
+export const cancelKindKey = (kind: string): string | null =>
+  CANCEL_KIND_KEYS[kind] ?? null

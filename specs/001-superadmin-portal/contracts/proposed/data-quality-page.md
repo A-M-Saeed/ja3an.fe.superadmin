@@ -4,27 +4,37 @@
 
 ## What the page shows
 
-- Route `/data-quality`. Header: title, "As of `generatedAt`" (Africa/Cairo), a Refresh button. **No period selector:** the page always sends `from` = today minus 29 days and `to` = today (Africa/Cairo), the last 30 days, because the backend still requires them.
-- Four summary cards over the VISIBLE checks: Checks with issues (x of y), Critical, Warnings (severity `info` counts in neither), Amount at stake (sum of `amountAffected`, EGP).
-- Two tables under two headings. "Financial & integrity": payments (`payment`). "Operations": payment sessions (`session`) and add-on purchases (`addonPurchase`) together in ONE table, in the backend order. Same columns in both: severity (colour, icon and text), check name with a small text chip of its type (Payment, Payment session, Add-on purchase) and a "?" help button, one description line, count, amount and a "View rows" button (a check with count 0 shows an "OK" state and no button).
-- The "?" button of a check shows a short tooltip on hover or keyboard focus and, on click, opens ONE centred modal dialog explaining the check (what it is, what it measures with its thresholds, why it matters, what to do, plus severity, scope and type). A "?" button next to Refresh opens an "About this page" modal (what the page is, the four cards, the severity states Critical, Warning and OK, and what "View rows" does). Esc, the close button and the backdrop close them and focus returns to the button.
+- Route `/data-quality`. Header: title and a Refresh button. **No period selector:** the page always sends `from` = today minus 29 days and `to` = today (Africa/Cairo), the last 30 days, because the backend still requires them.
+- Three summary cards over the VISIBLE checks: Checks with issues (x of y, "of 9"), Critical, Warnings (severity `info` counts in neither). There is NO "Amount at stake" card: summing `amountAffected` across checks can count the same payment twice, so the page never adds amounts of different checks (the amount of each check is still shown on its own row).
+- Two tables under two headings, placed by the `group` field. "Financial & integrity": checks of entity `payment` and checks of group `integrity` (so `paidSessionWithoutPayment`). "Operations": every other check (sessions, add-on purchases, billing notifications, scheduled changes, cancellations) in ONE table, in the backend order. Same columns in both: severity (colour, icon and text), check name with a small text chip of its type (Payment, Payment session, Add-on purchase, Billing notification, Scheduled change, Cancellation; a neutral "Other" for a type the build does not know) and a "?" help button, one description line, count, amount and a "View rows" button (a check with count 0 shows an "OK" state and no button).
+- The "?" button of a check shows a short tooltip on hover or keyboard focus and, on click, opens ONE centred modal dialog explaining the check (what it is, what it measures with its thresholds, why it matters, what to do, plus severity, scope and type). A "?" button next to Refresh opens an "About this page" modal (what the page is, the three cards, the severity states Critical, Warning and OK, and what "View rows" does). Esc, the close button and the backdrop close them and focus returns to the button.
 - "View rows" opens an inline panel below the tables with the rows of that check, server-side paged (10, 25 or 50; never above 50), with entity-specific columns.
-- The page shows only five of the eight checks; see [the table](#the-eight-checks) and `HIDDEN_CHECK_CODES`.
+- The page shows nine of the twelve checks; see [the table](#the-twelve-checks) and `HIDDEN_CHECK_CODES`.
 
-## The eight checks
+## The twelve checks
 
-The backend returns all eight, always, in this order, even when the count is 0.
+The backend returns all twelve, always, in this order, even when the count is 0.
 
-| Code                    | Severity | Group        | Scope   | Entity        | Shown                   | Definition                                                                                                                                                                                  |
-| ----------------------- | -------- | ------------ | ------- | ------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `taxMismatch`           | critical | `tax`        | period  | payment       | no (hidden temporarily) | `subtotal + tax_amount <> amount` (2 decimals), Paid rows in the period                                                                                                                     |
-| `taxRateNot14`          | warning  | `tax`        | period  | payment       | no (removed)            | Stored tax rate differs from 0.14 by more than the tolerance                                                                                                                                |
-| `restaurantMissing`     | critical | `integrity`  | allTime | payment       | yes                     | Payment whose restaurant does not exist                                                                                                                                                     |
-| `paidWithoutPaidAt`     | critical | `timing`     | allTime | payment       | yes                     | Status Paid and `paid_at IS NULL`                                                                                                                                                           |
-| `nonEgpOrEmptyCurrency` | warning  | `currency`   | period  | payment       | no (removed)            | Currency null, empty or not `EGP`                                                                                                                                                           |
-| `duplicateInvoiceRows`  | critical | `integrity`  | allTime | payment       | yes                     | Surplus rows of an invoice recorded more than once (all but the oldest by `createdAt`, then `paymentId`)                                                                                    |
-| `pendingTooLong`        | warning  | `operations` | allTime | session       | yes                     | Payment SESSIONS in status Created or Pending for MORE than 2 hours: an operations signal that the reaper job is failing. A Pending PAYMENT is a normal unpaid invoice and is never flagged |
-| `addonPurchaseStuck`    | critical | `operations` | allTime | addonPurchase | yes                     | Add-on purchases Pending 30 minutes or more after `expiresAt`, OR in status Failed (a rollback that keeps failing)                                                                          |
+| Code                        | Severity | Group        | Scope   | Entity          | Shown                   | Definition                                                                                                                                                                                                                         |
+| --------------------------- | -------- | ------------ | ------- | --------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `taxMismatch`               | critical | `tax`        | period  | payment         | no (hidden temporarily) | `subtotal + tax_amount <> amount` (2 decimals), Paid rows in the period                                                                                                                                                            |
+| `taxRateNot14`              | warning  | `tax`        | period  | payment         | no (removed)            | Stored tax rate differs from 0.14 by more than the tolerance                                                                                                                                                                       |
+| `restaurantMissing`         | critical | `integrity`  | allTime | payment         | yes                     | Payment whose restaurant does not exist                                                                                                                                                                                            |
+| `paidWithoutPaidAt`         | critical | `timing`     | allTime | payment         | yes                     | Status Paid and `paid_at IS NULL`                                                                                                                                                                                                  |
+| `nonEgpOrEmptyCurrency`     | warning  | `currency`   | period  | payment         | no (removed)            | Currency null, empty or not `EGP`                                                                                                                                                                                                  |
+| `duplicateInvoiceRows`      | critical | `integrity`  | allTime | payment         | yes                     | Surplus rows of an invoice recorded more than once (all but the oldest by `createdAt`, then `paymentId`)                                                                                                                           |
+| `pendingTooLong`            | warning  | `operations` | allTime | session         | yes                     | Payment SESSIONS in status Created or Pending for MORE than 2 hours: an operations signal that the reaper job is failing. A Pending PAYMENT is a normal unpaid invoice and is never flagged                                        |
+| `addonPurchaseStuck`        | critical | `operations` | allTime | addonPurchase   | yes                     | Add-on purchases Pending 30 minutes or more after `expiresAt`, OR in status Failed (a rollback that keeps failing)                                                                                                                 |
+| `paidSessionWithoutPayment` | critical | `integrity`  | allTime | session         | yes                     | A payment session with status Succeeded but NO payment in Paid or Refunded status linked to it, once the grace of 10 minutes after the session closed has passed                                                                   |
+| `webhookEventFailed`        | critical | `operations` | allTime | webhookEvent    | yes                     | A notification from the billing system (Kill Bill) in status Failed for MORE than 2 hours, or still Received for MORE than 1 hour. A Failed event may still succeed on automatic retry for up to about a day. It has no restaurant |
+| `scheduledChangeNotApplied` | critical | `operations` | allTime | scheduledChange | yes                     | A plan change or add-on addition scheduled for the renewal that is Pending although its invoice was paid MORE than 60 minutes ago (provisional), or is Failed                                                                      |
+| `cancellationStuck`         | warning  | `operations` | allTime | cancellation    | yes                     | A subscription or add-on cancellation still Pending 10 minutes after its due time, or retried 3 times or more (kinds `FreeGrace`, `EndOfTerm`, `Immediate`, `MobileAddon`)                                                         |
+
+Thresholds in one place: `paidSessionWithoutPayment` grace 10 minutes after closing; `webhookEventFailed` Failed over 2 hours or Received over 1 hour; `scheduledChangeNotApplied` 60 minutes after the invoice was paid (PROVISIONAL, see the open items); `cancellationStuck` grace 10 minutes or `attempts >= 3`. `paidWithoutPaidAt` stays CRITICAL (group `timing`). `cancellationStuck` is the only new WARNING.
+
+**Privacy rule, for every check:** the API never returns a payload, an error message or a `failure_reason`. Only the flags and counters in the item DTO below (for example `hasError`, `attempts`).
+
+**Never sum `amountAffected` across checks.** The same payment can sit behind more than one check, so the sum would double-count it; the frontend therefore has no total. Inside ONE check the amount of a linked payment is counted once per invoice (`scheduledChangeNotApplied`: two changes of the same paid invoice carry the payment amount once, the second row has amount 0). `webhookEventFailed` and `cancellationStuck` always have `amountAffected` 0.
 
 Hidden checks: `taxRateNot14` and `nonEgpOrEmptyCurrency` are REMOVED from the page; `taxMismatch` is TEMPORARILY HIDDEN until the product owner confirms it. The frontend ignores them (not counted in the cards or the amount, no table row, their Items endpoint is never called). One constant list, `HIDDEN_CHECK_CODES` in `src/app/pages/data-quality/data-quality.hidden-checks.ts`, decides; showing `taxMismatch` again is a one-line change. A code the frontend does not know (a newer backend) is ignored too, never an error.
 
@@ -52,29 +62,39 @@ Hidden checks: `taxRateNot14` and `nonEgpOrEmptyCurrency` are REMOVED from the p
 }
 ```
 
-| Field                     | Type    | Notes                                                                                                                  |
-| ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `generatedAt`             | string  | ISO instant the checks were computed (now)                                                                             |
-| `from`, `to`, `currency`  | string  | Echoed; `currency` is `EGP`                                                                                            |
-| `checks[].code`           | string  | One of the eight codes                                                                                                 |
-| `checks[].severity`       | string  | `critical`, `warning` or `info`                                                                                        |
-| `checks[].group`          | string  | Backend constant: `tax`, `integrity`, `timing`, `currency`, `operations`                                               |
-| `checks[].scope`          | string  | `period` (limited to `from..to`) or `allTime`                                                                          |
-| `checks[].entity`         | string  | `payment`, `session` or `addonPurchase`                                                                                |
-| `checks[].count`          | integer | Rows flagged; equals `totalCount` of #40 for the same range                                                            |
-| `checks[].amountAffected` | number  | NEVER null: 0 when nothing is at stake. For sessions and add-on purchases it is the amount of the LINKED payment, or 0 |
+| Field                     | Type    | Notes                                                                                                                                               |
+| ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generatedAt`             | string  | ISO instant the checks were computed (now)                                                                                                          |
+| `from`, `to`, `currency`  | string  | Echoed; `currency` is `EGP`                                                                                                                         |
+| `checks[].code`           | string  | One of the twelve codes (the frontend ignores a code it does not know)                                                                              |
+| `checks[].severity`       | string  | `critical`, `warning` or `info`                                                                                                                     |
+| `checks[].group`          | string  | Backend constant: `tax`, `integrity`, `timing`, `currency`, `operations`                                                                            |
+| `checks[].scope`          | string  | `period` (limited to `from..to`) or `allTime`                                                                                                       |
+| `checks[].entity`         | string  | `payment`, `session`, `addonPurchase`, `webhookEvent`, `scheduledChange` or `cancellation` (an unknown value gets a generic row and a neutral chip) |
+| `checks[].count`          | integer | Rows flagged; equals `totalCount` of #40 for the same range                                                                                         |
+| `checks[].amountAffected` | number  | NEVER null: 0 when nothing is at stake. For sessions and add-on purchases it is the amount of the LINKED payment, or 0                              |
 
 ## Endpoint #40: rows of one check
 
-`GET SuperAdmin/Revenue/DataQuality/{code}/Items?from&to&pageNumber&pageSize` (`pageNumber` >= 1, `pageSize` integer 1..50). Response: the notifications paging shape `{ items, pageNumber, pageSize, totalCount }`. ONE common item DTO for the three entities; the fields of the other entities are `null`:
+`GET SuperAdmin/Revenue/DataQuality/{code}/Items?from&to&pageNumber&pageSize` (`pageNumber` >= 1, `pageSize` integer 1..50). Response: the notifications paging shape `{ items, pageNumber, pageSize, totalCount }`. ONE common item DTO for every entity (shape "A": an `entity` discriminator plus a separate NULLABLE id field per entity); the fields of the other entities are `null`:
 
 ```ts
 {
-  entity: 'payment' | 'session' | 'addonPurchase'
-  paymentId: string | null // null: session or purchase without a linked payment
-  restaurantId: string
-  restaurantName: string | null // null: restaurant row missing
-  amount: number // sessions and purchases: linked payment, 0 if none
+  entity: 'payment' |
+    'session' |
+    'addonPurchase' |
+    'webhookEvent' |
+    'scheduledChange' |
+    'cancellation'
+  paymentId: string | null // null: orphan session, row without a linked payment
+  sessionId: string | null
+  purchaseId: string | null
+  eventId: string | null // webhookEvent
+  scheduledChangeId: string | null
+  cancellationId: string | null
+  restaurantId: string | null // null: orphan session; ALWAYS null for a webhookEvent
+  restaurantName: string | null // null: restaurant row missing or none
+  amount: number // sessions, purchases, scheduled changes: linked payment, 0 if none (0 for webhookEvent and cancellation)
   subtotal: number // same
   tax: number // same
   currency: string | null
@@ -82,22 +102,36 @@ Hidden checks: `taxRateNot14` and `nonEgpOrEmptyCurrency` are REMOVED from the p
   paidAt: string | null
   invoiceId: string | null
   createdAt: string | null
-  sessionId: string | null
   pendingSince: string | null
   rail: string | null // payment rail of a session; null = unknown
-  purchaseId: string | null
-  kind: string | null // add-on kind
+  kind: string | null // add-on kind; PlanChange | AddAddon; FreeGrace | EndOfTerm | Immediate | MobileAddon
   count: number | null
   planName: string | null
   expiresAt: string | null
+  eventType: string | null // webhookEvent
+  source: string | null // webhookEvent
+  receivedAt: string | null // webhookEvent
+  processedAt: string | null // webhookEvent
+  ageMinutes: number | null // webhookEvent
+  quantity: number | null // scheduledChange
+  appliedAt: string | null // scheduledChange
+  requestedAt: string | null // cancellation
+  dueAt: string | null // cancellation
+  attempts: number | null // cancellation
+  hasError: boolean | null // cancellation; never the error text
 }
 ```
 
-Sort: payments `paid_at` desc then `id` asc (as before); sessions `pendingSince` ascending (oldest first); purchases `expiresAt` ascending. Period checks honour `from`/`to`; all-time checks ignore them (the range is still validated). `totalCount` equals the `count` of the check. Columns the page shows:
+Sort: payments `paid_at` desc then `id` asc (as before); sessions `pendingSince` ascending (oldest first; `paidSessionWithoutPayment` by `createdAt` ascending); purchases `expiresAt` ascending; webhook events `receivedAt` ascending; scheduled changes `createdAt` ascending; cancellations `requestedAt` ascending. Period checks honour `from`/`to`; all-time checks ignore them (the range is still validated). `totalCount` equals the `count` of the check. Columns the page shows:
 
 - Payment checks: Restaurant, Amount, Subtotal, Tax, Currency, Invoice id, Status, Paid at, Created at.
 - Sessions (`pendingTooLong`): Restaurant, Pending since, Status, Payment method (`rail`, "Unknown" when null), Linked payment amount.
 - Add-on purchases (`addonPurchaseStuck`): Restaurant, Add-on kind, Count, Plan, Expires at, Status, Linked payment amount.
+- Sessions without a payment (`paidSessionWithoutPayment`): Restaurant, Created on, Status, Payment method, Payment id, Linked payment amount. A null restaurant, payment or rail shows "Not available" / "Unknown".
+- Billing notifications (`webhookEventFailed`): Notification type, Source, Status, Received on, Processed on, Age (minutes), Notification id. No restaurant column.
+- Scheduled changes (`scheduledChangeNotApplied`): Restaurant, Change, Plan, Quantity, Status, Invoice id, Linked payment amount, Created on, Applied on.
+- Cancellations (`cancellationStuck`): Restaurant, Cancellation type, Status, Requested on, Due on, Attempts, Has an error (Yes/No).
+- An entity the build does not know: Restaurant, Status, Created on.
 
 ## Errors, timeouts
 
@@ -107,8 +141,8 @@ Every error code of the previous contract stays: 401, 403 `SuperAdmin.Forbidden`
 
 `DataQualityMockService` (and `data-quality-mock.data.ts`) in `pages/data-quality/mock/`:
 
-- `getDataQuality` returns all eight checks in the order above with the metadata of the table, `generatedAt` = now, `amountAffected` always a number; validates the range (`SuperAdmin.Range.*`); honours `sa.mock.dashboardFail` (500), `sa.mock.unauthenticated` (401), `sa.mock.forbidden` (403); `sa.mock.revenue.dataQualityClean` = `true` makes every check 0 (and every Items page empty).
-- Default seed: `restaurantMissing` x2, `duplicateInvoiceRows` x2 surplus rows (one invoice recorded three times), `paidWithoutPaidAt` 0, `pendingTooLong` x2 sessions (one with no linked payment and no rail), `addonPurchaseStuck` x2 (one Pending past expiry, one Failed), and the hidden checks keep their old seeds (`taxMismatch` x1 about 100 days back, `taxRateNot14` x2, `nonEgpOrEmptyCurrency` x1). The seed also holds sessions and purchases that must NOT be flagged (a recent Pending session, a Paid one, a purchase that expired 10 minutes ago, one not yet expired, a Completed one) so the definitions are exercised.
+- `getDataQuality` returns all twelve checks in the order above with the metadata of the table, `generatedAt` = now, `amountAffected` always a number; validates the range (`SuperAdmin.Range.*`); honours `sa.mock.dashboardFail` (500), `sa.mock.unauthenticated` (401), `sa.mock.forbidden` (403); `sa.mock.revenue.dataQualityClean` = `true` makes every check 0 (and every Items page empty).
+- Default seed (new checks): `paidSessionWithoutPayment` x3 (an orphan, one with a non-paid linked payment, one with no restaurant; decoys: closed 5 minutes ago, Paid, Refunded, not Succeeded), `webhookEventFailed` x4 (Failed 300, 1500 and 125 minutes ago, Received 90 minutes ago; decoys: Received 59 minutes ago, Failed 100 minutes ago, Processed), `scheduledChangeNotApplied` x3 (two changes of one paid invoice, one Failed; decoys: invoice paid 45 minutes ago, invoice not paid, Applied), `cancellationStuck` x3 (overdue, 3 attempts, 4 attempts with no due date; decoys: due in the future, due 5 minutes ago, Done). Older checks: `restaurantMissing` x2, `duplicateInvoiceRows` x2 surplus rows (one invoice recorded three times), `paidWithoutPaidAt` 0, `pendingTooLong` x2 sessions (one with no linked payment and no rail), `addonPurchaseStuck` x2 (one Pending past expiry, one Failed), and the hidden checks keep their old seeds (`taxMismatch` x1 about 100 days back, `taxRateNot14` x2, `nonEgpOrEmptyCurrency` x1). The seed also holds sessions and purchases that must NOT be flagged (a recent Pending session, a Paid one, a purchase that expired 10 minutes ago, one not yet expired, a Completed one) so the definitions are exercised.
 - `getDataQualityItems` is built from the same rows as the checks: the row count equals the check `count` and the `amount` of the rows sums to `amountAffected` (any range, any check). It rejects an unknown code with 400 `SuperAdmin.Revenue.InvalidCheckCode`, validates range and paging (`SuperAdmin.Paging.Invalid`), honours the failure flags, and a page beyond the last is `items: []` with the right `totalCount`.
 
 ## Backend decisions pending
@@ -119,6 +153,15 @@ Every error code of the previous contract stays: 401, 403 `SuperAdmin.Forbidden`
 4. For sessions and purchases `amount`, `subtotal`, `tax` and `amountAffected` come from the linked payment (0 when none).
 5. The thresholds: 2 hours (`pendingTooLong`) and 30 minutes after expiry (`addonPurchaseStuck`).
 6. `SystemSupport` sees every check.
-7. Backend tests that assume six checks must be updated to eight.
+7. Backend tests that assume six checks must be updated to twelve.
 8. `taxMismatch` is hidden in the page pending confirmation by the product owner.
 9. `duplicateProviderTransaction` is deferred because `fawaterk_transaction_id` is never written; `paidAtInconsistent` is not part of this contract.
+10. The four new checks, the three new entity types and the nullable fields of the item DTO (this version is PROPOSED; the backend implements it later).
+
+## Open backend items
+
+1. The twelve-check version does not exist in the backend yet: it has only the six original checks (branch `feature/superadmin-portal`). The frontend runs on mocks.
+2. The three new entity types (`webhookEvent`, `scheduledChange`, `cancellation`) need the new nullable row fields listed in the item DTO, and `restaurantId` / `restaurantName` become nullable.
+3. A partial index on `webhook_event_logs` for `status <> 'Processed'`, so `webhookEventFailed` does not scan the whole table.
+4. Whether the scheduled-change applier runs right after the payment: the 60 minute threshold of `scheduledChangeNotApplied` may change.
+5. Double-counting: the same payment can sit behind several checks, so the frontend never sums `amountAffected` across checks (the "Amount at stake" card was removed). Within one check the linked payment is counted once per invoice.

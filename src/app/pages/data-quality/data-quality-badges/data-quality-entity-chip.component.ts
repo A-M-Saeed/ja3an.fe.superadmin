@@ -1,13 +1,19 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input
+} from '@angular/core'
 import { TranslocoDirective } from '@jsverse/transloco'
 import type { DataQualityEntity } from '../data-quality-api.types'
+import { isKnownEntity } from '../data-quality.mappers'
 
-/** Small neutral chip with the type of a check (what its rows are), as text. */
+/** Small neutral chip with the type of a check (what its rows are), as text. An unknown type shows a neutral label. */
 @Component({
   selector: 'app-dq-entity-chip',
   imports: [TranslocoDirective],
   template: `<span *transloco="let t" class="dq-chip">{{
-    t('DATA_QUALITY.types.' + entity())
+    t('DATA_QUALITY.types.' + typeKey())
   }}</span>`,
   styles: `
     .dq-chip {
@@ -26,4 +32,9 @@ import type { DataQualityEntity } from '../data-quality-api.types'
 })
 export class DataQualityEntityChipComponent {
   readonly entity = input.required<DataQualityEntity>()
+
+  /** An entity this build does not know gets the neutral `unknown` label. */
+  protected readonly typeKey = computed(() =>
+    isKnownEntity(this.entity()) ? this.entity() : 'unknown'
+  )
 }

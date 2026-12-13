@@ -25,10 +25,6 @@
           <app-stat-tile
             [label]="t('DATA_QUALITY.summary.warnings')"
             [value]="v.warnings" />
-          <app-stat-tile
-            [label]="t('DATA_QUALITY.summary.amountAtStake')"
-            [value]="v.amountAtStake"
-            [currency]="report()?.currency ?? null" />
         </div>
         @if (v.allClear) {
           <p class="dq__banner" role="status">

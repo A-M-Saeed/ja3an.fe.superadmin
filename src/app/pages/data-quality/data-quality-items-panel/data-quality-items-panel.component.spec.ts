@@ -192,6 +192,172 @@ describe('DataQualityItemsPanelComponent', () => {
     expect(cells(1)[4]).toBe('114.00 EGP')
   })
 
+  it('session without payment: nullable restaurant and payment show Not available', async () => {
+    await render('paidSessionWithoutPayment', 'session', () =>
+      of(
+        itemsPage([
+          item({
+            entity: 'session',
+            paymentId: null,
+            restaurantId: null,
+            restaurantName: null,
+            sessionId: 's1',
+            createdAt: '2026-11-01T10:00:00Z',
+            rail: null,
+            status: 'Succeeded',
+            amount: 0
+          })
+        ])
+      )
+    )
+    expect(headers()).toEqual([
+      'Restaurant',
+      'Created on',
+      'Status',
+      'Payment method',
+      'Payment id',
+      'Linked payment amount'
+    ])
+    const c = cells()
+    expect(c[0]).toBe('Not available')
+    expect(c[2]).toBe('Succeeded')
+    expect(c[3]).toBe('Unknown')
+    expect(c[4]).toBe('Not available')
+    expect(c[5]).toBe('Not available')
+  })
+
+  it('webhook event columns: no restaurant, age in minutes, empty processed date', async () => {
+    await render('webhookEventFailed', 'webhookEvent', () =>
+      of(
+        itemsPage([
+          item({
+            entity: 'webhookEvent',
+            paymentId: null,
+            restaurantId: null,
+            restaurantName: null,
+            eventId: 'abcdef12-0000',
+            eventType: 'INVOICE_PAYMENT_SUCCESS',
+            source: 'KillBill',
+            status: 'Received',
+            receivedAt: '2026-11-01T10:00:00Z',
+            processedAt: null,
+            ageMinutes: 90,
+            amount: 0
+          })
+        ])
+      )
+    )
+    expect(headers()).toEqual([
+      'Notification type',
+      'Source',
+      'Status',
+      'Received on',
+      'Processed on',
+      'Age',
+      'Notification id'
+    ])
+    const c = cells()
+    expect(c[0]).toBe('INVOICE_PAYMENT_SUCCESS')
+    expect(c[1]).toBe('KillBill')
+    expect(c[2]).toBe('Received')
+    expect(c[4]).toBe('Not available')
+    expect(c[5]).toBe('90 min')
+    expect(c[6]).toBe('abcdef12')
+  })
+
+  it('scheduled change columns', async () => {
+    await render('scheduledChangeNotApplied', 'scheduledChange', () =>
+      of(
+        itemsPage([
+          item({
+            entity: 'scheduledChange',
+            kind: 'AddAddon',
+            planName: 'Pro',
+            quantity: 2,
+            status: 'Pending',
+            invoiceId: 'inv-12345678-xyz',
+            amount: 114,
+            createdAt: '2026-11-01T10:00:00Z',
+            appliedAt: null
+          })
+        ])
+      )
+    )
+    expect(headers()).toEqual([
+      'Restaurant',
+      'Change',
+      'Plan',
+      'Quantity',
+      'Status',
+      'Invoice id',
+      'Linked payment amount',
+      'Created on',
+      'Applied on'
+    ])
+    const c = cells()
+    expect(c.slice(1, 6)).toEqual([
+      'Add an add-on',
+      'Pro',
+      '2',
+      'Pending',
+      'inv-1234'
+    ])
+    expect(c[6]).toBe('114.00 EGP')
+    expect(c[8]).toBe('Not available')
+  })
+
+  it('cancellation columns: kind, no due date, attempts and error as Yes/No', async () => {
+    await render('cancellationStuck', 'cancellation', () =>
+      of(
+        itemsPage([
+          item({
+            entity: 'cancellation',
+            kind: 'EndOfTerm',
+            status: 'Pending',
+            requestedAt: '2026-11-01T10:00:00Z',
+            dueAt: null,
+            attempts: 4,
+            hasError: true,
+            amount: 0
+          }),
+          item({
+            entity: 'cancellation',
+            kind: 'Brand new',
+            status: 'Pending',
+            requestedAt: '2026-11-01T10:00:00Z',
+            dueAt: '2026-11-02T10:00:00Z',
+            attempts: 0,
+            hasError: false,
+            amount: 0
+          })
+        ])
+      )
+    )
+    expect(headers()).toEqual([
+      'Restaurant',
+      'Cancellation type',
+      'Status',
+      'Requested on',
+      'Due on',
+      'Attempts',
+      'Has an error'
+    ])
+    expect(cells(0)[1]).toBe('End of term')
+    expect(cells(0)[4]).toBe('Not available')
+    expect(cells(0)[5]).toBe('4')
+    expect(cells(0)[6]).toBe('Yes')
+    expect(cells(1)[1]).toBe('Brand new')
+    expect(cells(1)[6]).toBe('No')
+  })
+
+  it('an unknown entity gets a generic row and does not crash', async () => {
+    await render('webhookEventFailed', 'somethingNew', () =>
+      of(itemsPage([item({ entity: 'somethingNew', status: 'Weird' })]))
+    )
+    expect(headers()).toEqual(['Restaurant', 'Status', 'Created on'])
+    expect(cells()[1]).toBe('Weird')
+  })
+
   it('add-on purchase columns', async () => {
     await render('addonPurchaseStuck', 'addonPurchase', () =>
       of(
