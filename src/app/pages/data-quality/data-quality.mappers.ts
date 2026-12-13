@@ -10,21 +10,21 @@ import {
 import { HIDDEN_CHECK_CODES } from './data-quality.hidden-checks'
 
 /**
- * The two headings above the tables: financial and integrity (payment
- * checks and the integrity group), and operations (everything else).
+ * The group of a check, shown as a chip beside its name: financial and
+ * integrity (payment checks and the integrity group), or operations (the rest).
  */
-export type DataQualityHeading = 'financial' | 'operations'
+export type DataQualityTableGroup = 'financial' | 'operations'
 
-export interface DataQualityHeadingGroup {
-  heading: DataQualityHeading
-  /** The checks of the one table under the heading, backend order. */
-  checks: DataQualityCheck[]
+export interface DataQualityRow {
+  check: DataQualityCheck
+  group: DataQualityTableGroup
 }
 
 export interface DataQualityView {
   /** Visible checks in the backend order. */
   checks: DataQualityCheck[]
-  headings: DataQualityHeadingGroup[]
+  /** The one table: financial and integrity rows first, then operations. */
+  rows: DataQualityRow[]
   /** Visible checks with count > 0. */
   withIssues: number
   /** Number of visible checks. */
@@ -53,31 +53,29 @@ export function isVisibleCheck(check: DataQualityCheck): boolean {
   )
 }
 
-/** Payment checks and the integrity group sit in the financial table. */
+/** Payment checks and the integrity group are financial, the rest operations. */
 function isFinancial(check: DataQualityCheck): boolean {
   return check.entity === 'payment' || check.group === 'integrity'
 }
 
 /**
- * The page model: only visible checks, in the backend order. Hidden and
- * unknown checks are in no table, no count and no amount.
+ * The page model: only visible checks. Hidden and unknown checks are in no
+ * row, no count and no amount. Rows keep the backend order inside each group.
  */
 export function toDataQualityView(report: RevenueDataQuality): DataQualityView {
   const checks = report.checks.filter(isVisibleCheck)
   const flagged = checks.filter((c) => c.count > 0)
-  const headings: DataQualityHeadingGroup[] = [
-    {
-      heading: 'financial' as const,
-      checks: checks.filter(isFinancial)
-    },
-    {
-      heading: 'operations' as const,
-      checks: checks.filter((c) => !isFinancial(c))
-    }
-  ].filter((h) => h.checks.length > 0)
+  const rows: DataQualityRow[] = [
+    ...checks
+      .filter(isFinancial)
+      .map((check) => ({ check, group: 'financial' as const })),
+    ...checks
+      .filter((c) => !isFinancial(c))
+      .map((check) => ({ check, group: 'operations' as const }))
+  ]
   return {
     checks,
-    headings,
+    rows,
     withIssues: flagged.length,
     total: checks.length,
     critical: flagged.filter((c) => c.severity === 'critical').length,

@@ -344,7 +344,7 @@
       "critical": "Critical",
       "warnings": "Warnings"
     },
-    "headings": {
+    "groups": {
       "financial": "Financial & integrity",
       "operations": "Operations"
     },
@@ -400,7 +400,7 @@
         "ok": "The check passed with no findings."
       },
       "rowsTitle": "Affected records",
-      "rows": "\"View rows\" shows the affected records below the tables."
+      "rows": "\"View rows\" shows the affected records below the table."
     },
     "items": {
       "title": {
@@ -476,17 +476,6 @@
       }
     },
     "checks": {
-      "taxMismatch": {
-        "title": "Amounts that do not add up",
-        "hint": "Subtotal plus tax differs from the payment amount.",
-        "tip": "Payments whose tax amount does not match the subtotal and the tax rate.",
-        "info": {
-          "what": "The tax amount stored on some payments does not equal the subtotal multiplied by the tax rate stored on the same payment.",
-          "measures": "Counts payments where the stored tax amount differs from subtotal x tax rate. It looks at the report period.",
-          "why": "The amounts on these payments are inconsistent, so revenue and tax figures cannot be trusted. It is a financial integrity problem.",
-          "action": "Report it to the backend team to review these payments and correct the tax amounts."
-        }
-      },
       "restaurantMissing": {
         "title": "Restaurant not found",
         "hint": "Payments linked to a restaurant that no longer exists.",

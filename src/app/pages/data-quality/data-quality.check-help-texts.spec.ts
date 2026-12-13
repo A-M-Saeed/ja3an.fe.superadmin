@@ -2,7 +2,7 @@ import ar from '../../../assets/i18n/ar.json'
 import en from '../../../assets/i18n/en.json'
 import { DATA_QUALITY_CODES } from './data-quality-api.types'
 
-const REMOVED = ['taxRateNot14', 'nonEgpOrEmptyCurrency']
+const REMOVED = ['taxMismatch', 'taxRateNot14', 'nonEgpOrEmptyCurrency']
 const INFO_KEYS = ['what', 'measures', 'why', 'action']
 
 type Checks = Record<
@@ -13,10 +13,9 @@ type Checks = Record<
 describe('data quality check help texts', () => {
   const codes = DATA_QUALITY_CODES.filter((c) => !REMOVED.includes(c))
 
-  it('covers the nine visible checks and taxMismatch', () => {
+  it('covers the nine visible checks', () => {
     expect([...codes].sort()).toEqual(
       [
-        'taxMismatch',
         'restaurantMissing',
         'paidWithoutPaidAt',
         'duplicateInvoiceRows',

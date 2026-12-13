@@ -5,10 +5,8 @@ import type { DataQualityCode } from './data-quality-api.types'
  * (their Items endpoint is never called). The one place to change what the
  * page shows.
  *
- * - `taxRateNot14`, `nonEgpOrEmptyCurrency`: REMOVED from the page for good.
- * - `taxMismatch`: TEMPORARILY HIDDEN until the product owner confirms it.
- *   To show it again delete the `'taxMismatch'` line below (its texts are
- *   kept in `DATA_QUALITY.checks.taxMismatch`).
+ * `taxMismatch`, `taxRateNot14` and `nonEgpOrEmptyCurrency` are REMOVED from
+ * the page for good (product owner decision); the backend still returns them.
  *
  * A code that is not in `DATA_QUALITY_CODES` (a newer backend) is ignored by
  * the mapper too.

@@ -22,11 +22,11 @@ describe('DataQualityCardComponent', () => {
   const el = (): HTMLElement => fixture.nativeElement
   const text = (): string => (el().textContent ?? '').replace(/\s+/g, ' ')
   const tables = (): HTMLElement[] =>
-    Array.from(el().querySelectorAll('.dq__section'))
+    Array.from(el().querySelectorAll('p-table'))
   const rowOf = (name: string): HTMLElement =>
-    Array.from(
-      el().querySelectorAll<HTMLElement>('.dq__section tbody tr')
-    ).find((r) => (r.textContent ?? '').includes(name))!
+    Array.from(el().querySelectorAll<HTMLElement>('p-table tbody tr')).find(
+      (r) => (r.textContent ?? '').includes(name)
+    )!
   const tiles = (): string[] =>
     Array.from(el().querySelectorAll('app-stat-tile')).map((t) =>
       (t.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -80,37 +80,24 @@ describe('DataQualityCardComponent', () => {
     lang = 'en'
   })
 
-  it('shows two tables: Financial & integrity and Operations', async () => {
+  it('shows one table and no table headings', async () => {
     await render()
-    expect(tables()).toHaveLength(2)
-    expect(
-      Array.from(el().querySelectorAll('h2')).map((h) => h.textContent?.trim())
-    ).toEqual(['Financial & integrity', 'Operations'])
+    expect(tables()).toHaveLength(1)
+    expect(el().querySelectorAll('.dq__section')).toHaveLength(1)
+    expect(el().querySelector('h2')).toBeNull()
     expect(el().querySelector('h3')).toBeNull()
-    expect(text()).not.toContain('Add-on purchases Add-on')
   })
 
-  it('names each table region by its heading', async () => {
+  it('lists only the nine visible checks: financial first, then operations', async () => {
     await render()
-    for (const t of tables()) {
-      const id = t.getAttribute('aria-labelledby')!
-      expect(el().querySelector(`#${id}`)?.tagName).toBe('H2')
-    }
-  })
-
-  it('lists only the nine visible checks, in the backend order, per table', async () => {
-    await render()
-    const names = (i: number): string[] =>
-      Array.from(tables()[i].querySelectorAll('tbody .dq__name')).map((n) =>
-        (n.textContent ?? '').trim()
-      )
-    expect(names(0)).toEqual([
+    const names = Array.from(el().querySelectorAll('tbody .dq__name')).map(
+      (n) => (n.textContent ?? '').trim()
+    )
+    expect(names).toEqual([
       'Restaurant not found',
       'Paid with no payment date',
       'Duplicate invoice rows',
-      'Paid sessions without a payment'
-    ])
-    expect(names(1)).toEqual([
+      'Paid sessions without a payment',
       'Payment sessions stuck',
       'Add-on purchases stuck',
       'Billing notifications failed',
@@ -122,42 +109,38 @@ describe('DataQualityCardComponent', () => {
     expect(text()).not.toContain('Currency is not EGP')
   })
 
-  it('shows a type chip as text next to every check name', async () => {
+  it('shows only a group chip as text next to every check name', async () => {
     await render()
-    const chips = (i: number): string[] =>
-      Array.from(tables()[i].querySelectorAll('tbody .dq-chip')).map((n) =>
+    const chips = (sel: string): string[] =>
+      Array.from(el().querySelectorAll(`tbody ${sel}`)).map((n) =>
         (n.textContent ?? '').trim()
       )
-    expect(chips(0)).toEqual([
-      'Payment',
-      'Payment',
-      'Payment',
-      'Payment session'
+    const financial = 'Financial & integrity'
+    expect(chips('.dq-chip--group')).toEqual([
+      financial,
+      financial,
+      financial,
+      financial,
+      'Operations',
+      'Operations',
+      'Operations',
+      'Operations',
+      'Operations'
     ])
-    expect(chips(1)).toEqual([
-      'Payment session',
-      'Add-on purchase',
-      'Billing notification',
-      'Scheduled change',
-      'Cancellation'
-    ])
+    expect(chips('.dq-chip:not(.dq-chip--group)')).toEqual([])
   })
 
   it('shows the chip texts in Arabic', async () => {
     lang = 'ar'
     await render()
-    const chips = Array.from(el().querySelectorAll('.dq-chip')).map((n) =>
-      (n.textContent ?? '').trim()
+    expect(
+      Array.from(el().querySelectorAll('.dq-chip--group')).map((n) =>
+        (n.textContent ?? '').trim()
+      )
+    ).toContain('المالية وسلامة البيانات')
+    expect(el().querySelectorAll('.dq-chip:not(.dq-chip--group)').length).toBe(
+      0
     )
-    expect(chips.slice(2)).toEqual([
-      'دفعة',
-      'جلسة دفع',
-      'جلسة دفع',
-      'شراء إضافة',
-      'إشعار فوترة',
-      'تغيير مجدول',
-      'إلغاء'
-    ])
   })
 
   it('reads "4 of 9" in English and "4 من 9" in Arabic, not forced left-to-right', async () => {
@@ -311,7 +294,7 @@ describe('DataQualityCardComponent', () => {
     )
   })
 
-  it('a check with count 0 shows OK with a check icon and no button; its table still shows', async () => {
+  it('a check with count 0 shows OK with a check icon and no button; its row still shows', async () => {
     await render(report({ restaurantMissing: 2 }))
     const row = rowOf('Paid with no payment date')
     const sev = row.querySelector('.dq-sev')!
@@ -319,9 +302,8 @@ describe('DataQualityCardComponent', () => {
     expect(sev.querySelector('i.pi-check-circle')).not.toBeNull()
     expect(row.querySelector('.dq__action button')).toBeNull()
     // a table whose checks are all 0 is still displayed
-    expect(tables()).toHaveLength(2)
-    expect(tables()[1].querySelector('.dq__action button')).toBeNull()
-    expect(tables()[1].textContent).toContain('OK')
+    expect(tables()).toHaveLength(1)
+    expect(rowOf('Cancellations stuck').textContent).toContain('OK')
   })
 
   it('the all-clear state shows when every visible check is 0', async () => {
@@ -329,7 +311,7 @@ describe('DataQualityCardComponent', () => {
     expect(text()).toContain('All checks passed')
   })
 
-  it('View rows opens one inline panel below the tables and replaces it on another check', async () => {
+  it('View rows opens one inline panel below the table and replaces it on another check', async () => {
     await render(report({ restaurantMissing: 2, pendingTooLong: 1 }))
     expect(el().querySelector('app-data-quality-items-panel')).toBeNull()
     rowOf('Restaurant not found')
@@ -338,7 +320,7 @@ describe('DataQualityCardComponent', () => {
     await settle()
     expect(calls.map((c) => c.code)).toEqual(['restaurantMissing'])
     const panel = el().querySelector('app-data-quality-items-panel')!
-    expect(panel.compareDocumentPosition(tables()[1])).toBe(
+    expect(panel.compareDocumentPosition(tables()[0])).toBe(
       Node.DOCUMENT_POSITION_PRECEDING
     )
     expect(document.querySelector('[role="dialog"]')).toBeNull()

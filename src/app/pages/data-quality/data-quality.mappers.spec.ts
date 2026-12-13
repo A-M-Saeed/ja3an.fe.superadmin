@@ -17,7 +17,7 @@ import {
 import { check, report } from './testing/data-quality-fixtures'
 
 describe('HIDDEN_CHECK_CODES', () => {
-  it('lists the removed checks and the temporarily hidden taxMismatch', () => {
+  it('lists the three removed checks', () => {
     expect([...HIDDEN_CHECK_CODES].sort()).toEqual([
       'nonEgpOrEmptyCurrency',
       'taxMismatch',
@@ -53,9 +53,7 @@ describe('toDataQualityView', () => {
     expect(v.critical).toBe(0)
     expect(v.warnings).toBe(0)
     expect(v.allClear).toBe(true)
-    expect(v.headings.flatMap((h) => h.checks.map((c) => c.code))).not.toEqual(
-      expect.arrayContaining(['taxMismatch'])
-    )
+    expect(v.rows.map((r) => r.check.code)).not.toContain('taxMismatch')
   })
 
   it('counts critical, warnings of the visible checks only', () => {
@@ -111,31 +109,20 @@ describe('toDataQualityView', () => {
     expect(isVisibleCheck(odd({}))).toBe(true)
   })
 
-  it('groups by group: payment and integrity checks are financial, the rest operations', () => {
+  it('makes one list: financial rows first, then operations, backend order inside each', () => {
     const v = toDataQualityView(report())
-    expect(
-      v.headings.map((h) => [h.heading, h.checks.map((c) => c.code)])
-    ).toEqual([
-      [
-        'financial',
-        [
-          'restaurantMissing',
-          'paidWithoutPaidAt',
-          'duplicateInvoiceRows',
-          'paidSessionWithoutPayment'
-        ]
-      ],
-      [
-        'operations',
-        [
-          'pendingTooLong',
-          'addonPurchaseStuck',
-          'webhookEventFailed',
-          'scheduledChangeNotApplied',
-          'cancellationStuck'
-        ]
-      ]
+    expect(v.rows.map((r) => [r.group, r.check.code])).toEqual([
+      ['financial', 'restaurantMissing'],
+      ['financial', 'paidWithoutPaidAt'],
+      ['financial', 'duplicateInvoiceRows'],
+      ['financial', 'paidSessionWithoutPayment'],
+      ['operations', 'pendingTooLong'],
+      ['operations', 'addonPurchaseStuck'],
+      ['operations', 'webhookEventFailed'],
+      ['operations', 'scheduledChangeNotApplied'],
+      ['operations', 'cancellationStuck']
     ])
+    expect('headings' in v).toBe(false)
   })
 
   it('puts a check of an unknown entity into operations and does not crash', () => {
@@ -147,7 +134,8 @@ describe('toDataQualityView', () => {
     })
     const v = toDataQualityView(r)
     expect(v.total).toBe(10)
-    expect(v.headings[1].checks.at(-1)?.entity).toBe('somethingNew')
+    expect(v.rows.at(-1)?.group).toBe('operations')
+    expect(v.rows.at(-1)?.check.entity).toBe('somethingNew')
   })
 
   it('has no amount at stake: amounts are never summed across checks', () => {

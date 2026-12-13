@@ -95,7 +95,7 @@ describe('DataQualityPageComponent', () => {
     await render()
     expect(text()).toContain('Checks with issues 2 of 9')
     expect(text()).not.toContain('Amounts that do not add up')
-    expect(el().querySelectorAll('p-table')).toHaveLength(2)
+    expect(el().querySelectorAll('p-table')).toHaveLength(1)
     expect(itemCalls).toEqual([])
   })
 
@@ -107,7 +107,7 @@ describe('DataQualityPageComponent', () => {
     const panel = el().querySelector('app-data-quality-items-panel')!
     expect(panel.querySelector('[role="alert"]')).not.toBeNull()
     expect(text()).toContain('Checks with issues 2 of 9')
-    expect(el().querySelectorAll('p-table').length).toBeGreaterThanOrEqual(2)
+    expect(el().querySelectorAll('p-table').length).toBeGreaterThanOrEqual(1)
   })
 
   it('has a "?" button next to Refresh that opens the About dialog and returns focus on Esc', async () => {

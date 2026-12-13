@@ -20,14 +20,14 @@ import type {
   RevenueDataQuality
 } from '../data-quality-api.types'
 import { toDataQualityView } from '../data-quality.mappers'
-import { DataQualityEntityChipComponent } from '../data-quality-badges/data-quality-entity-chip.component'
+import { DataQualityGroupChipComponent } from '../data-quality-badges/data-quality-group-chip.component'
 import { DataQualitySeverityBadgeComponent } from '../data-quality-badges/data-quality-severity-badge.component'
 import { DataQualityCheckInfoDialogComponent } from '../data-quality-check-info-dialog/data-quality-check-info-dialog.component'
 import { DataQualityItemsPanelComponent } from '../data-quality-items-panel/data-quality-items-panel.component'
 
 /**
- * The data quality page body: three summary tiles, two tables
- * (financial and integrity; operations) and, below them, the rows of
+ * The data quality page body: three summary tiles, one table
+ * (financial and integrity checks first, then operations) and, below them, the rows of
  * the check the user opened. Only visible checks are shown or counted (see
  * `data-quality.hidden-checks.ts`). Its own skeleton, error and Retry.
  */
@@ -36,7 +36,7 @@ import { DataQualityItemsPanelComponent } from '../data-quality-items-panel/data
   imports: [
     ButtonModule,
     DataQualityCheckInfoDialogComponent,
-    DataQualityEntityChipComponent,
+    DataQualityGroupChipComponent,
     DataQualityItemsPanelComponent,
     DataQualitySeverityBadgeComponent,
     ListStateComponent,

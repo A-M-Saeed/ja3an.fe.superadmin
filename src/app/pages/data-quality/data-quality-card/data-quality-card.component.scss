@@ -27,19 +27,6 @@
     border-radius: var(--radius-md, 0.5rem);
   }
 
-  &__group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  &__heading {
-    margin: 0;
-    font-size: var(--fs-md, 1rem);
-    font-weight: var(--fw-bold);
-    color: var(--text-muted);
-  }
-
   &__section {
     padding: 1rem 1.25rem;
     background: var(--surface);
